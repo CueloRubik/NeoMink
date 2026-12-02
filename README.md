@@ -1,6 +1,8 @@
 # NeoFerret
 
-NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.9** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.10** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+
+Consulta la [guía de programación](docs/guia-programacion.md) y la [referencia de API, formatos y comandos](docs/referencia-api.md). La versión 0.0.10 añade regiones de textura para atlas de sprites. Prueba [Atlas Orbital](examples/atlas-orbital/LEEME.md).
 
 ## Compilar y empaquetar
 

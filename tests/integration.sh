@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoFerret 0.0.9 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoFerret 0.0.10 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -177,6 +177,7 @@ proc load*() =
   doAssert neoferret.textureHeight(sprite) == 24
 proc draw*() =
   neoferret.drawTexture(sprite, 20.0, 15.0, 48.0, 48.0)
+  neoferret.drawTextureRegion(sprite, 12, 10, 12, 14, 80.0, 15.0, 48.0, 56.0)
   neoferret.quit()
 proc shutdown*() =
   neoferret.freeTexture(sprite)
@@ -194,6 +195,22 @@ NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NF05 Textura inválida o liberada' "$fixture/stderr"
 
+cat > "$fixture/main.nim" <<'NIM'
+import neoferret
+var sprite = neoferret.noTexture
+proc load*() =
+  sprite = neoferret.loadTexture("sprite.bmp")
+proc draw*() =
+  neoferret.drawTextureRegion(sprite, 12, 0, 13, 24, 0.0, 0.0, 24.0, 24.0)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Región de textura fuera de los límites' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import neoferret
+proc load*() =
+  discard neoferret.loadTexture("sprite.bmp")
+NIM
 printf 'BM' > "$fixture/assets/sprite.bmp"
 run 5 run --trusted "$fixture"
 grep -F 'NF05 BMP inválido' "$fixture/stderr"

@@ -1,0 +1,9 @@
+{
+  "neoferret": "0.1.0",
+  "id": "atlas-orbital",
+  "version": "1.0.0",
+  "title": "Atlas Orbital",
+  "width": 480,
+  "height": 320,
+  "maintainer": "Equipo NeoFerret <games@example.org>"
+}

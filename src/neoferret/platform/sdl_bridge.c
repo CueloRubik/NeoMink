@@ -222,8 +222,12 @@ void neoferret_texture_destroy(SDL_Texture *texture)
     SDL_DestroyTexture(texture);
 }
 
-bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, float x, float y, float w, float h)
+bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h)
 {
     SDL_FRect destination = {x, y, w, h};
-    return SDL_RenderTexture(display->renderer, texture, NULL, &destination);
+    SDL_FRect region;
+    if (source) {
+        region = (SDL_FRect){source[0], source[1], source[2], source[3]};
+    }
+    return SDL_RenderTexture(display->renderer, texture, source ? &region : NULL, &destination);
 }

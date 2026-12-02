@@ -1,0 +1,144 @@
+# API, formatos y comandos de NeoFerret 0.0.10
+
+Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
+
+## Ciclo de vida
+
+Exporta desde `main.nim` solo los callbacks que necesites. Conserva sus firmas y declara el estado persistente en variables del módulo.
+
+```nim
+proc load*() =
+  discard
+
+proc keyPressed*(key: string) =
+  discard
+
+proc keyReleased*(key: string) =
+  discard
+
+proc update*(dt: float) =
+  discard
+
+proc draw*() =
+  discard
+
+proc shutdown*() =
+  discard
+```
+
+1. El motor evalúa el módulo, busca los callbacks exportados y verifica sus firmas.
+2. Abre una ventana de tamaño lógico fijo y llama a `load`.
+3. Cada cuadro procesa hasta 256 eventos SDL y llama a `update(dt)`. Limpia a negro, llama a `draw` y presenta.
+4. Un cierre normal llama a `shutdown`. Un fallo fatal omite ese callback y el motor libera las texturas.
+
+`dt` es el tiempo entre cuadros en segundos, parte de `0.0` y se acota a `0.25`. El bucle intenta limitarse a 60 cuadros por segundo. El estado de una tecla cambia antes de invocar su callback. Las repeticiones automáticas se ignoran. Al perder foco, las teclas mantenidas se liberan en orden alfabético. Un `quit` permite terminar el callback actual y omite las fases posteriores del cuadro. La ventana se cierra normalmente con Escape si el juego solicita `quit` al recibir esa tecla.
+
+## API completa del módulo neoferret
+
+**Vivo** abarca `load`, los dos callbacks de teclado, `update` y `draw`. **Todos** incluye también `shutdown`. La fase se conserva al invocar procedimientos auxiliares.
+
+| Firma | Fase | Efecto |
+|---|---|---|
+| `type Texture = distinct int` | Valor | Identidad de una textura. Guarda, copia y compara identificadores obtenidos mediante la API. |
+| `noTexture: Texture` | Valor | Constante para inicializar una variable sin textura. |
+| `a == b: bool` para dos `Texture` | Todos | Igualdad por identidad. Liberar una textura no cambia el valor de sus identificadores. |
+| `log(message: string)` | Todos | Escribe una línea a stderr. Escapa controles ASCII y admite hasta 8192 bytes. |
+| `quit()` | Vivo | Solicita cierre normal. Puede llamarse más de una vez. |
+| `width(): int`, `height(): int` | Todos | Tamaño lógico de la ventana. |
+| `keyDown(key: string): bool` | Vivo | Estado de una tecla física. |
+| `len(text: string): int` | Todos | Cantidad de bytes del texto. |
+| `toFloat(value: int): float` | Todos | Conversión a flotante. Los enteros grandes pueden redondearse. |
+| `toInt(value: float): int` | Todos | Trunca hacia cero. Rechaza infinitos, NaN o valores fuera de `int64`. |
+| `readText(path: string): string` | Vivo | Lee un recurso UTF-8 de hasta 1 MiB. |
+| `loadTexture(path: string): Texture` | `load`, `update` | Lee un BMP y crea una textura nueva. |
+| `freeTexture(texture: Texture)` | `load`, `update`, `shutdown` | Destruye la textura e invalida todas las copias de su identificador. |
+| `textureWidth(texture: Texture): int`, `textureHeight(texture: Texture): int` | Vivo | Dimensiones originales en píxeles. |
+| `clear(r, g, b, a: int)` | `draw` | Sustituye el color del fondo. |
+| `fillRect(x, y, w, h: float; r, g, b, a: int)` | `draw` | Dibuja un rectángulo con mezcla alfa. |
+| `drawTexture(texture: Texture; x, y, w, h: float)` | `draw` | Dibuja la textura entera. |
+| `drawTextureRegion(texture: Texture; sx, sy, sw, sh: int; x, y, w, h: float)` | `draw` | Dibuja una región del atlas. Introducida en 0.0.10. |
+
+Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `left`, `right`, `up` y `down`. El motor usa la posición física de la tecla y entrega los nombres en minúscula. `keyDown` admite el mismo nombre en mayúsculas y rechaza nombres desconocidos.
+
+Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina superior izquierda, con X a la derecha e Y hacia abajo. La salida mantiene la relación de aspecto. X e Y admiten valores negativos. Cada componente del destino debe ser finito y estar entre −1 048 576 y 1 048 576. El ancho y el alto son no negativos. Un lado de destino de cero omite el dibujo después de validar los argumentos.
+
+### Atlas de sprites
+
+Un atlas es una sola textura con varios dibujos en posiciones conocidas. El origen `(sx, sy)` está en píxeles de la textura. Usa tamaños enteros positivos para `sw` y `sh`. La región completa debe caber en la imagen. `(x, y, w, h)` indica dónde dibujarla y a qué tamaño.
+
+```nim
+# Segundo cuadro de una fila de cuatro, con celdas de 24 × 24.
+neoferret.drawTextureRegion(atlas, 24, 0, 24, 24, 50.0, 30.0, 96.0, 96.0)
+```
+
+[Atlas Orbital](../examples/atlas-orbital/main.nim) carga un atlas en `load`, actualiza el índice del cuadro en `update` y libera la textura en `shutdown`. Una textura se escala con vecino más próximo para mantener bordes de píxel nítidos. Dibujar con `noTexture` o con un identificador liberado produce un error.
+
+### Recursos
+
+Coloca los archivos bajo `assets/`. Llama, por ejemplo, a `neoferret.readText("maps/nivel1.txt")` sin anteponer `assets/`. Usa rutas relativas separadas con `/`, hasta 240 bytes, máximo 32 componentes. Cada componente tiene hasta 63 caracteres ASCII. Debe empezar por letra, número o guion bajo y solo puede contener esos caracteres, puntos y guiones. El lector rechaza enlaces y entradas que no sean archivos regulares. Los textos preservan saltos de línea y deben estar en UTF-8 sin BOM ni NUL.
+
+Para imágenes usa BMP de Windows BI_RGB con cabecera de 40 bytes, 24 o 32 bits y dimensiones de 1 a 4096 píxeles por eje. El cuarto byte de BI_RGB de 32 bits se ignora, por lo que los sprites BMP son opacos. El motor admite 256 texturas activas y contabiliza hasta 128 MiB a cuatro bytes por píxel. Varias cargas del mismo archivo producen identificadores distintos. El renderizador también puede imponer límites propios.
+
+## Manifiesto de proyecto
+
+```json
+{
+  "neoferret": "0.1.0",
+  "id": "mi-juego",
+  "version": "1.0.0",
+  "title": "Mi juego",
+  "width": 640,
+  "height": 360,
+  "maintainer": "Equipo del juego <games@example.org>"
+}
+```
+
+El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title`, `width` y `height`. Los demás campos identifican el juego y su versión. `neoferret` es la versión declarada del formato del proyecto y permanece en `0.1.0`. Los máximos son 16 KiB de JSON, 120 bytes UTF-8 para el título sin caracteres de control y dimensiones entre 1 y 4096. Si omites el manifiesto, la ventana usa el título NeoFerret y 800 × 450.
+
+## Comandos instalados
+
+| Comando | Uso |
+|---|---|
+| `neoferret` o `neoferret --welcome` | Abre la ventana de inicio para arrastrar un juego. |
+| `neoferret --help`, `neoferret --version` | Muestra ayuda o versión. |
+| `neoferret new MiJuego` | Crea una carpeta nueva con plantilla y manifiesto. Protege destinos existentes. |
+| `neoferret MiJuego` o `neoferret MiJuego.nfgame` | Abre el juego en modo gráfico con confirmación. |
+| `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfgame`. |
+| `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta y el directorio actual. |
+| `neoferret info MiJuego` | Devuelve JSON con `kind`, `files` y `manifest`. En paquetes comprueba integridad primero. |
+| `neoferret verify MiJuego.nfgame` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
+
+`pack` escribe la firma `NFGAME08` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfgame`. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
+
+## VS Code
+
+Guarda esto en `.vscode/tasks.json` dentro de tu proyecto. Abre la carpeta y elige **Terminal → Ejecutar tarea → NeoFerret: ejecutar proyecto**.
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "NeoFerret: ejecutar proyecto",
+      "type": "process",
+      "command": "${env:HOME}/.local/bin/neoferret",
+      "args": ["run", "--trusted", "${workspaceFolder}"],
+      "problemMatcher": []
+    }
+  ]
+}
+```
+
+## Diagnósticos
+
+| Código de salida | Prefijo | Dónde mirar |
+|---|---|---|
+| 0 | — | Ejecución o comprobación correcta. |
+| 1 | — | El usuario canceló la confirmación gráfica. |
+| 2 | NF02 | Sintaxis de terminal o argumentos. Algunos subcomandos muestran `Uso:` directamente. |
+| 3 | NF03 | Ruta, manifiesto, paquete, límites o lectura del proyecto. |
+| 4 | NF04 | Código Nim, dependencias, firma de callback o preparación de la VM. |
+| 5 | NF05 | Ejecución, fase incorrecta, geometría, recurso inválido o textura revocada. |
+| 6 | NF06 | SDL, ventana o renderizador. |
+
+Los diagnósticos de programación llegan a stderr y pueden incluir archivo, línea y columna. Si el código falla en una fase de renderizado o de carga, revisa primero la firma del callback y el lugar donde se invoca la API. Compara la [especificación planeada](neoferret-0.1.0.md) antes de contar con comportamientos futuros como el aislamiento de juegos, la carga de PNG o el perfil de tipos y sintaxis propio.

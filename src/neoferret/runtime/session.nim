@@ -145,3 +145,18 @@ proc drawTexture*(session: Session; args: VmArgs) =
   let rect = rectangle(args, 1)
   if rect[2] != 0 and rect[3] != 0:
     session.display.drawTexture(entry.native, rect)
+
+proc drawTextureRegion*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.drawTextureRegion", {drawing})
+  let entry = session.findTexture(int(args.getInt(0)))
+  let sx = args.getInt(1)
+  let sy = args.getInt(2)
+  let sw = args.getInt(3)
+  let sh = args.getInt(4)
+  if sw < 1 or sw > entry.width or sh < 1 or sh > entry.height or
+      sx < 0 or sy < 0 or sx > entry.width - sw or sy > entry.height - sh:
+    raise newException(GameError, "Región de textura fuera de los límites")
+  let rect = rectangle(args, 5)
+  if rect[2] != 0 and rect[3] != 0:
+    var source = [cfloat(sx), cfloat(sy), cfloat(sw), cfloat(sh)]
+    session.display.drawTexture(entry.native, rect, addr source[0])

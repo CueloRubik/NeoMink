@@ -29,7 +29,7 @@ proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "neof
 proc presentNative(display: ptr Display): bool {.importc: "neoferret_present".}
 proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neoferret_texture".}
 proc destroy*(texture: ptr NativeTexture) {.importc: "neoferret_texture_destroy".}
-proc drawNative(display: ptr Display; texture: ptr NativeTexture; x, y, w, h: cfloat): bool {.importc: "neoferret_texture_draw".}
+proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neoferret_texture_draw".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -77,5 +77,5 @@ proc uploadTexture*(display: ptr Display; width, height: int; rgb: string): ptr 
   result = createTexture(display, cint(width), cint(height), unsafeAddr rgb[0])
   require(result != nil)
 
-proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]) =
-  require drawNative(display, texture, rect[0], rect[1], rect[2], rect[3])
+proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]; source: ptr cfloat = nil) =
+  require drawNative(display, texture, source, rect[0], rect[1], rect[2], rect[3])

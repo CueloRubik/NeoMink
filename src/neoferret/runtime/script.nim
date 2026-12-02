@@ -62,6 +62,8 @@ proc openScript*(project: Project; session: Session): Script =
     args.setResult(BiggestInt(session.textureHeight(int(args.getInt(0)))))
   expose("drawTexture"):
     session.drawTexture(args)
+  expose("drawTextureRegion"):
+    session.drawTextureRegion(args)
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)

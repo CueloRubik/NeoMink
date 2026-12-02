@@ -52,6 +52,34 @@ static void test_game_events(void)
     assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR && !key);
     neoferret_close(display);
 }
+static void test_texture_region(void)
+{
+    NeoFerretDisplay *display = neoferret_open("Atlas test", 32, 32);
+    assert(display);
+    Uint8 rgb[] = {255, 0, 0, 0, 255, 0};
+    SDL_Texture *texture = neoferret_texture(display, 2, 1, rgb);
+    assert(texture);
+    const float region[] = {1, 0, 1, 1};
+    assert(neoferret_color(display, 0, 0, 0, 255));
+    assert(neoferret_clear(display));
+    assert(neoferret_texture_draw(display, texture, region, 0, 0, 16, 16));
+
+    int count = 0;
+    SDL_Window **windows = SDL_GetWindows(&count);
+    assert(count == 1);
+    SDL_Surface *pixels = SDL_RenderReadPixels(SDL_GetRenderer(windows[0]), NULL);
+    assert(pixels);
+    Uint8 r, g, b, a;
+    assert(SDL_ReadSurfacePixel(pixels, 8, 8, &r, &g, &b, &a));
+    assert(r == 0 && g == 255 && b == 0 && a == 255);
+    assert(SDL_ReadSurfacePixel(pixels, 20, 20, &r, &g, &b, &a));
+    assert(r == 0 && g == 0 && b == 0 && a == 255);
+    SDL_DestroySurface(pixels);
+    SDL_free(windows);
+    neoferret_texture_destroy(texture);
+    neoferret_close(display);
+}
+
 int main(void)
 {
     char *path = NULL;
@@ -66,5 +94,6 @@ int main(void)
     assert(neoferret_home(&path) == 0);
     assert(path == NULL);
     test_game_events();
+    test_texture_region();
     return 0;
 }

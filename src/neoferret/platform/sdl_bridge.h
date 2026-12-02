@@ -20,7 +20,7 @@ bool neoferret_fill(NeoFerretDisplay *display, float x, float y, float w, float 
 typedef struct SDL_Texture SDL_Texture;
 SDL_Texture *neoferret_texture(NeoFerretDisplay *display, int w, int h, void *rgb);
 void neoferret_texture_destroy(SDL_Texture *texture);
-bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, float x, float y, float w, float h);
+bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h);
 bool neoferret_present(NeoFerretDisplay *display);
 
 #endif

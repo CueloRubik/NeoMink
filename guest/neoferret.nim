@@ -18,3 +18,5 @@ proc freeTexture*(texture: Texture) = discard
 proc textureWidth*(texture: Texture): int = discard
 proc textureHeight*(texture: Texture): int = discard
 proc drawTexture*(texture: Texture; x, y, w, h: float) = discard
+proc drawTextureRegion*(texture: Texture; sx, sy, sw, sh: int;
+                        x, y, w, h: float) = discard
