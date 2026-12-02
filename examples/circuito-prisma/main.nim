@@ -1,4 +1,4 @@
-import mink
+import neoferret
 import game/[board, render, rules]
 
 var
@@ -9,10 +9,10 @@ var
 proc load*() =
   const files = ["sector1.txt", "sector2.txt", "sector3.txt"]
   for index in 0..<sectors:
-    maps[index] = mink.readText(files[index])
+    maps[index] = neoferret.readText(files[index])
     discard decodeBoard(maps[index])
   gameState.reset(maps[0])
-  mink.log("Circuito Prisma listo. Flechas para moverte. P pausa, R reinicia y Escape cierra.")
+  neoferret.log("Circuito Prisma listo. Flechas para moverte. P pausa, R reinicia y Escape cierra.")
 
 proc direction(key: string): Cell =
   case key
@@ -24,7 +24,7 @@ proc direction(key: string): Cell =
 
 proc keyPressed*(key: string) =
   case key
-  of "escape": mink.quit()
+  of "escape": neoferret.quit()
   of "p": gameState.togglePause()
   of "r":
     gameState.reset(maps[0])
@@ -42,7 +42,7 @@ proc update*(dt: float) =
     moveClock -= dt
     return
   for key in ["left", "right", "up", "down"]:
-    if mink.keyDown(key):
+    if neoferret.keyDown(key):
       gameState.move(direction(key), maps)
       moveClock = 0.14
       break

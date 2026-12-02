@@ -9,7 +9,7 @@ static bool watch_window(void *action, SDL_Event *event)
     if (action) {
         simulated.type = SDL_EVENT_DROP_FILE;
         simulated.drop.windowID = event->window.windowID;
-        simulated.drop.data = "/tmp/Mink example/main.mink";
+        simulated.drop.data = "/tmp/NeoFerret example/main.nfgame";
     } else {
         simulated.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         simulated.window.windowID = event->window.windowID;
@@ -20,7 +20,7 @@ static bool watch_window(void *action, SDL_Event *event)
 
 static void test_game_events(void)
 {
-    MinkDisplay *display = mink_open("Input test", 320, 240);
+    NeoFerretDisplay *display = neoferret_open("Input test", 320, 240);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -45,25 +45,25 @@ static void test_game_events(void)
     assert(SDL_PushEvent(&focus));
 
     const char *key = NULL;
-    assert(mink_next_event(display, &key) == MINK_FOCUS && !key);
-    assert(mink_next_event(display, &key) == MINK_PRESS && SDL_strcmp(key, "right") == 0);
-    assert(mink_next_event(display, &key) == MINK_IGNORED && !key);
-    assert(mink_next_event(display, &key) == MINK_RELEASE && SDL_strcmp(key, "right") == 0);
-    assert(mink_next_event(display, &key) == MINK_BLUR && !key);
-    mink_close(display);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_FOCUS && !key);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_PRESS && SDL_strcmp(key, "right") == 0);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED && !key);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_RELEASE && SDL_strcmp(key, "right") == 0);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR && !key);
+    neoferret_close(display);
 }
 int main(void)
 {
     char *path = NULL;
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(mink_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "/tmp/Mink example/main.mink") == 0);
-    mink_free_path(path);
+    assert(neoferret_home(&path) == 1);
+    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfgame") == 0);
+    neoferret_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
-    assert(mink_home(&path) == 0);
+    assert(neoferret_home(&path) == 0);
     assert(path == NULL);
     test_game_events();
     return 0;

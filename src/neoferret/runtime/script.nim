@@ -20,14 +20,14 @@ proc openScript*(project: Project; session: Session): Script =
   let runtimeDir = getAppDir() / "runtime"
   let library = runtimeDir / "nim"
   let api = runtimeDir / "guest"
-  if not fileExists(library / "system.nim") or not fileExists(api / "mink.nim"):
-    raise newException(ScriptError, "Faltan los archivos de ejecución de Mink")
+  if not fileExists(library / "system.nim") or not fileExists(api / "neoferret.nim"):
+    raise newException(ScriptError, "Faltan los archivos de ejecución de NeoFerret")
   result.interpreter = createInterpreter(project.entry, [library, api, project.root],
                                          registerOps = false)
   let interpreter = result.interpreter
   interpreter.registerErrorHook(reportError)
   template expose(name, body: untyped) =
-    interpreter.implementRoutine("minkguest", "mink", name, proc (args {.inject.}: VmArgs) =
+    interpreter.implementRoutine("neoferretguest", "neoferret", name, proc (args {.inject.}: VmArgs) =
       body
     )
   expose("log"):

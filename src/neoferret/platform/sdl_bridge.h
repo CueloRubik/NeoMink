@@ -1,0 +1,22 @@
+#ifndef NEOFERRET_SDL_BRIDGE_H
+#define NEOFERRET_SDL_BRIDGE_H
+
+#include <stdbool.h>
+
+typedef struct NeoFerretDisplay NeoFerretDisplay;
+NeoFerretDisplay *neoferret_open(const char *title, int width, int height);
+void neoferret_close(NeoFerretDisplay *display);
+const char *neoferret_error(void);
+bool neoferret_notice(const char *message, bool error);
+int neoferret_confirm(const char *message);
+int neoferret_home(char **path);
+void neoferret_free_path(char *path);
+enum NeoFerretEvent { NEOFERRET_NONE, NEOFERRET_IGNORED, NEOFERRET_CLOSE, NEOFERRET_FOCUS, NEOFERRET_BLUR, NEOFERRET_PRESS, NEOFERRET_RELEASE };
+int neoferret_next_event(NeoFerretDisplay *display, const char **key);
+bool neoferret_focused(NeoFerretDisplay *display);
+bool neoferret_color(NeoFerretDisplay *display, int r, int g, int b, int a);
+bool neoferret_clear(NeoFerretDisplay *display);
+bool neoferret_fill(NeoFerretDisplay *display, float x, float y, float w, float h);
+bool neoferret_present(NeoFerretDisplay *display);
+
+#endif

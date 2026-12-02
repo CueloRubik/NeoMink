@@ -9,7 +9,7 @@ const
   initial = {'A'..'Z', 'a'..'z', '0'..'9', '_'}
   allowed = initial + {'.', '-'}
 
-proc openAsset(root, path: cstring): cint {.importc: "mink_open_asset", cdecl.}
+proc openAsset(root, path: cstring): cint {.importc: "neoferret_open_asset", cdecl.}
 
 proc readTextAsset*(root, path: string): string =
   if path.len notin 1..240:

@@ -1,22 +1,22 @@
 import std/os
-import mink/platform/display
-import mink/project/config
-import mink/runtime/[loop, script, session]
+import neoferret/platform/display
+import neoferret/project/config
+import neoferret/runtime/[loop, script, session]
 
 const
-  version = "Mink 0.0.7 Pre-Alfa"
+  version = "NeoFerret 0.0.8 Pre-Alfa"
   usage = """
 Uso:
-  mink --help
-  mink --version
-  mink --welcome
-  mink run --trusted <carpeta>
+  neoferret --help
+  neoferret --version
+  neoferret --welcome
+  neoferret run --trusted <carpeta>
 
 Ejecuta únicamente proyectos Nim locales de confianza.
 """
 
 proc fail(code: int; message: string): int =
-  stderr.writeLine("MK0" & $code & " " & message)
+  stderr.writeLine("NF0" & $code & " " & message)
   code
 
 proc main(args: seq[string]): int =
@@ -37,7 +37,7 @@ proc main(args: seq[string]): int =
       return fail(6, err.msg)
   else:
     if args.len != 3 or args[0] != "run" or args[1] != "--trusted":
-      return fail(2, "Usa mink run --trusted <carpeta> o mink --help")
+      return fail(2, "Usa neoferret run --trusted <carpeta> o neoferret --help")
     var project: Project
     try:
       project = loadProject(args[2])

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-binary="$PWD/build/mink"
+binary="$PWD/build/neoferret"
 fixture="$(mktemp -d)"
 trap 'rm -r -- "$fixture"' EXIT
 
@@ -20,9 +20,9 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Mink 0.0.7 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoFerret 0.0.8 Pre-Alfa' "$fixture/stdout"
 run 0 --help
-grep -F 'mink run --trusted <carpeta>' "$fixture/stdout"
+grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
 run 3 run --trusted "$fixture"
 
@@ -34,71 +34,71 @@ proc next*(value: int): int =
   return value + 1
 NIM
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 import game/mathutil
 
 var updates = 0
 var draws = 0
 
 proc load*() =
-  doAssert mink.width() == 800 and mink.height() == 450
-  doAssert not mink.keyDown("Left")
-  doAssert mink.len("ñ") == 2
-  doAssert mink.toFloat(3) == 3.0
-  doAssert mink.toInt(-3.8) == -3
-  doAssert mink.toInt(-9223372036854775808.0) == low(int)
-  doAssert mink.readText("maps/sector.txt") == "Prisma ñ\nsegunda línea\n"
-  mink.log("load")
+  doAssert neoferret.width() == 800 and neoferret.height() == 450
+  doAssert not neoferret.keyDown("Left")
+  doAssert neoferret.len("ñ") == 2
+  doAssert neoferret.toFloat(3) == 3.0
+  doAssert neoferret.toInt(-3.8) == -3
+  doAssert neoferret.toInt(-9223372036854775808.0) == low(int)
+  doAssert neoferret.readText("maps/sector.txt") == "Prisma ñ\nsegunda línea\n"
+  neoferret.log("load")
 
 proc update*(dt: float) =
   updates = mathutil.next(updates)
   if updates == 1:
     doAssert dt == 0.0
   if updates == 3:
-    mink.quit()
+    neoferret.quit()
 
 proc draw*() =
   draws += 1
-  mink.clear(10, 20, 30, 255)
-  mink.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
-  mink.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
+  neoferret.clear(10, 20, 30, 255)
+  neoferret.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
+  neoferret.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 
 proc shutdown*() =
   doAssert updates == 3 and draws == 2
-  mink.log("shutdown")
+  neoferret.log("shutdown")
 NIM
 run 0 run --trusted "$fixture"
 diff -u <(printf 'load\nshutdown\n') "$fixture/stderr"
 
-printf '%s\n' '{ "mink": "0.1.0", "title": "Ventana de integración", "width": 320, "height": 240 }' > "$fixture/mink.json"
+printf '%s\n' '{ "neoferret": "0.1.0", "title": "Ventana de integración", "width": 320, "height": 240 }' > "$fixture/neoferret.json"
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 
 proc load*() =
-  doAssert mink.width() == 320 and mink.height() == 240
-  mink.quit()
+  doAssert neoferret.width() == 320 and neoferret.height() == 240
+  neoferret.quit()
 
 proc update*(dt: float) =
-  mink.log("unexpected update")
+  neoferret.log("unexpected update")
 
 proc shutdown*() =
-  mink.log("shutdown")
+  neoferret.log("shutdown")
 NIM
 run 0 run --trusted "$fixture"
 grep -Fx 'shutdown' "$fixture/stderr"
 test "$(wc -l < "$fixture/stderr")" -eq 1
 
-printf '%s\n' '{ "mink": "0.1.0", "title": "Invalid", "width": 0, "height": 20 }' > "$fixture/mink.json"
+printf '%s\n' '{ "neoferret": "0.1.0", "title": "Invalid", "width": 0, "height": 20 }' > "$fixture/neoferret.json"
 run 3 run --trusted "$fixture"
-grep -F 'MK03 Las dimensiones' "$fixture/stderr"
-rm -- "$fixture/mink.json"
+grep -F 'NF03 Las dimensiones' "$fixture/stderr"
+rm -- "$fixture/neoferret.json"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc update*(dt: string) =
   discard
 NIM
 run 4 run --trusted "$fixture"
-grep -F 'MK04 Firma inválida de update' "$fixture/stderr"
+grep -F 'NF04 Firma inválida de update' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc draw*() =
@@ -108,62 +108,62 @@ run 4 run --trusted "$fixture"
 grep -F 'undeclared identifier' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc draw*() =
-  mink.fillRect(0.0, 0.0, 12.0, 12.0, 256, 0, 0, 255)
+  neoferret.fillRect(0.0, 0.0, 12.0, 12.0, 256, 0, 0, 255)
 proc shutdown*() =
-  mink.log("unexpected shutdown")
+  neoferret.log("unexpected shutdown")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 Los canales RGBA deben estar entre 0 y 255' "$fixture/stderr"
+grep -Fx 'NF05 Los canales RGBA deben estar entre 0 y 255' "$fixture/stderr"
 test "$(wc -l < "$fixture/stderr")" -eq 1
 
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc load*() =
-  discard mink.keyDown("")
+  discard neoferret.keyDown("")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 Nombre de tecla inválido' "$fixture/stderr"
+grep -Fx 'NF05 Nombre de tecla inválido' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc load*() =
-  discard mink.toInt(9223372036854775808.0)
+  discard neoferret.toInt(9223372036854775808.0)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 mink.toInt recibió un valor fuera del rango de int64' "$fixture/stderr"
+grep -Fx 'NF05 neoferret.toInt recibió un valor fuera del rango de int64' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc keyPressed*(key: int) =
   discard
 NIM
 run 4 run --trusted "$fixture"
-grep -Fx 'MK04 Firma inválida de keyPressed' "$fixture/stderr"
+grep -Fx 'NF04 Firma inválida de keyPressed' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc load*() =
-  discard mink.readText("../main.nim")
+  discard neoferret.readText("../main.nim")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 Ruta de recurso inválida' "$fixture/stderr"
+grep -Fx 'NF05 Ruta de recurso inválida' "$fixture/stderr"
 
 ln -s -- "$fixture/main.nim" "$fixture/assets/enlace.txt"
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc load*() =
-  discard mink.readText("enlace.txt")
+  discard neoferret.readText("enlace.txt")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 No se pudo abrir el recurso de texto' "$fixture/stderr"
+grep -Fx 'NF05 No se pudo abrir el recurso de texto' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import mink
+import neoferret
 proc draw*() =
-  mink.fillRect(1048577.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
+  neoferret.fillRect(1048577.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'MK05 Rectángulo inválido' "$fixture/stderr"
+grep -Fx 'NF05 Rectángulo inválido' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."
