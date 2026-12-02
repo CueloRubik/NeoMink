@@ -6,26 +6,26 @@ const bridgeDir = currentSourcePath().parentDir
 
 type
   DisplayError* = object of CatchableError
-  Display* {.importc: "NxDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
+  Display* {.importc: "MinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   Rgba* = array[4, cint]
   EventKind* = enum
     none, ignored, closing, focused, blurred, pressed, released
   InputEvent* = tuple[kind: EventKind, key: string]
 
 {.push cdecl, header: "sdl_bridge.h".}
-proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "nx_open".}
-proc close*(display: ptr Display) {.importc: "nx_close".}
-proc errorText(): cstring {.importc: "nx_error".}
-proc showNativeNotice(message: cstring; error: bool): bool {.importc: "nx_notice".}
-proc confirmNative(message: cstring): cint {.importc: "nx_confirm".}
-proc homeNative(path: ptr cstring): cint {.importc: "nx_home".}
-proc freeNativePath(path: cstring) {.importc: "nx_free_path".}
-proc nextNative(display: ptr Display; key: ptr cstring): cint {.importc: "nx_next_event".}
-proc hasFocus*(display: ptr Display): bool {.importc: "nx_focused".}
-proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "nx_color".}
-proc clearNative(display: ptr Display): bool {.importc: "nx_clear".}
-proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "nx_fill".}
-proc presentNative(display: ptr Display): bool {.importc: "nx_present".}
+proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "mink_open".}
+proc close*(display: ptr Display) {.importc: "mink_close".}
+proc errorText(): cstring {.importc: "mink_error".}
+proc showNativeNotice(message: cstring; error: bool): bool {.importc: "mink_notice".}
+proc confirmNative(message: cstring): cint {.importc: "mink_confirm".}
+proc homeNative(path: ptr cstring): cint {.importc: "mink_home".}
+proc freeNativePath(path: cstring) {.importc: "mink_free_path".}
+proc nextNative(display: ptr Display; key: ptr cstring): cint {.importc: "mink_next_event".}
+proc hasFocus*(display: ptr Display): bool {.importc: "mink_focused".}
+proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "mink_color".}
+proc clearNative(display: ptr Display): bool {.importc: "mink_clear".}
+proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "mink_fill".}
+proc presentNative(display: ptr Display): bool {.importc: "mink_present".}
 {.pop.}
 
 proc require(ok: bool) =

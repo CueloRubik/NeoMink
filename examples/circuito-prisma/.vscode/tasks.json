@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Nexum: ejecutar proyecto",
+      "label": "Mink: ejecutar proyecto",
       "type": "process",
-      "command": "${env:HOME}/.local/bin/nexum",
+      "command": "${env:HOME}/.local/bin/mink",
       "args": ["run", "--trusted", "${workspaceFolder}"],
       "problemMatcher": []
     }

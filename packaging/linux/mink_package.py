@@ -6,7 +6,7 @@ import stat
 import tempfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-MAGIC = b"NEXUM003"
+MAGIC = b"MINK0006"
 MIB = 1024 * 1024
 SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}")
 
@@ -54,7 +54,7 @@ def read_package(source, root=None):
             raise ValueError("El paquete supera 256 MiB.")
         prefix = stream.read(len(MAGIC))
         if prefix != MAGIC and not prefix.startswith(b"PK\x03\x04"):
-            raise ValueError("La firma del paquete Nexum no es válida.")
+            raise ValueError("La firma del paquete Mink no es válida.")
         with ZipFile(stream) as archive:
             entries = checked_entries(archive)
             for entry in entries:
@@ -109,15 +109,15 @@ def entries_for(root):
 def pack(root, output):
     root = root.resolve(strict=True)
     output = output.absolute()
-    if output.suffix != ".nexum":
-        raise ValueError("El destino debe terminar en .nexum.")
+    if output.suffix != ".mink":
+        raise ValueError("El destino debe terminar en .mink.")
     if output.resolve().is_relative_to(root):
         raise ValueError("El destino debe estar fuera de la carpeta del juego.")
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"El destino ya existe: {output}")
 
     entries = entries_for(root)
-    with tempfile.TemporaryDirectory(prefix=".nexum-", dir=output.parent) as temp:
+    with tempfile.TemporaryDirectory(prefix=".mink-", dir=output.parent) as temp:
         staged = Path(temp) / "package"
         with staged.open("wb") as stream:
             stream.write(MAGIC)

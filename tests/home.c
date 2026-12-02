@@ -9,7 +9,7 @@ static bool watch_window(void *action, SDL_Event *event)
     if (action) {
         simulated.type = SDL_EVENT_DROP_FILE;
         simulated.drop.windowID = event->window.windowID;
-        simulated.drop.data = "/tmp/Nexum example/main.nexum";
+        simulated.drop.data = "/tmp/Mink example/main.mink";
     } else {
         simulated.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         simulated.window.windowID = event->window.windowID;
@@ -20,7 +20,7 @@ static bool watch_window(void *action, SDL_Event *event)
 
 static void test_game_events(void)
 {
-    NxDisplay *display = nx_open("Input test", 320, 240);
+    MinkDisplay *display = mink_open("Input test", 320, 240);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -45,25 +45,25 @@ static void test_game_events(void)
     assert(SDL_PushEvent(&focus));
 
     const char *key = NULL;
-    assert(nx_next_event(display, &key) == NX_FOCUS && !key);
-    assert(nx_next_event(display, &key) == NX_PRESS && SDL_strcmp(key, "right") == 0);
-    assert(nx_next_event(display, &key) == NX_IGNORED && !key);
-    assert(nx_next_event(display, &key) == NX_RELEASE && SDL_strcmp(key, "right") == 0);
-    assert(nx_next_event(display, &key) == NX_BLUR && !key);
-    nx_close(display);
+    assert(mink_next_event(display, &key) == MINK_FOCUS && !key);
+    assert(mink_next_event(display, &key) == MINK_PRESS && SDL_strcmp(key, "right") == 0);
+    assert(mink_next_event(display, &key) == MINK_IGNORED && !key);
+    assert(mink_next_event(display, &key) == MINK_RELEASE && SDL_strcmp(key, "right") == 0);
+    assert(mink_next_event(display, &key) == MINK_BLUR && !key);
+    mink_close(display);
 }
 int main(void)
 {
     char *path = NULL;
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(nx_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "/tmp/Nexum example/main.nexum") == 0);
-    nx_free_path(path);
+    assert(mink_home(&path) == 1);
+    assert(path && SDL_strcmp(path, "/tmp/Mink example/main.mink") == 0);
+    mink_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
-    assert(nx_home(&path) == 0);
+    assert(mink_home(&path) == 0);
     assert(path == NULL);
     test_game_events();
     return 0;

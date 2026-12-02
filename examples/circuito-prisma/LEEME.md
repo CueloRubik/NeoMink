@@ -9,6 +9,6 @@ Recoge todos los fragmentos dorados de cada sector para activar la salida. Esqui
 | R | Reiniciar desde el primer sector |
 | Escape | Salir |
 
-En `assets/` están los tres mapas. Los archivos en `game/` separan la lectura del tablero, las reglas y el dibujo. `main.nim` conecta esas partes con los callbacks de Nexum.
+En `assets/` están los tres mapas. Los archivos en `game/` separan la lectura del tablero, las reglas y el dibujo. `main.nim` conecta esas partes con los callbacks de Mink.
 
-Abre la carpeta en VS Code y ejecuta la tarea **Nexum: ejecutar proyecto**, o arrastra la carpeta a la ventana de inicio de Nexum.
+Abre la carpeta en VS Code y ejecuta la tarea **Mink: ejecutar proyecto**, o arrastra la carpeta a la ventana de inicio de Mink.

@@ -7,18 +7,18 @@ type
     width*, height*: int
 
 proc loadProject*(path: string): Project =
-  result = Project(root: absolutePath(path), title: "Nexum", width: 800, height: 450)
+  result = Project(root: absolutePath(path), title: "Mink", width: 800, height: 450)
   result.entry = result.root / "main.nim"
   if not dirExists(result.root) or not fileExists(result.entry):
     raise newException(ProjectError, "Se requiere una carpeta con main.nim")
-  let manifest = result.root / "nexum.json"
+  let manifest = result.root / "mink.json"
   if not fileExists(manifest):
     return
   if getFileSize(manifest) > 16_384:
-    raise newException(ProjectError, "nexum.json supera 16 KiB")
+    raise newException(ProjectError, "mink.json supera 16 KiB")
   let config = parseFile(manifest)
-  if config.kind != JObject or config{"nexum"}.getStr != "0.1.0":
-    raise newException(ProjectError, "nexum.json requiere nexum = 0.1.0")
+  if config.kind != JObject or config{"mink"}.getStr != "0.1.0":
+    raise newException(ProjectError, "mink.json requiere mink = 0.1.0")
   result.title = config{"title"}.getStr
   result.width = config{"width"}.getInt
   result.height = config{"height"}.getInt

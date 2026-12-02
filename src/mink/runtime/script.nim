@@ -3,10 +3,6 @@ import compiler/[ast, lineinfos, msgs, nimeval, options, vm, vmdef]
 import ../project/config
 import ./session
 
-const
-  nimLib = findNimStdLibCompileTime()
-  guestDir = currentSourcePath().parentDir.parentDir.parentDir.parentDir / "guest"
-
 type
   ScriptError* = object of CatchableError
   Callback* = enum
@@ -22,17 +18,16 @@ proc reportError(config: ConfigRef; info: TLineInfo; message: string;
 
 proc openScript*(project: Project; session: Session): Script =
   let runtimeDir = getAppDir() / "runtime"
-  let bundled = dirExists(runtimeDir)
-  let library = if bundled: runtimeDir / "nim" else: nimLib
-  let api = if bundled: runtimeDir / "guest" else: guestDir
-  if not fileExists(library / "system.nim") or not fileExists(api / "nx.nim"):
-    raise newException(ScriptError, "Faltan los archivos de ejecución de Nexum")
+  let library = runtimeDir / "nim"
+  let api = runtimeDir / "guest"
+  if not fileExists(library / "system.nim") or not fileExists(api / "mink.nim"):
+    raise newException(ScriptError, "Faltan los archivos de ejecución de Mink")
   result.interpreter = createInterpreter(project.entry, [library, api, project.root],
                                          registerOps = false)
   let interpreter = result.interpreter
   interpreter.registerErrorHook(reportError)
   template expose(name, body: untyped) =
-    interpreter.implementRoutine("nexumguest", "nx", name, proc (args {.inject.}: VmArgs) =
+    interpreter.implementRoutine("minkguest", "mink", name, proc (args {.inject.}: VmArgs) =
       body
     )
   expose("log"):

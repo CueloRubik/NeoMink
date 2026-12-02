@@ -4,7 +4,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int nx_open_asset(const char *root, const char *path)
+int mink_open_asset(const char *root, const char *path)
 {
     const int directory = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
     int project = open(root, directory);

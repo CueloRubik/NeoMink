@@ -1,22 +1,22 @@
 import std/os
-import nexum/platform/display
-import nexum/project/config
-import nexum/runtime/[loop, script, session]
+import mink/platform/display
+import mink/project/config
+import mink/runtime/[loop, script, session]
 
 const
-  version = "Nexum 0.0.5 Pre-Alfa"
+  version = "Mink 0.0.6 Pre-Alfa"
   usage = """
 Uso:
-  nexum --help
-  nexum --version
-  nexum --welcome
-  nexum run --trusted <carpeta>
+  mink --help
+  mink --version
+  mink --welcome
+  mink run --trusted <carpeta>
 
 Ejecuta únicamente proyectos Nim locales de confianza.
 """
 
 proc fail(code: int; message: string): int =
-  stderr.writeLine("NX0" & $code & " " & message)
+  stderr.writeLine("MK0" & $code & " " & message)
   code
 
 proc main(args: seq[string]): int =
@@ -37,7 +37,7 @@ proc main(args: seq[string]): int =
       return fail(6, err.msg)
   else:
     if args.len != 3 or args[0] != "run" or args[1] != "--trusted":
-      return fail(2, "Usa nexum run --trusted <carpeta> o nexum --help")
+      return fail(2, "Usa mink run --trusted <carpeta> o mink --help")
     var project: Project
     try:
       project = loadProject(args[2])

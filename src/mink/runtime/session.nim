@@ -30,7 +30,7 @@ proc color(args: VmArgs; offset: int): Rgba =
 
 proc visibleLog(message: string): string =
   if message.len > 8192:
-    raise newException(GameError, "nx.log acepta hasta 8192 bytes")
+    raise newException(GameError, "mink.log acepta hasta 8192 bytes")
   for ch in message:
     if ch < ' ' or ch == '\x7f':
       result.add("\\x" & toHex(ord(ch), 2))
@@ -47,15 +47,15 @@ proc checkedInt*(value: float): BiggestInt =
   const upperExclusive = 9_223_372_036_854_775_808.0
   if classify(value) in {fcNan, fcInf, fcNegInf} or
       value < -upperExclusive or value >= upperExclusive:
-    raise newException(GameError, "nx.toInt recibió un valor fuera del rango de int64")
+    raise newException(GameError, "mink.toInt recibió un valor fuera del rango de int64")
   BiggestInt(value)
 
 proc requestQuit*(session: Session) =
-  session.requirePhase("nx.quit", live)
+  session.requirePhase("mink.quit", live)
   session.quitRequested = true
 
 proc keyDown*(session: Session; key: string): bool =
-  session.requirePhase("nx.keyDown", live)
+  session.requirePhase("mink.keyDown", live)
   let name = key.toLowerAscii()
   if not (name.len == 1 and name[0] in {'a'..'z', '0'..'9'}) and
       name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up"]:
@@ -63,18 +63,18 @@ proc keyDown*(session: Session; key: string): bool =
   name in session.held
 
 proc readText*(session: Session; path: string): string =
-  session.requirePhase("nx.readText", live)
+  session.requirePhase("mink.readText", live)
   try:
     readTextAsset(session.root, path)
   except AssetError as err:
     raise newException(GameError, err.msg, err)
 
 proc clear*(session: Session; args: VmArgs) =
-  session.requirePhase("nx.clear", {drawing})
+  session.requirePhase("mink.clear", {drawing})
   session.display.clear(color(args, 0))
 
 proc fillRect*(session: Session; args: VmArgs) =
-  session.requirePhase("nx.fillRect", {drawing})
+  session.requirePhase("mink.fillRect", {drawing})
   var rect: array[4, cfloat]
   for index in 0..3:
     let value = args.getFloat(index)
