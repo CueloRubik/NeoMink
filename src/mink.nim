@@ -4,7 +4,7 @@ import mink/project/config
 import mink/runtime/[loop, script, session]
 
 const
-  version = "Mink 0.0.6 Pre-Alfa"
+  version = "Mink 0.0.7 Pre-Alfa"
   usage = """
 Uso:
   mink --help

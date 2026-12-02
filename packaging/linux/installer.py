@@ -57,8 +57,10 @@ def install():
         os.replace(staged_link, link)
 
     put(SOURCE / "Linux/mink.xml", DATA / "mime/packages/mink.xml")
-    for category, name in (("apps", "mink.svg"), ("mimetypes", "application-x-mink.svg")):
-        put(SOURCE / "Linux" / name, DATA / "icons/hicolor/scalable" / category / name)
+    for size in (32, 48, 64, 128, 256):
+        for category, name in (("apps", "mink-app-007"), ("mimetypes", "mink-package-007")):
+            put(SOURCE / "Linux" / f"{name}-{size}.png",
+                DATA / "icons/hicolor" / f"{size}x{size}" / category / f"{name}.png")
     theme = DATA / "icons/hicolor"
     theme.touch()
     refresh_icons = shutil.which("gtk-update-icon-cache")
@@ -69,7 +71,7 @@ def install():
         entry = Path(temp) / APP_ID
         entry.write_text(
             "[Desktop Entry]\nType=Application\nName=Mink\n"
-            f"Exec={desktop_exec(launcher)} %f\nIcon=mink\nTerminal=false\n"
+            f"Exec={desktop_exec(launcher)} %f\nIcon=mink-app-007\nTerminal=false\n"
             "StartupWMClass=mink\n"
             f"Categories=Game;\nMimeType={MIME};\n",
             encoding="utf-8",

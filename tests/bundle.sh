@@ -15,10 +15,11 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Instalar-Mink"
 launcher="$HOME/.local/bin/mink"
-"$launcher" --version | grep -Fx "Mink 0.0.6 Pre-Alfa"
-icons="$XDG_DATA_HOME/icons/hicolor/scalable"
-cmp packaging/linux/mink.svg "$icons/apps/mink.svg"
-cmp packaging/linux/application-x-mink.svg "$icons/mimetypes/application-x-mink.svg"
+"$launcher" --version | grep -Fx "Mink 0.0.7 Pre-Alfa"
+icons="$XDG_DATA_HOME/icons/hicolor/48x48"
+cmp packaging/linux/mink-app-007-48.png "$icons/apps/mink-app-007.png"
+cmp packaging/linux/mink-package-007-48.png "$icons/mimetypes/mink-package-007.png"
+grep -Fx 'Icon=mink-app-007' "$XDG_DATA_HOME/applications/mink.desktop"
 if command -v desktop-file-validate >/dev/null; then
     desktop-file-validate "$XDG_DATA_HOME/applications/mink.desktop"
 fi

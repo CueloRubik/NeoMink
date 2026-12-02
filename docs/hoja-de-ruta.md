@@ -16,3 +16,5 @@ La [especificación 0.1.0](mink-0.1.0.md) define el objetivo de conformidad. Las
 | Distribución Linux 0.1.0 | Instalador de aplicación para Debian 13 amd64, comando `mink` en PATH, ventana de inicio y arrastrar carpetas o paquetes desde el escritorio y sobre la ventana. Integración MIME e iconos, además de generación de juegos ELF y DEB | Instalar en una máquina limpia sin Nim ni SDL3, ejecutar proyecto desde terminal, VS Code, doble clic y arrastre. Verificar instalación, actualización y desinstalación, además del funcionamiento en X11 y Wayland |
 
 La pre-alfa usa la VM de Nim directamente y admite proyectos de confianza. La versión 0.0.6 escribe la firma `MINK0006` seguida de una estructura ZIP reproducible y también lee ZIP sin firma con extensión `.mink`. La firma es provisional y su función es identificar el formato. Los módulos se cargan desde un directorio temporal privado durante la ejecución hasta integrar la VFS. El lanzador gráfico pide confirmación antes de ejecutar un juego.
+
+La Pre-Alfa 0.0.7 instala los iconos PNG originales de Mink en tamaños de 32 a 256 píxeles y registra un identificador de icono propio para los paquetes.

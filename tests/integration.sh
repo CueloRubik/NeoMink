@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Mink 0.0.6 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'Mink 0.0.7 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'mink run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"

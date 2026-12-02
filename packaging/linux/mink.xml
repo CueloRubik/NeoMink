@@ -3,7 +3,8 @@
   <mime-type type="application/x-mink">
     <comment>Mink game</comment>
     <comment xml:lang="es">Juego de Mink</comment>
-    <icon name="application-x-mink"/>
+    <icon name="mink-package-007"/>
+    <generic-icon name="mink-package-007"/>
     <magic priority="80">
       <match type="string" value="MINK0006" offset="0"/>
     </magic>
