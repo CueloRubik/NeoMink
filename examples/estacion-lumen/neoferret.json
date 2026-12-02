@@ -1,0 +1,9 @@
+{
+  "neoferret": "0.1.0",
+  "id": "estacion-lumen",
+  "version": "1.0.0",
+  "title": "Estación Lumen",
+  "width": 720,
+  "height": 520,
+  "maintainer": "Equipo NeoFerret <games@example.org>"
+}

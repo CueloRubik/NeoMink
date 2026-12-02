@@ -1,12 +1,15 @@
-import std/[math, strutils]
+import std/[math, strutils, tables]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, config]
+import ../project/[assets, bmp, config]
 
 type
   GameError* = object of CatchableError
   Phase* = enum
     preparing, loading, handlingInput, updating, drawing, shuttingDown
+  TextureEntry = object
+    native: ptr NativeTexture
+    width, height, bytes: int
   Session* = ref object
     display*: ptr Display
     phase*: Phase
@@ -14,6 +17,8 @@ type
     width*, height*: int
     root: string
     held*: seq[string]
+    textures: Table[int, TextureEntry]
+    nextTexture, textureBytes: int
 
 const live = {loading, handlingInput, updating, drawing}
 
@@ -73,15 +78,70 @@ proc clear*(session: Session; args: VmArgs) =
   session.requirePhase("neoferret.clear", {drawing})
   session.display.clear(color(args, 0))
 
-proc fillRect*(session: Session; args: VmArgs) =
-  session.requirePhase("neoferret.fillRect", {drawing})
-  var rect: array[4, cfloat]
+proc rectangle(args: VmArgs; offset: int): array[4, cfloat] =
   for index in 0..3:
-    let value = args.getFloat(index)
+    let value = args.getFloat(index + offset)
     if classify(value) in {fcNan, fcInf, fcNegInf} or abs(value) > 1_048_576.0 or
         (index >= 2 and value < 0):
       raise newException(GameError, "Rectángulo inválido")
-    rect[index] = cfloat(value)
+    result[index] = cfloat(value)
+
+proc fillRect*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.fillRect", {drawing})
+  let rect = rectangle(args, 0)
   let rgba = color(args, 4)
   if rect[2] != 0 and rect[3] != 0:
     session.display.fill(rect, rgba)
+
+proc loadTexture*(session: Session; path: string): int =
+  session.requirePhase("neoferret.loadTexture", {loading, updating})
+  if session.textures.len >= 256 or session.nextTexture == high(int):
+    raise newException(GameError, "Se alcanzó el límite de texturas")
+  var image: Bitmap
+  try:
+    image = decodeBmp(readAsset(session.root, path, 64 * 1024 * 1024 + 54))
+  except AssetError as err:
+    raise newException(GameError, err.msg, err)
+  except ImageError as err:
+    raise newException(GameError, err.msg, err)
+  let bytes = image.width * image.height * 4
+  if session.textureBytes + bytes > 128 * 1024 * 1024:
+    raise newException(GameError, "Se alcanzó el límite de memoria de texturas")
+  let native = session.display.uploadTexture(image.width, image.height, image.pixels)
+  inc session.nextTexture
+  result = session.nextTexture
+  session.textures[result] = TextureEntry(native: native, width: image.width, height: image.height, bytes: bytes)
+  session.textureBytes += bytes
+
+proc findTexture(session: Session; handle: int): TextureEntry =
+  if not session.textures.hasKey(handle):
+    raise newException(GameError, "Textura inválida o liberada")
+  session.textures[handle]
+
+proc textureWidth*(session: Session; handle: int): int =
+  session.requirePhase("neoferret.textureWidth", live)
+  session.findTexture(handle).width
+
+proc textureHeight*(session: Session; handle: int): int =
+  session.requirePhase("neoferret.textureHeight", live)
+  session.findTexture(handle).height
+
+proc freeTexture*(session: Session; handle: int) =
+  session.requirePhase("neoferret.freeTexture", {loading, updating, shuttingDown})
+  let entry = session.findTexture(handle)
+  entry.native.destroy()
+  session.textures.del(handle)
+  session.textureBytes -= entry.bytes
+
+proc clearTextures*(session: Session) =
+  for entry in session.textures.values:
+    entry.native.destroy()
+  session.textures.clear()
+  session.textureBytes = 0
+
+proc drawTexture*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.drawTexture", {drawing})
+  let entry = session.findTexture(int(args.getInt(0)))
+  let rect = rectangle(args, 1)
+  if rect[2] != 0 and rect[3] != 0:
+    session.display.drawTexture(entry.native, rect)

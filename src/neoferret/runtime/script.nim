@@ -52,6 +52,16 @@ proc openScript*(project: Project; session: Session): Script =
     session.clear(args)
   expose("fillRect"):
     session.fillRect(args)
+  expose("loadTexture"):
+    args.setResult(BiggestInt(session.loadTexture(args.getString(0))))
+  expose("freeTexture"):
+    session.freeTexture(int(args.getInt(0)))
+  expose("textureWidth"):
+    args.setResult(BiggestInt(session.textureWidth(int(args.getInt(0)))))
+  expose("textureHeight"):
+    args.setResult(BiggestInt(session.textureHeight(int(args.getInt(0)))))
+  expose("drawTexture"):
+    session.drawTexture(args)
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)

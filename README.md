@@ -1,6 +1,6 @@
 # NeoFerret
 
-NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.8** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.9** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
 
 ## Compilar y empaquetar
 
@@ -61,3 +61,14 @@ neoferret run --trusted MiJuego.nfgame
 ```
 
 La plantilla se controla con las flechas. `info` devuelve JSON con el manifiesto y el número de archivos. Para un paquete, comprueba el contenido sin ejecutar el juego ni extraer archivos. Los paquetes creados por NeoFerret almacenan los archivos sin compresión.
+
+### Texturas BMP y Estación Lumen
+
+NeoFerret 0.0.9 puede cargar texturas BMP de Windows BI_RGB de 24 o 32 bits con cabecera de 40 bytes, hasta 4096 × 4096. Guarda los sprites en `assets/`, usa `loadTexture` en `load` o `update`, consulta su tamaño con `textureWidth` y `textureHeight` y dibuja con `drawTexture` en `draw`. `freeTexture` invalida las copias del identificador. El motor libera los recursos restantes cuando termina el juego.
+
+**Estación Lumen** usa toda la API nueva. Recoge las balizas de dos sectores para abrir sus salidas. Los mapas son recursos de texto y el fondo cambia de textura al pasar de sector.
+
+```sh
+neoferret pack examples/estacion-lumen -o Estacion-Lumen.nfgame
+neoferret run --trusted Estacion-Lumen.nfgame
+```

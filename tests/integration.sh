@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoFerret 0.0.8 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoFerret 0.0.9 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -165,5 +165,37 @@ proc draw*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NF05 Rectángulo inválido' "$fixture/stderr"
+
+cp examples/estacion-lumen/assets/piloto.bmp "$fixture/assets/sprite.bmp"
+cat > "$fixture/main.nim" <<'NIM'
+import neoferret
+var sprite = neoferret.noTexture
+proc load*() =
+  sprite = neoferret.loadTexture("sprite.bmp")
+  doAssert sprite != neoferret.noTexture
+  doAssert neoferret.textureWidth(sprite) == 24
+  doAssert neoferret.textureHeight(sprite) == 24
+proc draw*() =
+  neoferret.drawTexture(sprite, 20.0, 15.0, 48.0, 48.0)
+  neoferret.quit()
+proc shutdown*() =
+  neoferret.freeTexture(sprite)
+NIM
+run 0 run --trusted "$fixture"
+
+cat > "$fixture/main.nim" <<'NIM'
+import neoferret
+proc load*() =
+  let sprite = neoferret.loadTexture("sprite.bmp")
+  let copy = sprite
+  neoferret.freeTexture(sprite)
+  discard neoferret.textureWidth(copy)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Textura inválida o liberada' "$fixture/stderr"
+
+printf 'BM' > "$fixture/assets/sprite.bmp"
+run 5 run --trusted "$fixture"
+grep -F 'NF05 BMP inválido' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."

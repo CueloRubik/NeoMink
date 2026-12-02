@@ -203,3 +203,27 @@ bool neoferret_present(NeoFerretDisplay *display)
 {
     return SDL_RenderPresent(display->renderer);
 }
+
+SDL_Texture *neoferret_texture(NeoFerretDisplay *display, int w, int h, void *rgb)
+{
+    SDL_Surface *surface = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGB24, rgb, w * 3);
+    if (!surface) return NULL;
+    SDL_Texture *texture = SDL_CreateTextureFromSurface(display->renderer, surface);
+    SDL_DestroySurface(surface);
+    if (texture && !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST)) {
+        SDL_DestroyTexture(texture);
+        return NULL;
+    }
+    return texture;
+}
+
+void neoferret_texture_destroy(SDL_Texture *texture)
+{
+    SDL_DestroyTexture(texture);
+}
+
+bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, float x, float y, float w, float h)
+{
+    SDL_FRect destination = {x, y, w, h};
+    return SDL_RenderTexture(display->renderer, texture, NULL, &destination);
+}

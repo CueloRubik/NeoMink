@@ -9,3 +9,12 @@ proc toInt*(value: float): int = discard
 proc clear*(r, g, b, a: int) = discard
 proc fillRect*(x, y, w, h: float; r, g, b, a: int) = discard
 proc readText*(path: string): string = discard
+
+type Texture* = distinct int
+const noTexture* = Texture(0)
+proc `==`*(a, b: Texture): bool {.borrow.}
+proc loadTexture*(path: string): Texture = discard
+proc freeTexture*(texture: Texture) = discard
+proc textureWidth*(texture: Texture): int = discard
+proc textureHeight*(texture: Texture): int = discard
+proc drawTexture*(texture: Texture; x, y, w, h: float) = discard

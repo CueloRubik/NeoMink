@@ -20,3 +20,5 @@ La pre-alfa usa la VM de Nim directamente y admite proyectos de confianza. La ve
 La Pre-Alfa 0.0.7 instala los iconos PNG originales de NeoFerret en tamaños de 32 a 256 píxeles y registra un identificador de icono propio para los paquetes.
 
 La Pre-Alfa 0.0.8 añade el contenedor de juego `.nfgame`, la plantilla `new` y la inspección de proyectos y paquetes con `info`.
+
+La Pre-Alfa 0.0.9 añade texturas BMP, gestión de sus identificadores y el juego Estación Lumen como ejemplo completo.

@@ -7,6 +7,7 @@ const bridgeDir = currentSourcePath().parentDir
 type
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoFerretDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
+  NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
   Rgba* = array[4, cint]
   EventKind* = enum
     none, ignored, closing, focused, blurred, pressed, released
@@ -26,6 +27,9 @@ proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "neoferre
 proc clearNative(display: ptr Display): bool {.importc: "neoferret_clear".}
 proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "neoferret_fill".}
 proc presentNative(display: ptr Display): bool {.importc: "neoferret_present".}
+proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neoferret_texture".}
+proc destroy*(texture: ptr NativeTexture) {.importc: "neoferret_texture_destroy".}
+proc drawNative(display: ptr Display; texture: ptr NativeTexture; x, y, w, h: cfloat): bool {.importc: "neoferret_texture_draw".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -68,3 +72,10 @@ proc fill*(display: ptr Display; rect: array[4, cfloat]; color: Rgba) =
 
 proc present*(display: ptr Display) =
   require presentNative(display)
+
+proc uploadTexture*(display: ptr Display; width, height: int; rgb: string): ptr NativeTexture =
+  result = createTexture(display, cint(width), cint(height), unsafeAddr rgb[0])
+  require(result != nil)
+
+proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]) =
+  require drawNative(display, texture, rect[0], rect[1], rect[2], rect[3])

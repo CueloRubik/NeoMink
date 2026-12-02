@@ -37,6 +37,7 @@ proc runProject*(project: Project) =
   let script = openScript(project, game)
   game.display = openDisplay(project.title, project.width, project.height)
   defer: game.display.close()
+  defer: game.clearTextures()
   var active = game.display.hasFocus()
 
   game.phase = loading
