@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Nexum 0.0.4 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'Nexum 0.0.5 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'nexum run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -61,6 +61,7 @@ proc draw*() =
   draws += 1
   nx.clear(10, 20, 30, 255)
   nx.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
+  nx.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 
 proc shutdown*() =
   doAssert updates == 3 and draws == 2
@@ -156,5 +157,13 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NX05 No se pudo abrir el recurso de texto' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import nx
+proc draw*() =
+  nx.fillRect(1048577.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NX05 Rectángulo inválido' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."

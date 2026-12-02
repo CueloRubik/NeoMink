@@ -58,13 +58,14 @@ def install():
 
     put(SOURCE / "Linux/nexum.xml", DATA / "mime/packages/nexum.xml")
     for category, name in (("apps", "nexum.svg"), ("mimetypes", "application-x-nexum.svg")):
-        put(SOURCE / "Linux/nexum.svg", DATA / "icons/hicolor/scalable" / category / name)
+        put(SOURCE / "Linux" / name, DATA / "icons/hicolor/scalable" / category / name)
     desktop = DATA / "applications" / APP_ID
     with tempfile.TemporaryDirectory() as temp:
         entry = Path(temp) / APP_ID
         entry.write_text(
             "[Desktop Entry]\nType=Application\nName=Nexum\n"
             f"Exec={desktop_exec(launcher)} %f\nIcon=nexum\nTerminal=false\n"
+            "StartupWMClass=nexum\n"
             f"Categories=Game;\nMimeType={MIME};\n",
             encoding="utf-8",
         )

@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from pathlib import Path
 import os
 import re
@@ -10,54 +11,65 @@ MIB = 1024 * 1024
 SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}")
 
 
-def unpack(source, root):
-    if source.stat().st_size > 256 * MIB:
-        raise ValueError("El paquete supera 256 MiB.")
-    with source.open("rb") as stream:
+def checked_entries(archive):
+    entries = archive.infolist()
+    if len(entries) > 4096 or sum(entry.file_size for entry in entries) > 256 * MIB:
+        raise ValueError("El paquete excede los límites de tamaño o cantidad de archivos.")
+    seen = set()
+    layout = {}
+    for entry in entries:
+        name = entry.orig_filename.removesuffix("/")
+        parts = name.split("/")
+        directory = entry.is_dir()
+        ftype = stat.S_IFMT(entry.external_attr >> 16)
+        if (len(name) > 240 or len(parts) > 32
+                or any(not SEGMENT.fullmatch(part) for part in parts)
+                or ftype not in (0, stat.S_IFDIR if directory else stat.S_IFREG)
+                or entry.compress_type not in (ZIP_STORED, ZIP_DEFLATED)
+                or entry.flag_bits & 1 or entry.file_size > 64 * MIB
+                or (directory and entry.file_size != 0)):
+            raise ValueError("El paquete contiene una entrada no admitida.")
+        canonical = name.lower()
+        if canonical in seen:
+            raise ValueError("El paquete contiene rutas repetidas.")
+        seen.add(canonical)
+        for count in range(1, len(parts) + 1):
+            subpath = "/".join(parts[:count])
+            shape = (subpath, count < len(parts) or directory)
+            if layout.setdefault(subpath.lower(), shape) != shape:
+                raise ValueError("El paquete contiene rutas incompatibles.")
+    if layout.get("main.nim") != ("main.nim", False):
+        raise ValueError("El paquete debe contener main.nim en su raíz.")
+    return entries
+
+
+def read_package(source, root=None):
+    # The same checks apply when verifying a package and preparing its files to run.
+    descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as stream:
+        metadata = os.fstat(stream.fileno())
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("El paquete debe ser un archivo regular.")
+        if metadata.st_size > 256 * MIB:
+            raise ValueError("El paquete supera 256 MiB.")
         prefix = stream.read(len(MAGIC))
         if prefix != MAGIC and not prefix.startswith(b"PK\x03\x04"):
             raise ValueError("La firma del paquete Nexum no es válida.")
-        unpack_zip(stream, root)
-
-
-def unpack_zip(stream, root):
-    with ZipFile(stream) as archive:
-        entries = archive.infolist()
-        if len(entries) > 4096 or sum(e.file_size for e in entries) > 256 * MIB:
-            raise ValueError("El paquete excede los límites de tamaño o cantidad de archivos.")
-        seen = set()
-        layout = {}
-        for entry in entries:
-            name = entry.orig_filename
-            parts = name.removesuffix("/").split("/")
-            ftype = stat.S_IFMT(entry.external_attr >> 16)
-            expected_type = stat.S_IFDIR if entry.is_dir() else stat.S_IFREG
-            if (len(name.removesuffix("/")) > 240 or len(parts) > 32
-                    or any(not SEGMENT.fullmatch(part) for part in parts)
-                    or ftype not in (0, expected_type)
-                    or entry.compress_type not in (ZIP_STORED, ZIP_DEFLATED)
-                    or entry.flag_bits & 1 or entry.file_size > 64 * MIB):
-                raise ValueError("El paquete contiene una entrada no admitida.")
-            canonical = name.removesuffix("/").lower()
-            if canonical in seen:
-                raise ValueError("El paquete contiene rutas repetidas.")
-            seen.add(canonical)
-            for count in range(1, len(parts) + 1):
-                subpath = "/".join(parts[:count])
-                key = subpath.lower()
-                shape = (subpath, count < len(parts) or entry.is_dir())
-                if layout.setdefault(key, shape) != shape:
-                    raise ValueError("El paquete contiene rutas incompatibles.")
-            target = root.joinpath(*parts)
-            if entry.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(entry) as data, target.open("xb") as output:
-                while chunk := data.read(MIB):
-                    output.write(chunk)
-        if not (root / "main.nim").is_file():
-            raise ValueError("El paquete debe contener main.nim en su raíz.")
+        with ZipFile(stream) as archive:
+            entries = checked_entries(archive)
+            for entry in entries:
+                target = root / entry.filename if root is not None else None
+                if target is not None and entry.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    target = None
+                if target is not None:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(entry) as data:
+                    with (target.open("xb") if target is not None else nullcontext()) as output:
+                        while chunk := data.read(MIB):
+                            if output is not None:
+                                output.write(chunk)
+            return sum(not entry.is_dir() for entry in entries)
 
 
 def entries_for(root):

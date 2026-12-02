@@ -4,7 +4,7 @@ import nexum/project/config
 import nexum/runtime/[loop, script, session]
 
 const
-  version = "Nexum 0.0.4 Pre-Alfa"
+  version = "Nexum 0.0.5 Pre-Alfa"
   usage = """
 Uso:
   nexum --help

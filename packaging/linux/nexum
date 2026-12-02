@@ -5,11 +5,13 @@ import subprocess
 import sys
 import tempfile
 from zipfile import BadZipFile
+from zlib import error as CompressionError
 
 sys.dont_write_bytecode = True
-from nexum_package import pack, unpack
+from nexum_package import pack, read_package
 
 ENGINE = Path(__file__).resolve().parent / "motor" / "nexum"
+PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
 
 
 def home():
@@ -31,6 +33,18 @@ def pack_command(args):
     except (OSError, ValueError, RuntimeError) as error:
         return report(str(error), graphical=False)
     print(output)
+    return 0
+
+
+def verify_command(args):
+    if len(args) != 1:
+        print("Uso: nexum verify <archivo.nexum>", file=sys.stderr)
+        return 2
+    try:
+        count = read_package(Path(args[0]))
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical=False)
+    print(f"Paquete válido. Archivos: {count}")
     return 0
 
 
@@ -82,9 +96,9 @@ def launch(source, graphical=False):
         if kind == "carpeta":
             return run_folder(source, graphical)
         with tempfile.TemporaryDirectory(prefix="nexum-") as folder:
-            unpack(source, Path(folder))
+            read_package(source, Path(folder))
             return run_folder(folder, graphical)
-    except (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError) as error:
+    except PACKAGE_ERRORS as error:
         return report(str(error), graphical)
 
 
@@ -96,10 +110,13 @@ def main(args):
         return home()
     if args == ["--help"]:
         print("Uso: nexum --version | nexum <proyecto> | nexum run --trusted <proyecto>"
-              "\n     nexum pack <carpeta> [-o <archivo.nexum>]")
+              "\n     nexum pack <carpeta> [-o <archivo.nexum>]"
+              "\n     nexum verify <archivo.nexum>")
         return 0
     if args[0] == "pack":
         return pack_command(args[1:])
+    if args[0] == "verify":
+        return verify_command(args[1:])
     if len(args) == 3 and args[:2] == ["run", "--trusted"]:
         return launch(Path(args[2]))
     if len(args) == 1 and not args[0].startswith("-"):

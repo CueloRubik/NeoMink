@@ -78,8 +78,10 @@ proc fillRect*(session: Session; args: VmArgs) =
   var rect: array[4, cfloat]
   for index in 0..3:
     let value = args.getFloat(index)
-    let narrowed = cfloat(value)
-    if classify(narrowed) in {fcNan, fcInf, fcNegInf} or (index >= 2 and value < 0):
+    if classify(value) in {fcNan, fcInf, fcNegInf} or abs(value) > 1_048_576.0 or
+        (index >= 2 and value < 0):
       raise newException(GameError, "Rectángulo inválido")
-    rect[index] = narrowed
-  session.display.fill(rect, color(args, 4))
+    rect[index] = cfloat(value)
+  let rgba = color(args, 4)
+  if rect[2] != 0 and rect[3] != 0:
+    session.display.fill(rect, rgba)

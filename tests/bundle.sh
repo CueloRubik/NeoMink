@@ -15,7 +15,10 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Instalar-Nexum"
 launcher="$HOME/.local/bin/nexum"
-"$launcher" --version | grep -Fx "Nexum 0.0.4 Pre-Alfa"
+"$launcher" --version | grep -Fx "Nexum 0.0.5 Pre-Alfa"
+icons="$XDG_DATA_HOME/icons/hicolor/scalable"
+cmp packaging/linux/nexum.svg "$icons/apps/nexum.svg"
+cmp packaging/linux/application-x-nexum.svg "$icons/mimetypes/application-x-nexum.svg"
 if command -v desktop-file-validate >/dev/null; then
     desktop-file-validate "$XDG_DATA_HOME/applications/nexum.desktop"
 fi
@@ -51,6 +54,20 @@ PY
 "$launcher" pack "$temporary/project" -o "$temporary/repetido.nexum"
 test "$(head -c 8 "$temporary/juego.nexum")" = NEXUM003
 cmp "$temporary/juego.nexum" "$temporary/repetido.nexum"
+"$launcher" verify "$temporary/juego.nexum" | grep -Fx "Paquete válido. Archivos: 2"
+"$launcher" verify "$temporary/anterior.nexum" | grep -Fx "Paquete válido. Archivos: 2"
+python3 - "$temporary" <<'PY'
+from pathlib import Path
+from sys import argv
+root = Path(argv[1])
+data = (root / "juego.nexum").read_bytes()
+assert data.count(b"mapa\n") == 1
+(root / "danado.nexum").write_bytes(data.replace(b"mapa\n", b"MAPA\n"))
+PY
+status=0
+"$launcher" verify "$temporary/danado.nexum" > "$temporary/error.log" 2>&1 || status=$?
+test "$status" -eq 3
+grep -F "Bad CRC-32" "$temporary/error.log"
 status=0
 "$launcher" pack "$temporary/project" -o "$temporary/juego.nexum" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3

@@ -1,6 +1,6 @@
 # Nexum
 
-Nexum es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.4** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+Nexum es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.5** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
 
 ## Compilar y empaquetar
 
@@ -28,10 +28,13 @@ Si `~/.local/bin` está en tu PATH, puedes usar `nexum` directamente. El instala
 
 ```sh
 ~/.local/bin/nexum pack ./examples/circuito-prisma -o ./Circuito-Prisma.nexum
+~/.local/bin/nexum verify ./Circuito-Prisma.nexum
 ~/.local/bin/nexum run --trusted ./Circuito-Prisma.nexum
 ```
 
 `pack` genera los mismos bytes para los mismos archivos. El destino debe estar fuera del proyecto y no puede existir. El empaquetador omite los directorios `.git` y `.vscode`. Los paquetes nuevos usan la firma `NEXUM003` y Nexum también lee los paquetes de la pre-alfa anterior.
+
+`verify` comprueba la estructura, las rutas, los límites y el CRC de los archivos antes de abrir un paquete. Esta comprobación se realiza sin ejecutar el juego ni extraer archivos. La validación de sintaxis y el aislamiento del juego son objetivos separados.
 
 Abre `examples/circuito-prisma` como carpeta de VS Code y busca la tarea **Nexum: ejecutar proyecto** con **Terminal → Ejecutar tarea**. En Circuito Prisma debes recoger los fragmentos dorados, esquivar drones y alcanzar la salida de los tres sectores. Usa las flechas para moverte, P para pausar, R para reiniciar y Escape para salir.
 
