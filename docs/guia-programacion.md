@@ -1,10 +1,10 @@
-# Guía de programación de NeoFerret 0.0.10
+# Guía de programación de NeoFerret 0.0.11
 
 Esta guía describe la pre-alfa instalada. Consulta la [referencia de API y comandos](referencia-api.md) para las firmas, fases, formatos y diagnósticos.
 
 ## Qué sintaxis ejecuta NeoFerret
 
-NeoFerret 0.0.10 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
+NeoFerret 0.0.11 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
 
 Hay dos referencias completas con propósitos distintos:
 

@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.10
+# API, formatos y comandos de NeoFerret 0.0.11
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -107,6 +107,7 @@ El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title
 | `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta y el directorio actual. |
 | `neoferret info MiJuego` | Devuelve JSON con `kind`, `files` y `manifest`. En paquetes comprueba integridad primero. |
 | `neoferret verify MiJuego.nfgame` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
+| `neoferret doctor [--json]` | Comprueba el ejecutable, la VM, la API invitada y SDL3. |
 
 `pack` escribe la firma `NFGAME08` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfgame`. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
 

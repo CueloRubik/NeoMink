@@ -1,0 +1,138 @@
+{
+  "name": "neoferret",
+  "displayName": "NeoFerret",
+  "publisher": "CueloRubik",
+  "description": "Herramientas de edición para juegos NeoFerret en Nim.",
+  "version": "0.0.11",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "icon": "icon.png",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:nim",
+    "onLanguage:neoferret",
+    "workspaceContains:neoferret.json"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "El resaltado y el análisis local funcionan. Ejecutar el motor requiere confianza.",
+      "restrictedConfigurations": [
+        "neoferret.executablePath"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "neoferret",
+        "aliases": [
+          "NeoFerret"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "neoferret",
+        "scopeName": "source.neoferret",
+        "path": "./syntaxes/neoferret.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "neoferret",
+        "path": "./snippets/neoferret.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "neoferret.selectLanguage",
+        "title": "NeoFerret: activar modo en el archivo"
+      },
+      {
+        "command": "neoferret.runProject",
+        "title": "NeoFerret: ejecutar proyecto",
+        "icon": "$(play)"
+      },
+      {
+        "command": "neoferret.packProject",
+        "title": "NeoFerret: empaquetar proyecto"
+      },
+      {
+        "command": "neoferret.verifyPackage",
+        "title": "NeoFerret: verificar paquete"
+      },
+      {
+        "command": "neoferret.doctor",
+        "title": "NeoFerret: diagnosticar instalación"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "neoferret.runProject",
+          "when": "editorLangId == neoferret && isWorkspaceTrusted",
+          "group": "navigation@20"
+        }
+      ]
+    },
+    "taskDefinitions": [
+      {
+        "type": "neoferret",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string"
+          }
+        }
+      }
+    ],
+    "configuration": {
+      "title": "NeoFerret",
+      "properties": {
+        "neoferret.autoDetect": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Activa el modo NeoFerret para archivos .nim de un proyecto reconocido."
+        },
+        "neoferret.executablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Ruta del ejecutable. Si se omite, usa ~/.local/bin/neoferret o el PATH."
+        }
+      }
+    },
+    "problemMatchers": [
+      {
+        "name": "neoferret",
+        "owner": "neoferret-runtime",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^NF(?:03|04|05|06) (.*\\.nim)\\((\\d+),\\s*(\\d+)\\)\\s*(.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[neoferret]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      }
+    }
+  }
+}

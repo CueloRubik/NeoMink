@@ -1,0 +1,35 @@
+"use strict";
+
+const api = {
+  log: [["message: string"], "", "Todos", "Escribe una línea en stderr. Admite hasta 8192 bytes."],
+  quit: [[], "", "Vivo", "Solicita el cierre normal después del callback actual."],
+  width: [[], "int", "Todos", "Ancho lógico de la ventana."],
+  height: [[], "int", "Todos", "Alto lógico de la ventana."],
+  keyDown: [["key: string"], "bool", "Vivo", "Devuelve si la tecla física sigue pulsada."],
+  len: [["text: string"], "int", "Todos", "Cuenta bytes UTF-8."],
+  toFloat: [["value: int"], "float", "Todos", "Convierte un entero a float."],
+  toInt: [["value: float"], "int", "Todos", "Trunca hacia cero y valida el rango de int64."],
+  clear: [["r: int", "g: int", "b: int", "a: int"], "", "draw", "Limpia el fondo con canales de 0 a 255."],
+  fillRect: [["x: float","y: float","w: float","h: float","r: int","g: int","b: int","a: int"], "", "draw", "Dibuja un rectángulo, con mezcla alfa."],
+  readText: [["path: string"], "string", "Vivo", "Lee un recurso UTF-8 de assets/, hasta 1 MiB."],
+  loadTexture: [["path: string"], "Texture", "load, update", "Carga un BMP BI_RGB de 24 o 32 bits desde assets/."],
+  freeTexture: [["texture: Texture"], "", "load, update, shutdown", "Libera la textura e invalida las copias de su identificador."],
+  textureWidth: [["texture: Texture"], "int", "Vivo", "Ancho original en píxeles."],
+  textureHeight: [["texture: Texture"], "int", "Vivo", "Alto original en píxeles."],
+  drawTexture: [["texture: Texture","x: float","y: float","w: float","h: float"], "", "draw", "Dibuja y escala la textura completa."],
+  drawTextureRegion: [["texture: Texture","sx: int","sy: int","sw: int","sh: int","x: float","y: float","w: float","h: float"], "", "draw", "Dibuja una región del atlas. La región debe caber en la textura."],
+};
+
+const callbacks = {
+  load: ["", "Carga inicial, después de abrir la ventana."],
+  keyPressed: ["key: string", "Recibe una pulsación física sin repetición automática."],
+  keyReleased: ["key: string", "Recibe una liberación física o al perder el foco."],
+  update: ["dt: float", "Actualiza el estado. dt se mide en segundos."],
+  draw: ["", "Dibuja antes de presentar el cuadro."],
+  shutdown: ["", "Libera recursos durante un cierre normal."],
+};
+
+const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","left","right","up","down"];
+const signature = (name, item) => `neoferret.${name}(${item[0].join(", ")})${item[1] ? ": " + item[1] : ""}`;
+
+module.exports = {api, callbacks, keys, signature};

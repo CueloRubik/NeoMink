@@ -24,3 +24,5 @@ La Pre-Alfa 0.0.8 añade el contenedor de juego `.nfgame`, la plantilla `new` y 
 La Pre-Alfa 0.0.9 añade texturas BMP, gestión de sus identificadores y el juego Estación Lumen como ejemplo completo.
 
 La Pre-Alfa 0.0.10 añade regiones de textura, Atlas Orbital y una guía de sintaxis y API para la versión instalada.
+
+La Pre-Alfa 0.0.11 añade la extensión NeoFerret para VS Code y el diagnóstico de instalación con `doctor`.

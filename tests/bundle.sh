@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Instalar-NeoFerret"
 launcher="$HOME/.local/bin/neoferret"
-"$launcher" --version | grep -Fx "NeoFerret 0.0.10 Pre-Alfa"
+"$launcher" --version | grep -Fx "NeoFerret 0.0.11 Pre-Alfa"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neoferret-app-008-48.png "$icons/apps/neoferret-app-008.png"
 cmp packaging/linux/neoferret-package-008-48.png "$icons/mimetypes/neoferret-package-008.png"

@@ -118,6 +118,41 @@ def info_command(args):
     return 0
 
 
+def doctor_command(args):
+    if args not in ([], ["--json"]):
+        print("Uso: neoferret doctor [--json]", file=sys.stderr)
+        return 2
+    checks = {
+        "engine": ENGINE.is_file() and os.access(ENGINE, os.X_OK),
+        "nimRuntime": (ENGINE.parent / "runtime/nim/system.nim").is_file(),
+        "guestApi": (ENGINE.parent / "runtime/guest/neoferret.nim").is_file(),
+        "sdl3": (ENGINE.parent / "lib/libSDL3.so.0").is_file(),
+    }
+    version = None
+    detail = None
+    if checks["engine"]:
+        try:
+            result = subprocess.run([ENGINE, "--version"], capture_output=True, text=True,
+                                    timeout=5, check=False)
+            checks["engine"] = result.returncode == 0
+            version = result.stdout.strip() if checks["engine"] else None
+            detail = result.stderr.strip() or None
+        except (OSError, subprocess.TimeoutExpired) as error:
+            checks["engine"] = False
+            detail = str(error)
+    ok = all(checks.values())
+    if args:
+        print(json.dumps({"ok": ok, "version": version, "checks": checks, "detail": detail},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(version or "NeoFerret")
+        for name, available in checks.items():
+            print(f"{name}: {'correcto' if available else 'falta o no funciona'}")
+        if detail:
+            print(detail)
+    return 0 if ok else 6
+
+
 def describe(source):
     if source.is_dir() and (source / "main.nim").is_file():
         return "carpeta"
@@ -184,8 +219,11 @@ def main(args):
               "\n     neoferret pack <carpeta> [-o <archivo.nfgame>]"
               "\n     neoferret verify <archivo.nfgame>"
               "\n     neoferret info <carpeta|archivo.nfgame>"
-              "\n     neoferret new <carpeta-nueva>")
+              "\n     neoferret new <carpeta-nueva>"
+              "\n     neoferret doctor [--json]")
         return 0
+    if args[0] == "doctor":
+        return doctor_command(args[1:])
     if args[0] == "new":
         return new_command(args[1:])
     if args[0] == "info":
