@@ -8,6 +8,8 @@ type
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoFerretDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
+  MouseState* = enum
+    mouseHeld, mouseBegan, mouseEnded
   Rgba* = array[4, cint]
   EventKind* = enum
     none, ignored, closing, focused, blurred, pressed, released
@@ -30,6 +32,9 @@ proc presentNative(display: ptr Display): bool {.importc: "neoferret_present".}
 proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neoferret_texture".}
 proc destroy*(texture: ptr NativeTexture) {.importc: "neoferret_texture_destroy".}
 proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neoferret_texture_draw".}
+proc beginInput*(display: ptr Display) {.importc: "neoferret_begin_input".}
+proc getPointer(display: ptr Display; x, y: ptr cfloat): bool {.importc: "neoferret_pointer".}
+proc getMouseButtons(display: ptr Display; state: cint): cuint {.importc: "neoferret_mouse_buttons".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -79,3 +84,12 @@ proc uploadTexture*(display: ptr Display; width, height: int; rgb: string): ptr 
 
 proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]; source: ptr cfloat = nil) =
   require drawNative(display, texture, source, rect[0], rect[1], rect[2], rect[3])
+
+proc pointer*(display: ptr Display): tuple[inside: bool, x, y: float] =
+  var x, y: cfloat
+  result.inside = getPointer(display, addr x, addr y)
+  result.x = float(x)
+  result.y = float(y)
+
+proc mouseButton*(display: ptr Display; state: MouseState; button: int): bool =
+  (getMouseButtons(display, cint(ord(state))) and (1.cuint shl button)) != 0

@@ -1,5 +1,6 @@
 import std/os
 import compiler/[ast, lineinfos, msgs, nimeval, options, vm, vmdef]
+import ../platform/display
 import ../project/config
 import ./session
 
@@ -64,6 +65,18 @@ proc openScript*(project: Project; session: Session): Script =
     session.drawTexture(args)
   expose("drawTextureRegion"):
     session.drawTextureRegion(args)
+  expose("mouseInside"):
+    args.setResult(session.mousePointer().inside)
+  expose("mouseX"):
+    args.setResult(BiggestFloat(session.mousePointer().x))
+  expose("mouseY"):
+    args.setResult(BiggestFloat(session.mousePointer().y))
+  expose("mouseDown"):
+    args.setResult(session.mouseButtonState(args.getString(0), mouseHeld))
+  expose("mousePressed"):
+    args.setResult(session.mouseButtonState(args.getString(0), mouseBegan))
+  expose("mouseReleased"):
+    args.setResult(session.mouseButtonState(args.getString(0), mouseEnded))
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)

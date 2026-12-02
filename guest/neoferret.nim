@@ -20,3 +20,10 @@ proc textureHeight*(texture: Texture): int = discard
 proc drawTexture*(texture: Texture; x, y, w, h: float) = discard
 proc drawTextureRegion*(texture: Texture; sx, sy, sw, sh: int;
                         x, y, w, h: float) = discard
+
+proc mouseInside*(): bool = discard
+proc mouseX*(): float = discard
+proc mouseY*(): float = discard
+proc mouseDown*(button: string): bool = discard
+proc mousePressed*(button: string): bool = discard
+proc mouseReleased*(button: string): bool = discard

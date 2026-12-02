@@ -29,6 +29,7 @@ async function run() {
     "  neoferret.clear(1, 2, 3, 255)",
     "  neoferret.",
     '  discard neoferret.keyDown("le',
+    '  discard neoferret.mousePressed("ri',
     ""
   ].join("\n"));
   await fs.writeFile(path.join(root,"plain.nim"),"let example = 3\n");
@@ -49,6 +50,9 @@ async function run() {
   assert.ok(list.items.some(item=>item.label==="drawTextureRegion"));
   const keyList = await get("CompletionItem",pos(8,doc.lineAt(8).text.length));
   assert.ok(keyList.items.some(item=>item.label==="left"));
+  const buttons = await get("CompletionItem",pos(9,doc.lineAt(9).text.length));
+  assert.ok(buttons.items.some(item=>item.label==="right"));
+  assert.ok(!buttons.items.some(item=>item.label==="escape"));
   const signatures = await get("SignatureHelp",pos(6,22));
   assert.ok(signatures.signatures[0].label.includes("neoferret.clear"));
   assert.ok(signatures.activeParameter>0);

@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.11
+# API, formatos y comandos de NeoFerret 0.0.12
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -46,6 +46,11 @@ proc shutdown*() =
 | `quit()` | Vivo | Solicita cierre normal. Puede llamarse más de una vez. |
 | `width(): int`, `height(): int` | Todos | Tamaño lógico de la ventana. |
 | `keyDown(key: string): bool` | Vivo | Estado de una tecla física. |
+| `mouseInside(): bool` | Vivo | El puntero está dentro del área lógica y la ventana tiene foco. |
+| `mouseX(): float`, `mouseY(): float` | Vivo | Posición lógica del puntero. Devuelve `-1.0` por eje fuera del área activa. |
+| `mouseDown(button: string): bool` | Vivo | El botón está mantenido. |
+| `mousePressed(button: string): bool` | Vivo | Se recibió una pulsación del botón en este cuadro. |
+| `mouseReleased(button: string): bool` | Vivo | Se recibió una liberación del botón en este cuadro. |
 | `len(text: string): int` | Todos | Cantidad de bytes del texto. |
 | `toFloat(value: int): float` | Todos | Conversión a flotante. Los enteros grandes pueden redondearse. |
 | `toInt(value: float): int` | Todos | Trunca hacia cero. Rechaza infinitos, NaN o valores fuera de `int64`. |
@@ -61,6 +66,21 @@ proc shutdown*() =
 Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `left`, `right`, `up` y `down`. El motor usa la posición física de la tecla y entrega los nombres en minúscula. `keyDown` admite el mismo nombre en mayúsculas y rechaza nombres desconocidos.
 
 Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina superior izquierda, con X a la derecha e Y hacia abajo. La salida mantiene la relación de aspecto. X e Y admiten valores negativos. Cada componente del destino debe ser finito y estar entre −1 048 576 y 1 048 576. El ancho y el alto son no negativos. Un lado de destino de cero omite el dibujo después de validar los argumentos.
+
+### Ratón
+
+Desde 0.0.12, el ratón usa las mismas coordenadas lógicas que el dibujo. Las franjas fuera del área de juego, la salida del puntero y la pérdida de foco invalidan la posición. Al salir, los botones mantenidos se liberan. Las funciones aceptan `left`, `middle` y `right` sin distinguir mayúsculas. Otros nombres producen un error.
+
+Las transiciones se acumulan durante cada cuadro. Una pulsación y liberación rápidas pueden hacer verdaderas ambas consultas. Consultar una transición no la consume. La posición corresponde al último evento procesado, incluso si se movió después de pulsar. Para aplicar acciones una sola vez, consulta las transiciones desde `update`.
+
+```nim
+proc update*(dt: float) =
+  if neoferret.mouseInside() and neoferret.mousePressed("left"):
+    let x = neoferret.mouseX()
+    let y = neoferret.mouseY()
+    # Comprueba si (x, y) está dentro de un botón del juego.
+    discard
+```
 
 ### Atlas de sprites
 

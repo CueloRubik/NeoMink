@@ -4,7 +4,33 @@
 struct NeoFerretDisplay {
     SDL_Window *window;
     SDL_Renderer *renderer;
+    int logical_width, logical_height;
+    bool focused, pointer_inside;
+    float mouse_x, mouse_y;
+    unsigned int held_buttons, pressed_buttons, released_buttons;
 };
+
+static void clear_pointer(NeoFerretDisplay *display)
+{
+    display->released_buttons |= display->held_buttons;
+    display->held_buttons = 0;
+    display->pointer_inside = false;
+}
+
+static void update_pointer(NeoFerretDisplay *display, float x, float y)
+{
+    float logical_x, logical_y;
+    if (!display->focused ||
+        !SDL_RenderCoordinatesFromWindow(display->renderer, x, y, &logical_x, &logical_y) ||
+        !(logical_x >= 0 && logical_y >= 0 &&
+          logical_x < display->logical_width && logical_y < display->logical_height)) {
+        clear_pointer(display);
+        return;
+    }
+    display->mouse_x = logical_x;
+    display->mouse_y = logical_y;
+    display->pointer_inside = true;
+}
 
 NeoFerretDisplay *neoferret_open(const char *title, int width, int height)
 {
@@ -27,6 +53,14 @@ NeoFerretDisplay *neoferret_open(const char *title, int width, int height)
         neoferret_close(display);
         SDL_SetError("%s", message);
         return NULL;
+    }
+    display->logical_width = width;
+    display->logical_height = height;
+    display->focused = (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    if (SDL_GetMouseFocus() == display->window) {
+        float x, y;
+        SDL_GetMouseState(&x, &y);
+        update_pointer(display, x, y);
     }
     return display;
 }
@@ -165,8 +199,35 @@ int neoferret_next_event(NeoFerretDisplay *display, const char **key)
     if (is_close(display, &event)) return NEOFERRET_CLOSE;
     if (SDL_GetWindowFromEvent(&event) != display->window) return NEOFERRET_IGNORED;
     switch (event.type) {
-    case SDL_EVENT_WINDOW_FOCUS_GAINED: return NEOFERRET_FOCUS;
-    case SDL_EVENT_WINDOW_FOCUS_LOST: return NEOFERRET_BLUR;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        display->focused = true;
+        return NEOFERRET_FOCUS;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        display->focused = false;
+        clear_pointer(display);
+        return NEOFERRET_BLUR;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        clear_pointer(display);
+        return NEOFERRET_IGNORED;
+    case SDL_EVENT_MOUSE_MOTION:
+        update_pointer(display, event.motion.x, event.motion.y);
+        return NEOFERRET_IGNORED;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        update_pointer(display, event.button.x, event.button.y);
+        if (event.button.button < SDL_BUTTON_LEFT || event.button.button > SDL_BUTTON_RIGHT)
+            return NEOFERRET_IGNORED;
+        unsigned int mask = SDL_BUTTON_MASK(event.button.button);
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && display->pointer_inside &&
+            !(display->held_buttons & mask)) {
+            display->held_buttons |= mask;
+            display->pressed_buttons |= mask;
+        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && (display->held_buttons & mask)) {
+            display->held_buttons &= ~mask;
+            display->released_buttons |= mask;
+        }
+        return NEOFERRET_IGNORED;
+    }
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
         if (event.key.repeat) return NEOFERRET_IGNORED;
@@ -180,6 +241,29 @@ int neoferret_next_event(NeoFerretDisplay *display, const char **key)
 bool neoferret_focused(NeoFerretDisplay *display)
 {
     return (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+}
+
+void neoferret_begin_input(NeoFerretDisplay *display)
+{
+    display->pressed_buttons = 0;
+    display->released_buttons = 0;
+}
+
+bool neoferret_pointer(NeoFerretDisplay *display, float *x, float *y)
+{
+    *x = display->pointer_inside ? display->mouse_x : -1.0f;
+    *y = display->pointer_inside ? display->mouse_y : -1.0f;
+    return display->pointer_inside;
+}
+
+unsigned int neoferret_mouse_buttons(NeoFerretDisplay *display, int state)
+{
+    switch (state) {
+    case 0: return display->held_buttons;
+    case 1: return display->pressed_buttons;
+    case 2: return display->released_buttons;
+    default: return 0;
+    }
 }
 
 bool neoferret_color(NeoFerretDisplay *display, int r, int g, int b, int a)

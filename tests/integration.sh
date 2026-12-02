@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoFerret 0.0.11 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoFerret 0.0.12 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -43,6 +43,14 @@ var draws = 0
 proc load*() =
   doAssert neoferret.width() == 800 and neoferret.height() == 450
   doAssert not neoferret.keyDown("Left")
+  if neoferret.mouseInside():
+    doAssert neoferret.mouseX() >= 0.0 and neoferret.mouseX() < 800.0
+    doAssert neoferret.mouseY() >= 0.0 and neoferret.mouseY() < 450.0
+  else:
+    doAssert neoferret.mouseX() == -1.0 and neoferret.mouseY() == -1.0
+  doAssert not neoferret.mouseDown("Right")
+  doAssert not neoferret.mousePressed("middle")
+  doAssert not neoferret.mouseReleased("left")
   doAssert neoferret.len("ñ") == 2
   doAssert neoferret.toFloat(3) == 3.0
   doAssert neoferret.toInt(-3.8) == -3
@@ -214,5 +222,13 @@ NIM
 printf 'BM' > "$fixture/assets/sprite.bmp"
 run 5 run --trusted "$fixture"
 grep -F 'NF05 BMP inválido' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import neoferret
+proc load*() =
+  discard neoferret.mousePressed("extra")
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Botón de ratón inválido' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."

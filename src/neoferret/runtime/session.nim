@@ -160,3 +160,16 @@ proc drawTextureRegion*(session: Session; args: VmArgs) =
   if rect[2] != 0 and rect[3] != 0:
     var source = [cfloat(sx), cfloat(sy), cfloat(sw), cfloat(sh)]
     session.display.drawTexture(entry.native, rect, addr source[0])
+
+proc mousePointer*(session: Session): tuple[inside: bool, x, y: float] =
+  session.requirePhase("Puntero", live)
+  session.display.pointer()
+
+proc mouseButtonState*(session: Session; name: string; state: MouseState): bool =
+  session.requirePhase("Botón de ratón", live)
+  let button = case name.toLowerAscii()
+    of "left": 0
+    of "middle": 1
+    of "right": 2
+    else: raise newException(GameError, "Botón de ratón inválido")
+  session.display.mouseButton(state, button)

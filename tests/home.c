@@ -80,6 +80,85 @@ static void test_texture_region(void)
     neoferret_close(display);
 }
 
+static void test_mouse(void)
+{
+    NeoFerretDisplay *display = neoferret_open("Mouse test", 320, 240);
+    assert(display);
+    int count = 0;
+    SDL_Window **windows = SDL_GetWindows(&count);
+    assert(count == 1);
+    SDL_Window *window = windows[0];
+    SDL_WindowID id = SDL_GetWindowID(window);
+    SDL_free(windows);
+    assert(SDL_SetWindowSize(window, 640, 240));
+    assert(SDL_SyncWindow(window));
+    SDL_PumpEvents();
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+
+    SDL_Event focus = {.type = SDL_EVENT_WINDOW_FOCUS_GAINED};
+    focus.window.windowID = id;
+    SDL_Event motion = {.type = SDL_EVENT_MOUSE_MOTION};
+    motion.motion.windowID = id;
+    motion.motion.x = 320.0f;
+    motion.motion.y = 90.0f;
+    SDL_Event button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN};
+    button.button.windowID = id;
+    button.button.button = SDL_BUTTON_LEFT;
+    button.button.x = motion.motion.x;
+    button.button.y = motion.motion.y;
+
+    assert(SDL_PushEvent(&focus));
+    assert(SDL_PushEvent(&motion));
+    assert(SDL_PushEvent(&button));
+    const char *key = NULL;
+    neoferret_begin_input(display);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_FOCUS);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    float x, y;
+    assert(neoferret_pointer(display, &x, &y));
+    assert(x > 159.5f && x < 160.5f && y > 89.5f && y < 90.5f);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    assert(neoferret_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
+    assert(neoferret_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
+    assert(neoferret_mouse_buttons(display, 2) == 0);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+
+    neoferret_begin_input(display);
+    assert(neoferret_mouse_buttons(display, 1) == 0);
+    assert(neoferret_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
+    motion.motion.x = 20.0f;
+    assert(SDL_PushEvent(&motion));
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    assert(!neoferret_pointer(display, &x, &y) && x == -1.0f && y == -1.0f);
+    assert(neoferret_mouse_buttons(display, 0) == 0);
+    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+
+    neoferret_begin_input(display);
+    assert(SDL_PushEvent(&button));
+    button.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    assert(SDL_PushEvent(&button));
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    assert(neoferret_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
+    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
+    assert(neoferret_mouse_buttons(display, 0) == 0);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+
+    neoferret_begin_input(display);
+    button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    button.button.button = SDL_BUTTON_RIGHT;
+    focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    assert(SDL_PushEvent(&button));
+    assert(SDL_PushEvent(&focus));
+    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR);
+    assert(!neoferret_pointer(display, &x, &y));
+    assert(neoferret_mouse_buttons(display, 0) == 0);
+    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_RMASK);
+    neoferret_close(display);
+}
+
 int main(void)
 {
     char *path = NULL;
@@ -95,5 +174,6 @@ int main(void)
     assert(path == NULL);
     test_game_events();
     test_texture_region();
+    test_mouse();
     return 0;
 }

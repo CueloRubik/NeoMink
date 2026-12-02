@@ -26,3 +26,5 @@ La Pre-Alfa 0.0.9 añade texturas BMP, gestión de sus identificadores y el jueg
 La Pre-Alfa 0.0.10 añade regiones de textura, Atlas Orbital y una guía de sintaxis y API para la versión instalada.
 
 La Pre-Alfa 0.0.11 añade la extensión NeoFerret para VS Code y el diagnóstico de instalación con `doctor`.
+
+La Pre-Alfa 0.0.12 permite consultar el ratón en coordenadas lógicas y las transiciones de botones. Faro de Cristal muestra la API y VS Code completa los nombres de los botones. Estas funciones son una extensión de pre-alfa que no forma parte del perfil normativo 0.1.0.

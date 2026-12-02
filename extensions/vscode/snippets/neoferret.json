@@ -3,25 +3,50 @@
     "prefix": "nf-game",
     "description": "Ciclo de vida básico con Escape y dibujo",
     "body": [
-      "import neoferret", "", "proc keyPressed*(key: string) =",
-      "  if key == \"escape\":", "    neoferret.quit()", "",
-      "proc update*(dt: float) =", "  ${1:discard}", "",
-      "proc draw*() =", "  neoferret.clear(18, 24, 38, 255)", "  $0"
+      "import neoferret",
+      "",
+      "proc keyPressed*(key: string) =",
+      "  if key == \"escape\":",
+      "    neoferret.quit()",
+      "",
+      "proc update*(dt: float) =",
+      "  ${1:discard}",
+      "",
+      "proc draw*() =",
+      "  neoferret.clear(18, 24, 38, 255)",
+      "  $0"
     ]
   },
   "Ciclo de una textura": {
     "prefix": "nf-texture",
     "description": "Carga, dibuja y libera una textura BMP",
     "body": [
-      "var ${1:sprite} = neoferret.noTexture", "",
-      "proc load*() =", "  ${1:sprite} = neoferret.loadTexture(\"${2:sprite.bmp}\")", "",
-      "proc draw*() =", "  neoferret.drawTexture(${1:sprite}, ${3:0.0}, ${4:0.0}, ${5:32.0}, ${6:32.0})", "",
-      "proc shutdown*() =", "  neoferret.freeTexture(${1:sprite})", "$0"
+      "var ${1:sprite} = neoferret.noTexture",
+      "",
+      "proc load*() =",
+      "  ${1:sprite} = neoferret.loadTexture(\"${2:sprite.bmp}\")",
+      "",
+      "proc draw*() =",
+      "  neoferret.drawTexture(${1:sprite}, ${3:0.0}, ${4:0.0}, ${5:32.0}, ${6:32.0})",
+      "",
+      "proc shutdown*() =",
+      "  neoferret.freeTexture(${1:sprite})",
+      "$0"
     ]
   },
   "Cuadro de atlas": {
     "prefix": "nf-region",
     "description": "Dibuja una región de una textura",
     "body": "neoferret.drawTextureRegion(${1:atlas}, ${2:0}, ${3:0}, ${4:24}, ${5:24}, ${6:0.0}, ${7:0.0}, ${8:96.0}, ${9:96.0})$0"
+  },
+  "Clic dentro del juego": {
+    "prefix": "nf-click",
+    "description": "Reacciona a una pulsación de ratón en update",
+    "body": [
+      "if neoferret.mouseInside() and neoferret.mousePressed(\"${1:left}\"):",
+      "  let x = neoferret.mouseX()",
+      "  let y = neoferret.mouseY()",
+      "  ${0:discard}"
+    ]
   }
 }

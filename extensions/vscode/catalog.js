@@ -6,6 +6,12 @@ const api = {
   width: [[], "int", "Todos", "Ancho lógico de la ventana."],
   height: [[], "int", "Todos", "Alto lógico de la ventana."],
   keyDown: [["key: string"], "bool", "Vivo", "Devuelve si la tecla física sigue pulsada."],
+  mouseInside: [[], "bool", "Vivo", "Indica si el puntero está en el área lógica con foco."],
+  mouseX: [[], "float", "Vivo", "Coordenada X lógica o -1.0 fuera del área del juego."],
+  mouseY: [[], "float", "Vivo", "Coordenada Y lógica o -1.0 fuera del área del juego."],
+  mouseDown: [["button: string"], "bool", "Vivo", "Indica si se mantiene pulsado left, middle o right."],
+  mousePressed: [["button: string"], "bool", "Vivo", "Indica si el botón se pulsó en este cuadro."],
+  mouseReleased: [["button: string"], "bool", "Vivo", "Indica si el botón se liberó en este cuadro."],
   len: [["text: string"], "int", "Todos", "Cuenta bytes UTF-8."],
   toFloat: [["value: int"], "float", "Todos", "Convierte un entero a float."],
   toInt: [["value: float"], "int", "Todos", "Trunca hacia cero y valida el rango de int64."],
@@ -30,6 +36,7 @@ const callbacks = {
 };
 
 const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","left","right","up","down"];
+const mouseButtons = ["left","middle","right"];
 const signature = (name, item) => `neoferret.${name}(${item[0].join(", ")})${item[1] ? ": " + item[1] : ""}`;
 
-module.exports = {api, callbacks, keys, signature};
+module.exports = {api, callbacks, keys, mouseButtons, signature};

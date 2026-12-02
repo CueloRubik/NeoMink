@@ -7,6 +7,7 @@ const framePeriod = initDuration(nanoseconds = 1_000_000_000 div 60)
 
 proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
   game.phase = handlingInput
+  game.display.beginInput()
   for index in 0..<256:
     let event = game.display.nextEvent()
     case event.kind

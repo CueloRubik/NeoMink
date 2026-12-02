@@ -8,4 +8,4 @@ trap 'rm -r -- "$test_dir"' EXIT
     tests/home.c src/neoferret/platform/sdl_bridge.c -L"$sdl/lib" \
     -Wl,-rpath,"$sdl/lib" -lSDL3 -o "$test_dir/home"
 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software timeout 15s "$test_dir/home"
-echo "Ventana de inicio, arrastre, cierre y eventos SDL de teclado verificados."
+echo "Ventana de inicio, arrastre, cierre y eventos SDL de teclado y ratón verificados."

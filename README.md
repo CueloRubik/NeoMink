@@ -1,6 +1,6 @@
 # NeoFerret
 
-NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.11** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+NeoFerret es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.12** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
 
 Consulta la [guía de programación](docs/guia-programacion.md) y la [referencia de API, formatos y comandos](docs/referencia-api.md). La versión 0.0.10 añade regiones de textura para atlas de sprites. Prueba [Atlas Orbital](examples/atlas-orbital/LEEME.md).
 
@@ -80,8 +80,12 @@ neoferret run --trusted Estacion-Lumen.nfgame
 Abre la carpeta de un juego en VS Code. La extensión reconoce los proyectos con `neoferret.json` y los archivos que importan `neoferret`. Consulta sus [funciones e instrucciones](extensions/vscode/README.md).
 
 ```sh
-./scripts/build-vsix.py ./NeoFerret-0.0.11.vsix
-code --install-extension ./NeoFerret-0.0.11.vsix
+./scripts/build-vsix.py ./NeoFerret-0.0.12.vsix
+code --install-extension ./NeoFerret-0.0.12.vsix
 ```
 
 El comando `neoferret doctor --json` comprueba el motor, la VM, la API invitada y SDL3 de la distribución local.
+
+## Ratón y Faro de Cristal
+
+La pre-alfa 0.0.12 añade coordenadas lógicas del ratón, estado de botones y transiciones. El ejemplo [Faro de Cristal](examples/faro-cristal/LEEME.md) usa toda la API. VS Code ofrece autocompletado para los botones y el fragmento `nf-click`.

@@ -1,10 +1,10 @@
-# Guía de programación de NeoFerret 0.0.11
+# Guía de programación de NeoFerret 0.0.12
 
 Esta guía describe la pre-alfa instalada. Consulta la [referencia de API y comandos](referencia-api.md) para las firmas, fases, formatos y diagnósticos.
 
 ## Qué sintaxis ejecuta NeoFerret
 
-NeoFerret 0.0.11 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
+NeoFerret 0.0.12 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
 
 Hay dos referencias completas con propósitos distintos:
 
@@ -169,6 +169,7 @@ La lista de producciones, tipos, resoluciones, reglas de inicialización, aritm�
 
 ## Qué ejemplo leer a continuación
 
+- [Faro de Cristal](../examples/faro-cristal/main.nim) usa coordenadas del ratón, botones y transiciones por cuadro.
 - [Atlas Orbital](../examples/atlas-orbital/main.nim) muestra escalado de píxeles y animación a partir de regiones de una sola textura.
 - [Estación Lumen](../examples/estacion-lumen/main.nim) usa mapas externos, teclado, transición de sectores y liberación de texturas.
 - [Circuito Prisma](../examples/circuito-prisma/main.nim) divide el juego en módulos de tablero, reglas y renderizado.
