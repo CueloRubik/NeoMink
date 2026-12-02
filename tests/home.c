@@ -17,6 +17,41 @@ static bool watch_window(void *action, SDL_Event *event)
     assert(SDL_PushEvent(&simulated));
     return true;
 }
+
+static void test_game_events(void)
+{
+    NxDisplay *display = nx_open("Input test", 320, 240);
+    assert(display);
+    int count = 0;
+    SDL_Window **windows = SDL_GetWindows(&count);
+    assert(count == 1);
+    SDL_WindowID id = SDL_GetWindowID(windows[0]);
+    SDL_free(windows);
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+
+    SDL_Event focus = {.type = SDL_EVENT_WINDOW_FOCUS_GAINED};
+    focus.window.windowID = id;
+    assert(SDL_PushEvent(&focus));
+    SDL_Event keyboard = {.type = SDL_EVENT_KEY_DOWN};
+    keyboard.key.windowID = id;
+    keyboard.key.scancode = SDL_SCANCODE_RIGHT;
+    assert(SDL_PushEvent(&keyboard));
+    keyboard.key.repeat = true;
+    assert(SDL_PushEvent(&keyboard));
+    keyboard.type = SDL_EVENT_KEY_UP;
+    keyboard.key.repeat = false;
+    assert(SDL_PushEvent(&keyboard));
+    focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    assert(SDL_PushEvent(&focus));
+
+    const char *key = NULL;
+    assert(nx_next_event(display, &key) == NX_FOCUS && !key);
+    assert(nx_next_event(display, &key) == NX_PRESS && SDL_strcmp(key, "right") == 0);
+    assert(nx_next_event(display, &key) == NX_IGNORED && !key);
+    assert(nx_next_event(display, &key) == NX_RELEASE && SDL_strcmp(key, "right") == 0);
+    assert(nx_next_event(display, &key) == NX_BLUR && !key);
+    nx_close(display);
+}
 int main(void)
 {
     char *path = NULL;
@@ -30,5 +65,6 @@ int main(void)
     assert(SDL_AddEventWatch(watch_window, NULL));
     assert(nx_home(&path) == 0);
     assert(path == NULL);
+    test_game_events();
     return 0;
 }

@@ -132,25 +132,54 @@ void nx_free_path(char *path)
     SDL_free(path);
 }
 
-bool nx_poll_close(NxDisplay *display)
+static const char *key_name(SDL_Scancode code)
 {
-    SDL_Event event;
-    for (int i = 0; i < 256 && SDL_PollEvent(&event); ++i) {
-        if (is_close(display, &event)) {
-            return true;
-        }
+    static const char *const letters[] = {
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+        "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
+    };
+    static const char *const digits[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+    if (code >= SDL_SCANCODE_A && code <= SDL_SCANCODE_Z)
+        return letters[code - SDL_SCANCODE_A];
+    if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_0)
+        return digits[code - SDL_SCANCODE_1];
+    switch (code) {
+    case SDL_SCANCODE_BACKSPACE: return "backspace";
+    case SDL_SCANCODE_DOWN: return "down";
+    case SDL_SCANCODE_RETURN: return "enter";
+    case SDL_SCANCODE_ESCAPE: return "escape";
+    case SDL_SCANCODE_LEFT: return "left";
+    case SDL_SCANCODE_RIGHT: return "right";
+    case SDL_SCANCODE_SPACE: return "space";
+    case SDL_SCANCODE_TAB: return "tab";
+    case SDL_SCANCODE_UP: return "up";
+    default: return NULL;
     }
-    return false;
 }
 
-bool nx_key_down(NxDisplay *display, const char *name)
+int nx_next_event(NxDisplay *display, const char **key)
 {
-    if (SDL_GetKeyboardFocus() != display->window) return false;
-    SDL_Scancode key = SDL_GetScancodeFromName(name);
-    if (key == SDL_SCANCODE_UNKNOWN) return false;
-    int count = 0;
-    const bool *keys = SDL_GetKeyboardState(&count);
-    return (int)key < count && keys[key];
+    *key = NULL;
+    SDL_Event event;
+    if (!SDL_PollEvent(&event)) return NX_NONE;
+    if (is_close(display, &event)) return NX_CLOSE;
+    if (SDL_GetWindowFromEvent(&event) != display->window) return NX_IGNORED;
+    switch (event.type) {
+    case SDL_EVENT_WINDOW_FOCUS_GAINED: return NX_FOCUS;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: return NX_BLUR;
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        if (event.key.repeat) return NX_IGNORED;
+        *key = key_name(event.key.scancode);
+        if (!*key) return NX_IGNORED;
+        return event.type == SDL_EVENT_KEY_DOWN ? NX_PRESS : NX_RELEASE;
+    default: return NX_IGNORED;
+    }
+}
+
+bool nx_focused(NxDisplay *display)
+{
+    return (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
 }
 
 bool nx_color(NxDisplay *display, int r, int g, int b, int a)

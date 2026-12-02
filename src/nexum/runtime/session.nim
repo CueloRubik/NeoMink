@@ -1,17 +1,21 @@
 import std/[math, strutils]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/config
+import ../project/[assets, config]
 
 type
   GameError* = object of CatchableError
   Phase* = enum
-    preparing, loading, updating, drawing, shuttingDown
+    preparing, loading, handlingInput, updating, drawing, shuttingDown
   Session* = ref object
     display*: ptr Display
     phase*: Phase
     quitRequested*: bool
     width*, height*: int
+    root: string
+    held*: seq[string]
+
+const live = {loading, handlingInput, updating, drawing}
 
 proc requirePhase(session: Session; operation: string; phases: set[Phase]) =
   if session.phase notin phases:
@@ -34,7 +38,7 @@ proc visibleLog(message: string): string =
       result.add(ch)
 
 proc newSession*(project: Project): Session =
-  Session(width: project.width, height: project.height)
+  Session(width: project.width, height: project.height, root: project.root)
 
 proc log*(args: VmArgs) =
   stderr.writeLine(visibleLog(args.getString(0)))
@@ -47,14 +51,23 @@ proc checkedInt*(value: float): BiggestInt =
   BiggestInt(value)
 
 proc requestQuit*(session: Session) =
-  session.requirePhase("nx.quit", {loading, updating, drawing})
+  session.requirePhase("nx.quit", live)
   session.quitRequested = true
 
 proc keyDown*(session: Session; key: string): bool =
-  session.requirePhase("nx.keyDown", {loading, updating, drawing})
-  if key.len == 0 or key.len > 63 or '\0' in key:
+  session.requirePhase("nx.keyDown", live)
+  let name = key.toLowerAscii()
+  if not (name.len == 1 and name[0] in {'a'..'z', '0'..'9'}) and
+      name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up"]:
     raise newException(GameError, "Nombre de tecla inválido")
-  session.display.keyDown(key)
+  name in session.held
+
+proc readText*(session: Session; path: string): string =
+  session.requirePhase("nx.readText", live)
+  try:
+    readTextAsset(session.root, path)
+  except AssetError as err:
+    raise newException(GameError, err.msg, err)
 
 proc clear*(session: Session; args: VmArgs) =
   session.requirePhase("nx.clear", {drawing})

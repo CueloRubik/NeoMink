@@ -8,6 +8,9 @@ type
   DisplayError* = object of CatchableError
   Display* {.importc: "NxDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   Rgba* = array[4, cint]
+  EventKind* = enum
+    none, ignored, closing, focused, blurred, pressed, released
+  InputEvent* = tuple[kind: EventKind, key: string]
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "nx_open".}
@@ -17,8 +20,8 @@ proc showNativeNotice(message: cstring; error: bool): bool {.importc: "nx_notice
 proc confirmNative(message: cstring): cint {.importc: "nx_confirm".}
 proc homeNative(path: ptr cstring): cint {.importc: "nx_home".}
 proc freeNativePath(path: cstring) {.importc: "nx_free_path".}
-proc pollClose*(display: ptr Display): bool {.importc: "nx_poll_close".}
-proc keyDownNative(display: ptr Display; key: cstring): bool {.importc: "nx_key_down".}
+proc nextNative(display: ptr Display; key: ptr cstring): cint {.importc: "nx_next_event".}
+proc hasFocus*(display: ptr Display): bool {.importc: "nx_focused".}
 proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "nx_color".}
 proc clearNative(display: ptr Display): bool {.importc: "nx_clear".}
 proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "nx_fill".}
@@ -49,8 +52,11 @@ proc chooseProject*(): string =
     defer: freeNativePath(path)
     result = $path
 
-proc keyDown*(display: ptr Display; key: string): bool =
-  keyDownNative(display, key.cstring)
+proc nextEvent*(display: ptr Display): InputEvent =
+  var key: cstring
+  result.kind = EventKind(nextNative(display, addr key))
+  if key != nil:
+    result.key = $key
 
 proc clear*(display: ptr Display; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])

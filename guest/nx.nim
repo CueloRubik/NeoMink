@@ -8,3 +8,4 @@ proc toFloat*(value: int): float = discard
 proc toInt*(value: float): int = discard
 proc clear*(r, g, b, a: int) = discard
 proc fillRect*(x, y, w, h: float; r, g, b, a: int) = discard
+proc readText*(path: string): string = discard

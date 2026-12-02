@@ -20,13 +20,15 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Nexum 0.0.3 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'Nexum 0.0.4 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'nexum run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
 run 3 run --trusted "$fixture"
 
 mkdir -- "$fixture/game"
+mkdir -p -- "$fixture/assets/maps"
+printf 'Prisma ñ\nsegunda línea\n' > "$fixture/assets/maps/sector.txt"
 cat > "$fixture/game/mathutil.nim" <<'NIM'
 proc next*(value: int): int =
   return value + 1
@@ -45,6 +47,7 @@ proc load*() =
   doAssert nx.toFloat(3) == 3.0
   doAssert nx.toInt(-3.8) == -3
   doAssert nx.toInt(-9223372036854775808.0) == low(int)
+  doAssert nx.readText("maps/sector.txt") == "Prisma ñ\nsegunda línea\n"
   nx.log("load")
 
 proc update*(dt: float) =
@@ -129,5 +132,29 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NX05 nx.toInt recibió un valor fuera del rango de int64' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+proc keyPressed*(key: int) =
+  discard
+NIM
+run 4 run --trusted "$fixture"
+grep -Fx 'NX04 Firma inválida de keyPressed' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import nx
+proc load*() =
+  discard nx.readText("../main.nim")
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NX05 Ruta de recurso inválida' "$fixture/stderr"
+
+ln -s -- "$fixture/main.nim" "$fixture/assets/enlace.txt"
+cat > "$fixture/main.nim" <<'NIM'
+import nx
+proc load*() =
+  discard nx.readText("enlace.txt")
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NX05 No se pudo abrir el recurso de texto' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."

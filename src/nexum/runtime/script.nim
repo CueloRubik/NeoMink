@@ -10,7 +10,7 @@ const
 type
   ScriptError* = object of CatchableError
   Callback* = enum
-    load, update, draw, shutdown
+    load, keyPressed, keyReleased, update, draw, shutdown
   Script* = object
     interpreter: Interpreter
     routines: array[Callback, PSym]
@@ -45,6 +45,8 @@ proc openScript*(project: Project; session: Session): Script =
     args.setResult(BiggestInt(session.height))
   expose("keyDown"):
     args.setResult(session.keyDown(args.getString(0)))
+  expose("readText"):
+    args.setResult(session.readText(args.getString(0)))
   expose("len"):
     args.setResult(BiggestInt(args.getString(0).len))
   expose("toFloat"):
@@ -61,21 +63,25 @@ proc openScript*(project: Project; session: Session): Script =
     if routine == nil:
       continue
     let signature = routine.typ
-    let expected = if callback == update: 2 else: 1
+    let parameterType = case callback
+      of update: tyFloat
+      of keyPressed, keyReleased: tyString
+      else: tyNone
+    let expected = if parameterType == tyNone: 1 else: 2
     if routine.kind != skProc or signature.len != expected or signature[0] != nil or
-        (callback == update and signature[1].kind != tyFloat):
+        (expected == 2 and signature[1].kind != parameterType):
       raise newException(ScriptError, "Firma inválida de " & $callback)
     result.routines[callback] = routine
 
-proc invoke*(script: Script; callback: Callback; dt = 0.0) =
+proc invoke*(script: Script; callback: Callback; dt = 0.0; key = "") =
   let routine = script.routines[callback]
   if routine == nil:
     return
   try:
     if callback == update:
-      let arg = newNode(nkFloatLit)
-      arg.floatVal = dt
-      discard script.interpreter.callRoutine(routine, [arg])
+      discard script.interpreter.callRoutine(routine, [newFloatNode(nkFloatLit, dt)])
+    elif callback in {keyPressed, keyReleased}:
+      discard script.interpreter.callRoutine(routine, [newStrNode(nkStrLit, key)])
     else:
       discard script.interpreter.callRoutine(routine, [])
   except ScriptError as err:
