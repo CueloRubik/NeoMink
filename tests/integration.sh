@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Nexum 0.0.2 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'Nexum 0.0.3 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'nexum run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"

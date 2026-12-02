@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+sdl="${NEXUM_SDL_ROOT:-$PWD/.deps/sdl3}"
+test_dir="$(mktemp -d)"
+trap 'rm -r -- "$test_dir"' EXIT
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Isrc/nexum/platform -I"$sdl/include" \
+    tests/home.c src/nexum/platform/sdl_bridge.c -L"$sdl/lib" \
+    -Wl,-rpath,"$sdl/lib" -lSDL3 -o "$test_dir/home"
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software timeout 15s "$test_dir/home"
+echo "Ventana de inicio, arrastre simulado y cierre verificados."

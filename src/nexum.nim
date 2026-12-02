@@ -4,7 +4,7 @@ import nexum/project/config
 import nexum/runtime/[loop, script, session]
 
 const
-  version = "Nexum 0.0.2 Pre-Alfa"
+  version = "Nexum 0.0.3 Pre-Alfa"
   usage = """
 Uso:
   nexum --help
@@ -28,7 +28,7 @@ proc main(args: seq[string]): int =
       (args.len == 2 and args[0] in ["--notice-error", "--confirm-run"]):
     try:
       if args.len == 1:
-        showNotice("No hay ningún archivo abierto.\n\nAbre un proyecto Nexum o un archivo .nexum.")
+        stdout.write(chooseProject())
       elif args[0] == "--notice-error":
         showNotice(args[1], error = true)
       elif not confirmRun(args[1]):

@@ -1,6 +1,6 @@
 # Nexum
 
-Nexum es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.2** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
+Nexum es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.3** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
 
 ## Compilar y empaquetar
 
@@ -9,6 +9,7 @@ Para desarrollar el motor se requieren Nim **2.2.4** con las fuentes del compila
 ```sh
 ./scripts/build.sh
 ./tests/integration.sh
+./tests/bundle.sh
 ./scripts/bundle-linux.sh "$PWD/build/Nexum"
 ```
 
@@ -22,7 +23,14 @@ Para empaquetar, la instalación de SDL3 debe tener `lib/libSDL3.so.0` y `LICENS
 ~/.local/bin/nexum run --trusted ./examples/marker
 ```
 
-Si `~/.local/bin` está en tu PATH, puedes usar `nexum` directamente. El instalador añade la aplicación al menú del escritorio y asocia los archivos `.nexum` a su lanzador. Al abrir Nexum sin argumentos aparece un aviso de que no hay ningún archivo abierto. Si el explorador de archivos entrega un argumento al lanzador mediante arrastre, Nexum comprueba el proyecto y pide confirmación antes de ejecutarlo. Desde la terminal puedes abrir un proyecto con `nexum run --trusted <carpeta|archivo.nexum>`.
+Si `~/.local/bin` está en tu PATH, puedes usar `nexum` directamente. El instalador añade la aplicación al menú del escritorio y asocia los archivos `.nexum` a su lanzador. Al abrir Nexum sin argumentos aparece la ventana de inicio. Arrastra una carpeta con `main.nim` o un archivo `.nexum` sobre esa ventana y confirma la ejecución. Nexum vuelve a la ventana de inicio al cerrar el juego.
+
+```sh
+~/.local/bin/nexum pack ./examples/marker -o ./Marcador.nexum
+~/.local/bin/nexum run --trusted ./Marcador.nexum
+```
+
+`pack` genera los mismos bytes para los mismos archivos. El destino debe estar fuera del proyecto y no puede existir. El empaquetador omite los directorios `.git` y `.vscode`. Los paquetes nuevos usan la firma `NEXUM003` y Nexum también lee los paquetes de la pre-alfa anterior.
 
 Abre `examples/marker` como carpeta de VS Code y busca la tarea **Nexum: ejecutar proyecto** con **Terminal → Ejecutar tarea**. El ejemplo se controla con las flechas y se cierra con Escape.
 

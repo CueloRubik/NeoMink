@@ -4,6 +4,9 @@
     <comment>Nexum game</comment>
     <comment xml:lang="es">Juego de Nexum</comment>
     <icon name="application-x-nexum"/>
+    <magic priority="80">
+      <match type="string" value="NEXUM003" offset="0"/>
+    </magic>
     <glob pattern="*.nexum" weight="80"/>
   </mime-type>
 </mime-info>

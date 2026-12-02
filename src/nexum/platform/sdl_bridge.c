@@ -70,13 +70,73 @@ int nx_confirm(const char *message)
     return choice == 1;
 }
 
+static bool is_close(const NxDisplay *display, const SDL_Event *event)
+{
+    return event->type == SDL_EVENT_QUIT ||
+           (event->type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+            event->window.windowID == SDL_GetWindowID(display->window));
+}
+
+static bool draw_home(NxDisplay *display)
+{
+    SDL_Renderer *renderer = display->renderer;
+    const SDL_FRect area = {48.0f, 112.0f, 544.0f, 176.0f};
+    return SDL_SetRenderScale(renderer, 1.0f, 1.0f) &&
+           nx_color(display, 17, 25, 37, 255) && nx_clear(display) &&
+           nx_color(display, 81, 209, 184, 255) &&
+           SDL_RenderRect(renderer, &area) &&
+           SDL_SetRenderScale(renderer, 3.0f, 3.0f) &&
+           SDL_RenderDebugText(renderer, 16.0f, 16.0f, "Nexum") &&
+           SDL_SetRenderScale(renderer, 2.0f, 2.0f) &&
+           nx_color(display, 233, 241, 247, 255) &&
+           SDL_RenderDebugText(renderer, 48.0f, 82.0f, "No hay archivos abiertos") &&
+           SDL_RenderDebugText(renderer, 33.0f, 105.0f, "Arrastra una carpeta o un .nexum") &&
+           nx_present(display);
+}
+
+int nx_home(char **path)
+{
+    *path = NULL;
+    NxDisplay *display = nx_open("Nexum", 640, 360);
+    if (!display) return -1;
+    SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
+    int result = -1;
+    SDL_Event event;
+    if (draw_home(display)) {
+        while (SDL_WaitEvent(&event)) {
+            if (is_close(display, &event) ||
+                (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE)) {
+                result = 0;
+                break;
+            }
+            if (event.type == SDL_EVENT_DROP_FILE &&
+                event.drop.windowID == SDL_GetWindowID(display->window) &&
+                event.drop.data && event.drop.data[0]) {
+                *path = SDL_strdup(event.drop.data);
+                if (*path) result = 1;
+                else SDL_OutOfMemory();
+                break;
+            }
+            if (event.type == SDL_EVENT_WINDOW_EXPOSED && !draw_home(display)) break;
+        }
+    }
+    char error[512];
+    SDL_strlcpy(error, SDL_GetError(), sizeof(error));
+    nx_close(display);
+    if (result < 0) SDL_SetError("%s", error);
+    return result;
+}
+
+void nx_free_path(char *path)
+{
+    SDL_free(path);
+}
+
 bool nx_poll_close(NxDisplay *display)
 {
     SDL_Event event;
     for (int i = 0; i < 256 && SDL_PollEvent(&event); ++i) {
-        if (event.type == SDL_EVENT_QUIT ||
-            (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
-             event.window.windowID == SDL_GetWindowID(display->window))) {
+        if (is_close(display, &event)) {
             return true;
         }
     }

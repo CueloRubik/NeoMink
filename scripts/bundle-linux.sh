@@ -18,6 +18,7 @@ mkdir -p -- "$target/motor/runtime/nim" "$target/motor/runtime/guest" \
     "$target/motor/lib" "$target/Linux" "$target/motor/licenses"
 install -m 755 build/nexum "$target/motor/nexum"
 install -m 755 packaging/linux/nexum "$target/Nexum"
+install -m 644 packaging/linux/nexum_package.py "$target/nexum_package.py"
 install -m 755 packaging/linux/installer.py "$target/Instalar-Nexum"
 cp -a -- "$nim/lib/." "$target/motor/runtime/nim/"
 cp -a -- guest/. "$target/motor/runtime/guest/"

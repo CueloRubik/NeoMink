@@ -32,7 +32,7 @@ def install():
     destination = DATA / "nexum" / version
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
-        for name in ("Nexum", "motor", "Linux"):
+        for name in ("Nexum", "nexum_package.py", "motor", "Linux"):
             installed = destination / name
             if installed.is_symlink() or not installed.exists():
                 raise RuntimeError(f"Instalación existente incompleta: {destination}")
@@ -41,6 +41,7 @@ def install():
             staged = Path(temp) / "bundle"
             staged.mkdir()
             shutil.copy2(SOURCE / "Nexum", staged / "Nexum")
+            shutil.copy2(SOURCE / "nexum_package.py", staged / "nexum_package.py")
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             staged.rename(destination)

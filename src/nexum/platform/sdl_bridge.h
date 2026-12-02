@@ -9,6 +9,8 @@ void nx_close(NxDisplay *display);
 const char *nx_error(void);
 bool nx_notice(const char *message, bool error);
 int nx_confirm(const char *message);
+int nx_home(char **path);
+void nx_free_path(char *path);
 bool nx_poll_close(NxDisplay *display);
 bool nx_key_down(NxDisplay *display, const char *name);
 bool nx_color(NxDisplay *display, int r, int g, int b, int a);
