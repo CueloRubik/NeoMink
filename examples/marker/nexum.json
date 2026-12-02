@@ -1,0 +1,9 @@
+{
+  "nexum": "0.1.0",
+  "id": "nexum-marker",
+  "version": "0.0.1",
+  "title": "Nexum · Marcador",
+  "width": 800,
+  "height": 450,
+  "maintainer": "Nexum <nexum@example.org>"
+}
