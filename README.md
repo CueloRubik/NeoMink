@@ -1,36 +1,37 @@
 # Nexum
 
-Nexum es un motor 2D para Linux amd64 escrito en Nim, con un puente en C para SDL3. **Pre-Alfa 0.0.1** abre proyectos locales de confianza desde una carpeta. El motor carga `main.nim` y sus módulos en la VM de Nim, mantiene el estado entre llamadas y gestiona la ventana, el teclado y el renderizado.
+Nexum es un motor 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.2** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar juegos sin instalar Nim.
 
-## Compilar y ejecutar
+## Compilar y empaquetar
 
-Se requieren Nim **2.2.4** con sus fuentes de compilador, un compilador C y SDL3 **3.2.0 o posterior** con sus archivos de desarrollo. Coloca la distribución oficial de Nim en `.deps/nim-2.2.4` o configura `NEXUM_NIM_ROOT`. Para una instalación local de SDL3 con directorios `include` y `lib`, configura `NEXUM_SDL_ROOT` o usa `.deps/sdl3`. El script también detecta SDL3 mediante `pkg-config`.
+Para desarrollar el motor se requieren Nim **2.2.4** con las fuentes del compilador, un compilador C y SDL3 **3.2.0 o posterior** con sus archivos de desarrollo. Coloca Nim en `.deps/nim-2.2.4` o apunta `NEXUM_NIM_ROOT` a su instalación. Configura `NEXUM_SDL_ROOT` o usa `.deps/sdl3`. Si SDL3 está instalada en el sistema, el script de compilación puede detectarla con `pkg-config`.
 
 ```sh
 ./scripts/build.sh
-./build/nexum --version
-./build/nexum run --trusted ./examples/marker
 ./tests/integration.sh
+./scripts/bundle-linux.sh "$PWD/build/Nexum"
 ```
 
-Mueve el marcador con las flechas y sal con Escape. El ejecutable de desarrollo usa el árbol de bibliotecas de Nim y el directorio `guest/` de la ubicación de compilación.
+Para empaquetar, la instalación de SDL3 debe tener `lib/libSDL3.so.0` y `LICENSE.txt`. El paquete incluye SDL3, sus avisos, los módulos internos de la VM de Nim y la API invitada. En esta etapa el lanzador y el instalador usan Python 3 del sistema. La biblioteca SDL3 enlaza con las bibliotecas gráficas y de audio del sistema que correspondan a la compilación utilizada.
 
-Un proyecto empieza en `main.nim`. Sin manifiesto, la ventana se titula «Nexum» y mide 800 × 450. Si incluyes `nexum.json`, esta versión lee `nexum` (formato `0.1.0`), `title`, `width` y `height`.
+## Instalar y ejecutar
 
-## Motor y API
+```sh
+./build/Nexum/Instalar-Nexum
+~/.local/bin/nexum --version
+~/.local/bin/nexum run --trusted ./examples/marker
+```
 
-| Ubicación | Responsabilidad |
-|---|---|
-| `src/nexum.nim` | Entrada CLI y códigos de salida |
-| `src/nexum/project/` | Carga de carpetas y configuración de ventana |
-| `src/nexum/runtime/` | Adaptador VM, estado de sesión y bucle de juego |
-| `src/nexum/platform/` | Puente nativo, ventana, teclado y renderizador SDL3 |
-| `guest/` | Firmas de la API `nx` que importa el juego |
-| `tests/` | Pruebas de integración con el renderizador software |
+Si `~/.local/bin` está en tu PATH, puedes usar `nexum` directamente. El instalador añade la aplicación al menú del escritorio y asocia los archivos `.nexum` a su lanzador. Al abrir Nexum sin argumentos aparece un aviso de que no hay ningún archivo abierto. Si el explorador de archivos entrega un argumento al lanzador mediante arrastre, Nexum comprueba el proyecto y pide confirmación antes de ejecutarlo. Desde la terminal puedes abrir un proyecto con `nexum run --trusted <carpeta|archivo.nexum>`.
 
-Los callbacks opcionales de la pre-alfa son `load()`, `update(dt: float)`, `draw()` y `shutdown()`. Cada frame procesa eventos, actualiza, limpia, dibuja y presenta. La API incluye `nx.log`, `nx.quit`, `nx.keyDown`, `nx.width`, `nx.height`, `nx.clear` y `nx.fillRect`. Las operaciones de dibujo están limitadas a `draw`.
+Abre `examples/marker` como carpeta de VS Code y busca la tarea **Nexum: ejecutar proyecto** con **Terminal → Ejecutar tarea**. El ejemplo se controla con las flechas y se cierra con Escape.
 
-`--trusted` habilita el uso de Nim en la VM dentro del mismo proceso, exclusivamente para código local de confianza. El frontend restringido, los callbacks de teclado, las texturas, el aislamiento del trabajador, los archivos `.nexum` y la distribución ELF/DEB quedan pendientes de implementación.
+## Estado del motor
 
+El juego empieza en `main.nim`. Los callbacks opcionales son `load()`, `update(dt: float)`, `draw()` y `shutdown()`. La API incluye `nx.log`, `nx.quit`, `nx.keyDown`, `nx.width`, `nx.height`, `nx.clear`, `nx.fillRect`, `nx.len`, `nx.toFloat` y `nx.toInt`. Sin manifiesto, la ventana se titula «Nexum» y mide 800 × 450. Con `nexum.json`, esta versión lee `nexum` (formato `0.1.0`), `title`, `width` y `height`.
+
+El binario vive en `src/`, la API invitada en `guest/`, el lanzador y la integración de Linux en `packaging/linux/` y las pruebas en `tests/`. El soporte de archivos `.nexum` de esta pre-alfa usa un directorio temporal. La hoja de ruta define la transición al contenedor nativo y la sintaxis conforme.
+
+- [Hoja de ruta](docs/hoja-de-ruta.md)
 - [Especificación normativa 0.1.0](docs/nexum-0.1.0.md)
 - [Validación de la VM y prueba reproducible](docs/viabilidad-vm-0.1.0.md)

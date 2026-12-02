@@ -4,11 +4,12 @@ import nexum/project/config
 import nexum/runtime/[loop, script, session]
 
 const
-  version = "Nexum 0.0.1 Pre-Alfa"
+  version = "Nexum 0.0.2 Pre-Alfa"
   usage = """
 Uso:
   nexum --help
   nexum --version
+  nexum --welcome
   nexum run --trusted <carpeta>
 
 Ejecuta únicamente proyectos Nim locales de confianza.
@@ -23,6 +24,17 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args == @["--welcome"] or
+      (args.len == 2 and args[0] in ["--notice-error", "--confirm-run"]):
+    try:
+      if args.len == 1:
+        showNotice("No hay ningún archivo abierto.\n\nAbre un proyecto Nexum o un archivo .nexum.")
+      elif args[0] == "--notice-error":
+        showNotice(args[1], error = true)
+      elif not confirmRun(args[1]):
+        return 1
+    except DisplayError as err:
+      return fail(6, err.msg)
   else:
     if args.len != 3 or args[0] != "run" or args[1] != "--trusted":
       return fail(2, "Usa nexum run --trusted <carpeta> o nexum --help")

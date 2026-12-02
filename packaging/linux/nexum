@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
+
+ENGINE = Path(__file__).resolve().parent / "motor" / "nexum"
+MIB = 1024 * 1024
+SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}")
+
+
+def unpack(source, root):
+    if source.stat().st_size > 256 * MIB:
+        raise ValueError("El paquete supera 256 MiB.")
+    with ZipFile(source) as archive:
+        entries = archive.infolist()
+        if len(entries) > 4096 or sum(e.file_size for e in entries) > 256 * MIB:
+            raise ValueError("El paquete excede los límites de tamaño o cantidad de archivos.")
+        seen = set()
+        for entry in entries:
+            name = entry.orig_filename
+            parts = name.removesuffix("/").split("/")
+            ftype = stat.S_IFMT(entry.external_attr >> 16)
+            expected_type = stat.S_IFDIR if entry.is_dir() else stat.S_IFREG
+            if (len(name.removesuffix("/")) > 240 or len(parts) > 32
+                    or any(not SEGMENT.fullmatch(part) for part in parts)
+                    or ftype not in (0, expected_type)
+                    or entry.compress_type not in (ZIP_STORED, ZIP_DEFLATED)
+                    or entry.flag_bits & 1 or entry.file_size > 64 * MIB):
+                raise ValueError("El paquete contiene una entrada no admitida.")
+            canonical = name.removesuffix("/").lower()
+            if canonical in seen:
+                raise ValueError("El paquete contiene rutas repetidas.")
+            seen.add(canonical)
+            target = root.joinpath(*parts)
+            if entry.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(entry) as data, target.open("xb") as output:
+                while chunk := data.read(MIB):
+                    output.write(chunk)
+        if not (root / "main.nim").is_file():
+            raise ValueError("El paquete debe contener main.nim en su raíz.")
+
+
+def describe(source):
+    if source.is_dir() and (source / "main.nim").is_file():
+        return "carpeta"
+    if source.is_file() and source.suffix == ".nexum":
+        return "paquete"
+    raise ValueError("Este proyecto no se puede ejecutar en Nexum. Abre una carpeta con main.nim o un archivo .nexum.")
+
+
+def report(message, graphical):
+    print(f"NX03 {message}", file=sys.stderr)
+    if graphical:
+        subprocess.run([ENGINE, "--notice-error", message], check=False)
+
+
+def run_folder(folder, graphical):
+    command = [ENGINE, "run", "--trusted", folder]
+    if not graphical:
+        result = subprocess.run(command, check=False)
+    else:
+        with tempfile.TemporaryFile() as diagnostics:
+            result = subprocess.run(command, stderr=diagnostics, check=False)
+            if result.returncode:
+                size = diagnostics.tell()
+                diagnostics.seek(max(0, size - 4096))
+                message = diagnostics.read().decode("utf-8", "replace").strip()
+                subprocess.run(
+                    [ENGINE, "--notice-error", message.replace("\0", "�") or "El juego terminó con un error."],
+                    check=False,
+                )
+    return result.returncode if result.returncode >= 0 else 128 - result.returncode
+
+
+def launch(source, graphical=False):
+    source = source.absolute()
+    try:
+        kind = describe(source)
+        if graphical:
+            consent = subprocess.run(
+                [ENGINE, "--confirm-run",
+                 f"¿Ejecutar «{source.name}»?\n\nAbre únicamente juegos de confianza."],
+                check=False,
+            )
+            if consent.returncode != 0:
+                return consent.returncode
+        if kind == "carpeta":
+            return run_folder(source, graphical)
+        with tempfile.TemporaryDirectory(prefix="nexum-") as folder:
+            unpack(source, Path(folder))
+            return run_folder(folder, graphical)
+    except (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError) as error:
+        report(str(error), graphical)
+        return 3
+
+
+def main(args):
+    libraries = str(ENGINE.parent / "lib")
+    inherited = os.environ.get("LD_LIBRARY_PATH")
+    os.environ["LD_LIBRARY_PATH"] = os.pathsep.join((libraries, inherited)) if inherited else libraries
+    if not args:
+        args = ["--welcome"]
+    if args == ["--help"]:
+        print("Uso: nexum --version | nexum <proyecto> | nexum run --trusted <proyecto>")
+        return 0
+    if len(args) == 3 and args[:2] == ["run", "--trusted"]:
+        return launch(Path(args[2]))
+    if len(args) == 1 and not args[0].startswith("-"):
+        return launch(Path(args[0]), graphical=True)
+    os.execv(ENGINE, [str(ENGINE), *args])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

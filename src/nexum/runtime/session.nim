@@ -39,6 +39,13 @@ proc newSession*(project: Project): Session =
 proc log*(args: VmArgs) =
   stderr.writeLine(visibleLog(args.getString(0)))
 
+proc checkedInt*(value: float): BiggestInt =
+  const upperExclusive = 9_223_372_036_854_775_808.0
+  if classify(value) in {fcNan, fcInf, fcNegInf} or
+      value < -upperExclusive or value >= upperExclusive:
+    raise newException(GameError, "nx.toInt recibió un valor fuera del rango de int64")
+  BiggestInt(value)
+
 proc requestQuit*(session: Session) =
   session.requirePhase("nx.quit", {loading, updating, drawing})
   session.quitRequested = true

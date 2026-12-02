@@ -21,7 +21,13 @@ proc reportError(config: ConfigRef; info: TLineInfo; message: string;
     raise newException(ScriptError, toFileLineCol(config, info) & " " & message)
 
 proc openScript*(project: Project; session: Session): Script =
-  result.interpreter = createInterpreter(project.entry, [nimLib, guestDir, project.root],
+  let runtimeDir = getAppDir() / "runtime"
+  let bundled = dirExists(runtimeDir)
+  let library = if bundled: runtimeDir / "nim" else: nimLib
+  let api = if bundled: runtimeDir / "guest" else: guestDir
+  if not fileExists(library / "system.nim") or not fileExists(api / "nx.nim"):
+    raise newException(ScriptError, "Faltan los archivos de ejecución de Nexum")
+  result.interpreter = createInterpreter(project.entry, [library, api, project.root],
                                          registerOps = false)
   let interpreter = result.interpreter
   interpreter.registerErrorHook(reportError)
@@ -39,6 +45,12 @@ proc openScript*(project: Project; session: Session): Script =
     args.setResult(BiggestInt(session.height))
   expose("keyDown"):
     args.setResult(session.keyDown(args.getString(0)))
+  expose("len"):
+    args.setResult(BiggestInt(args.getString(0).len))
+  expose("toFloat"):
+    args.setResult(BiggestFloat(args.getInt(0)))
+  expose("toInt"):
+    args.setResult(checkedInt(args.getFloat(0)))
   expose("clear"):
     session.clear(args)
   expose("fillRect"):

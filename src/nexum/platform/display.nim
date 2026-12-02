@@ -13,6 +13,8 @@ type
 proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "nx_open".}
 proc close*(display: ptr Display) {.importc: "nx_close".}
 proc errorText(): cstring {.importc: "nx_error".}
+proc showNativeNotice(message: cstring; error: bool): bool {.importc: "nx_notice".}
+proc confirmNative(message: cstring): cint {.importc: "nx_confirm".}
 proc pollClose*(display: ptr Display): bool {.importc: "nx_poll_close".}
 proc keyDownNative(display: ptr Display; key: cstring): bool {.importc: "nx_key_down".}
 proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "nx_color".}
@@ -28,6 +30,14 @@ proc require(ok: bool) =
 proc openDisplay*(title: string; width, height: int): ptr Display =
   result = openNative(title.cstring, width.cint, height.cint)
   require(result != nil)
+
+proc showNotice*(message: string; error = false) =
+  require showNativeNotice(message.cstring, error)
+
+proc confirmRun*(message: string): bool =
+  let choice = confirmNative(message.cstring)
+  require(choice >= 0)
+  choice == 1
 
 proc keyDown*(display: ptr Display; key: string): bool =
   keyDownNative(display, key.cstring)

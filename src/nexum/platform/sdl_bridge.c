@@ -44,6 +44,32 @@ const char *nx_error(void)
     return SDL_GetError();
 }
 
+bool nx_notice(const char *message, bool error)
+{
+    return SDL_ShowSimpleMessageBox(
+        error ? SDL_MESSAGEBOX_ERROR : SDL_MESSAGEBOX_INFORMATION,
+        "Nexum", message, NULL);
+}
+
+int nx_confirm(const char *message)
+{
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,
+         0, "Cancelar"},
+        {0, 1, "Ejecutar"}
+    };
+    const SDL_MessageBoxData details = {
+        .flags = SDL_MESSAGEBOX_WARNING,
+        .title = "Nexum",
+        .message = message,
+        .numbuttons = SDL_arraysize(buttons),
+        .buttons = buttons
+    };
+    int choice = 0;
+    if (!SDL_ShowMessageBox(&details, &choice)) return -1;
+    return choice == 1;
+}
+
 bool nx_poll_close(NxDisplay *display)
 {
     SDL_Event event;

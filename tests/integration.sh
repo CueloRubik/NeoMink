@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'Nexum 0.0.1 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'Nexum 0.0.2 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'nexum run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -41,6 +41,10 @@ var draws = 0
 proc load*() =
   doAssert nx.width() == 800 and nx.height() == 450
   doAssert not nx.keyDown("Left")
+  doAssert nx.len("ñ") == 2
+  doAssert nx.toFloat(3) == 3.0
+  doAssert nx.toInt(-3.8) == -3
+  doAssert nx.toInt(-9223372036854775808.0) == low(int)
   nx.log("load")
 
 proc update*(dt: float) =
@@ -117,5 +121,13 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NX05 Nombre de tecla inválido' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import nx
+proc load*() =
+  discard nx.toInt(9223372036854775808.0)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NX05 nx.toInt recibió un valor fuera del rango de int64' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."
