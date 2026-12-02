@@ -31,7 +31,13 @@ def pack_command(args):
         return 2
     root = Path(args[0])
     try:
-        output = Path(args[2]) if len(args) == 3 else Path.cwd() / (root.resolve().name + ".nfgame")
+        if len(args) == 3:
+            output = Path(args[2])
+        else:
+            project = root.resolve()
+            current = Path.cwd()
+            destination = project.parent if current.is_relative_to(project) else current
+            output = destination / (project.name + ".nfgame")
         pack(root, output)
     except (OSError, ValueError, RuntimeError) as error:
         return report(str(error), graphical=False)

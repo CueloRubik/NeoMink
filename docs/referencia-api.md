@@ -124,7 +124,7 @@ El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title
 | `neoferret new MiJuego` | Crea una carpeta nueva con plantilla y manifiesto. Protege destinos existentes. |
 | `neoferret MiJuego` o `neoferret MiJuego.nfgame` | Abre el juego en modo gráfico con confirmación. |
 | `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfgame`. |
-| `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta y el directorio actual. |
+| `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |
 | `neoferret info MiJuego` | Devuelve JSON con `kind`, `files` y `manifest`. En paquetes comprueba integridad primero. |
 | `neoferret verify MiJuego.nfgame` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
 | `neoferret doctor [--json]` | Comprueba el ejecutable, la VM, la API invitada y SDL3. |
