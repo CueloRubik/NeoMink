@@ -1,4 +1,4 @@
-# NeoMink 0.0.18 API reference
+# NeoMink 0.0.19 API reference
 
 ## Lifecycle
 
@@ -83,6 +83,12 @@ Coordinates start at the upper left. Colors range from 0 to 255 per channel. Rec
 Pango draws single UTF-8 lines with up to 2048 bytes and without ASCII control characters. Scale is an integer from 1 to 8. `textCursorX` accepts a byte index on a code point boundary, including zero and the total byte length. `textIndexAt` maps back from logical X relative to the line origin. Both use the same font as `drawText`.
 
 BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
+
+### Multiline text control
+
+`initTextArea(box, value)` creates a multiline control from text separated by newlines. Reuse `text`, `insert`, `preview`, `composing` and `syncInputArea` as with a text field. Use `drawArea(control, focused)` in `draw` and `startPointer(x, y)` for clicks. Pass `editKey(key, shift, control)` key events to split or join lines, navigate, and use clipboard shortcuts. Clipboard access requires a keyboard callback.
+
+Each control holds up to 128 lines of up to 128 UTF-8 bytes each. Insertions that would exceed either limit are rejected as a unit. Paste normalizes CRLF and CR to LF. Selection and copy/cut apply to the active line. The edit viewport follows the caret.
 
 ### Resources and state
 

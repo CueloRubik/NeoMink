@@ -1,4 +1,4 @@
-import std/unicode
+import std/[strutils, unicode]
 import neomink
 
 type
@@ -19,7 +19,14 @@ type
     lastPointerX, lastPointerScroll: float
     dragging: bool
 
+  TextArea* = object
+    bounds: Bounds
+    rows, line, first: int
+    lines: seq[TextField]
+
 const
+  textRowHeight = 30
+  textAreaLimit = 128
   plum: Color = (91, 56, 90)
   ink: Color = (48, 34, 46)
   white: Color = (255, 252, 248)
@@ -238,3 +245,125 @@ proc drawField*(field: TextField; focused: bool) =
 proc drawComposition*(field: TextField; x, y: int) =
   if field.composing():
     label("Composing: " & field.composition, x, y, 1, plum)
+
+proc rowBounds(editor: TextArea; row: int): Bounds =
+  (editor.bounds.x, editor.bounds.y + row * textRowHeight, editor.bounds.w, textRowHeight)
+
+proc initTextArea*(box: Bounds; value = ""): TextArea =
+  doAssert box.h >= textRowHeight and box.y >= 0 and box.h <= neomink.height() - box.y
+  result.bounds = box
+  result.rows = box.h div textRowHeight
+  let lines = value.split('\n', maxsplit = textAreaLimit)
+  for i in 0..<min(textAreaLimit, lines.len):
+    result.lines.add(initTextField(result.rowBounds(0), lines[i], limit = 128))
+  discard result.lines[0].editKey("home")
+
+proc text*(editor: TextArea): string =
+  for i, line in editor.lines:
+    if i > 0: result.add('\n')
+    result.add(line.text())
+
+proc composing*(editor: TextArea): bool = editor.lines[editor.line].composing()
+
+proc preview*(editor: var TextArea; value: string) =
+  editor.lines[editor.line].preview(value)
+
+proc endInteraction*(editor: var TextArea) =
+  editor.lines[editor.line].endInteraction()
+
+proc syncInputArea*(editor: var TextArea) =
+  editor.first = min(editor.first, editor.line)
+  editor.first = max(editor.first, editor.line - editor.rows + 1)
+  editor.lines[editor.line].bounds = editor.rowBounds(editor.line - editor.first)
+  editor.lines[editor.line].syncInputArea()
+
+proc insert*(editor: var TextArea; value: string): bool =
+  if '\n' notin value and '\r' notin value:
+    return editor.lines[editor.line].insert(value)
+  let pieces = value.replace("\r\n", "\n").replace('\r', '\n').split('\n', maxsplit = textAreaLimit)
+  if pieces.len - 1 > textAreaLimit - editor.lines.len: return false
+  let current = editor.lines[editor.line]
+  let first = min(current.cursor, current.anchor)
+  let last = max(current.cursor, current.anchor)
+  var rows = pieces
+  rows[0] = current.value[0..<first] & rows[0]
+  rows[^1].add(current.value[last..<system.len(current.value)])
+  for row in rows:
+    if not validLine(row, 128): return false
+  editor.lines[editor.line] = initTextField(editor.rowBounds(0), rows[0], limit = 128)
+  for i in 1..<rows.len:
+    inc editor.line
+    editor.lines.insert(initTextField(editor.rowBounds(0), rows[i], limit = 128), editor.line)
+  editor.lines[editor.line].cursor = system.len(pieces[^1])
+  editor.lines[editor.line].anchor = editor.lines[editor.line].cursor
+  editor.lines[editor.line].refresh()
+  true
+
+proc joinLines(editor: var TextArea; left: int): bool =
+  let cursor = system.len(editor.lines[left].value)
+  let merged = editor.lines[left].value & editor.lines[left + 1].value
+  if not validLine(merged, 128): return false
+  editor.lines[left] = initTextField(editor.rowBounds(0), merged, limit = 128)
+  editor.lines.delete(left + 1)
+  editor.line = left
+  editor.lines[left].cursor = cursor
+  editor.lines[left].anchor = cursor
+  editor.lines[left].refresh()
+  true
+
+proc editKey*(editor: var TextArea; key: string; shift = false; control = false): bool =
+  if editor.composing(): return false
+  let line = editor.line
+  let current = editor.lines[line]
+  case key
+  of "enter":
+    return editor.insert("\n")
+  of "up", "down":
+    let target = line + (if key == "up": -1 else: 1)
+    if target in 0..<editor.lines.len:
+      let x = current.cursorX
+      editor.endInteraction()
+      editor.line = target
+      let cursor = neomink.textIndexAt(editor.lines[target].value, x, 1)
+      editor.lines[target].cursor = cursor
+      editor.lines[target].anchor = cursor
+      editor.lines[target].refresh()
+  of "backspace":
+    if line > 0 and current.cursor == 0 and current.anchor == 0:
+      return editor.joinLines(line - 1)
+    return editor.lines[line].editKey(key, shift, control)
+  of "delete":
+    if line + 1 < editor.lines.len and current.cursor == system.len(current.value) and
+        current.anchor == current.cursor:
+      return editor.joinLines(line)
+    return editor.lines[line].editKey(key, shift, control)
+  of "v":
+    if control: return editor.insert(neomink.clipboardText())
+  of "c", "x":
+    if control: return editor.lines[line].clipboardKey(key)
+  else:
+    return editor.lines[line].editKey(key, shift, control)
+
+proc startPointer*(editor: var TextArea; x, y: float) =
+  if editor.composing() or not editor.bounds.contains(x, y): return
+  editor.endInteraction()
+  let row = neomink.toInt(y - neomink.toFloat(editor.bounds.y)) div textRowHeight
+  editor.line = min(editor.lines.high, editor.first + row)
+  editor.lines[editor.line].bounds = editor.rowBounds(editor.line - editor.first)
+  editor.lines[editor.line].startPointer(x)
+
+proc movePointer*(editor: var TextArea; x: float): bool =
+  editor.lines[editor.line].movePointer(x)
+
+proc stopPointer*(editor: var TextArea) =
+  editor.lines[editor.line].stopPointer()
+
+proc drawArea*(editor: TextArea; focused: bool) =
+  area(editor.bounds, white)
+  for index in editor.first..<min(editor.lines.len, editor.first + editor.rows):
+    var field = editor.lines[index]
+    field.bounds = editor.rowBounds(index - editor.first)
+    field.drawField(focused and index == editor.line)
+
+proc drawComposition*(editor: TextArea; x, y: int) =
+  editor.lines[editor.line].drawComposition(x, y)

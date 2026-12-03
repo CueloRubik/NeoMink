@@ -158,13 +158,30 @@ var frame = 0
 proc update*(dt: float) =
   case frame
   of 0:
+    if title.text() == "New idea":
+      doAssert note.text() == "Café\\nTwo\\nThree"
+      neomink.log("Reopened multiline note")
+      neomink.quit()
+      return
     textEntered("New idea")
     keyPressed("tab")
-    textEntered("Outline the next step")
+    textEntered("Café")
+    keyPressed("enter")
+    textEntered("Two")
+    keyPressed("home")
+    keyPressed("backspace")
+    doAssert note.text() == "CaféTwo"
+    keyPressed("enter")
+    keyPressed("end")
+    doAssert note.insert("\\r\\nThree")
+    doAssert note.text() == "Café\\nTwo\\nThree"
+    doAssert not note.insert("\\n" & repeat("a", 129))
+    doAssert note.text() == "Café\\nTwo\\nThree"
+    keyPressed("tab")
     keyPressed("enter")
     tick(dt)
     doAssert view == preview
-    doAssert neomink.loadState() == "New idea\\nOutline the next step"
+    doAssert neomink.loadState() == "New idea\\nCafé\\nTwo\\nThree"
   of 1:
     keyPressed("escape")
     doAssert view == editor and selected == 0
@@ -175,6 +192,7 @@ proc update*(dt: float) =
 PY
 "$runner" pack "$fixture/Note Desk" -o "$fixture/Note Desk.mink"
 timeout 30s "$runner" run --trusted "$fixture/Note Desk.mink"
+timeout 30s "$runner" run --trusted "$fixture/Note Desk.mink" 2>&1 | grep -Fx 'Reopened multiline note'
 echo "Verified editing, preview navigation and state in Note Desk."
 
 cp -R examples/field-log "$fixture/Field Log"
