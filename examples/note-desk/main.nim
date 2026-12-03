@@ -1,4 +1,3 @@
-import std/strutils
 import neomink, neomink_ui
 
 type View = enum editor, preview
@@ -45,7 +44,7 @@ proc switchView(next: View) =
     neomink.setTextInput(false)
     firstPreview = 0
     wheelRemainder = 0
-    lines = note.text().split('\n')
+    lines = splitTextLines(note.text())
     savePending = true
   else:
     selected = 0
@@ -53,7 +52,7 @@ proc switchView(next: View) =
     syncInput()
 
 proc load*() =
-  let stored = neomink.loadState().split('\n', maxsplit = 1)
+  let stored = splitTextLines(neomink.loadState(), 2)
   title = initTextField(titleBox, stored[0], limit = 128)
   note = initTextArea(noteBox, if stored.len > 1: stored[1] else: "")
   openPreview = initButton((48, 385, 174, 42), "Save & preview")

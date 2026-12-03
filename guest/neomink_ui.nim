@@ -1,4 +1,4 @@
-import std/[strutils, unicode]
+import std/unicode
 import neomink
 
 type
@@ -249,11 +249,28 @@ proc drawComposition*(field: TextField; x, y: int) =
 proc rowBounds(editor: TextArea; row: int): Bounds =
   (editor.bounds.x, editor.bounds.y + row * textRowHeight, editor.bounds.w, textRowHeight)
 
+proc splitTextLines*(value: string; limit = textAreaLimit + 1): seq[string] =
+  doAssert limit > 0
+  result = @[""]
+  var index = 0
+  while index < system.len(value):
+    if result.len == limit:
+      result[^1].add(value[index..<system.len(value)])
+      break
+    let ch = value[index]
+    if ch == '\n' or ch == '\r':
+      result.add("")
+      if ch == '\r' and index + 1 < system.len(value) and value[index + 1] == '\n':
+        inc index
+    else:
+      result[^1].add(ch)
+    inc index
+
 proc initTextArea*(box: Bounds; value = ""): TextArea =
   doAssert box.h >= textRowHeight and box.y >= 0 and box.h <= neomink.height() - box.y
   result.bounds = box
   result.rows = box.h div textRowHeight
-  let lines = value.split('\n', maxsplit = textAreaLimit)
+  let lines = splitTextLines(value)
   for i in 0..<min(textAreaLimit, lines.len):
     result.lines.add(initTextField(result.rowBounds(0), lines[i], limit = 128))
   discard result.lines[0].editKey("home")
@@ -272,7 +289,7 @@ proc endInteraction*(editor: var TextArea) =
   editor.lines[editor.line].endInteraction()
 
 proc syncInputArea*(editor: var TextArea) =
-  editor.first = min(editor.first, editor.line)
+  editor.first = min(editor.first, min(editor.line, max(0, editor.lines.len - editor.rows)))
   editor.first = max(editor.first, editor.line - editor.rows + 1)
   editor.lines[editor.line].bounds = editor.rowBounds(editor.line - editor.first)
   editor.lines[editor.line].syncInputArea()
@@ -280,7 +297,7 @@ proc syncInputArea*(editor: var TextArea) =
 proc insert*(editor: var TextArea; value: string): bool =
   if '\n' notin value and '\r' notin value:
     return editor.lines[editor.line].insert(value)
-  let pieces = value.replace("\r\n", "\n").replace('\r', '\n').split('\n', maxsplit = textAreaLimit)
+  let pieces = splitTextLines(value)
   if pieces.len - 1 > textAreaLimit - editor.lines.len: return false
   let current = editor.lines[editor.line]
   let first = min(current.cursor, current.anchor)

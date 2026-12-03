@@ -175,7 +175,9 @@ proc update*(dt: float) =
     keyPressed("end")
     doAssert note.insert("\\r\\nThree")
     doAssert note.text() == "Café\\nTwo\\nThree"
-    doAssert not note.insert("\\n" & repeat("a", 129))
+    var oversized = "\\n"
+    for i in 0..<129: oversized.add('a')
+    doAssert not note.insert(oversized)
     doAssert note.text() == "Café\\nTwo\\nThree"
     keyPressed("tab")
     keyPressed("enter")
