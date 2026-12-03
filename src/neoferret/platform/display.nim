@@ -14,7 +14,7 @@ type
     mouseHeld, mouseBegan, mouseEnded
   Rgba* = array[4, cint]
   EventKind* = enum
-    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText
+    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText, repeated
   InputEvent* = tuple[kind: EventKind, value: string]
 
 {.push cdecl, header: "sdl_bridge.h".}
@@ -28,6 +28,11 @@ proc freeNativePath(path: cstring) {.importc: "neoferret_free_path".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neoferret_next_event".}
 proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neoferret_text_input".}
 proc inputAreaNative(display: ptr Display; x, y, w, h, cursor: cint): bool {.importc: "neoferret_text_input_area".}
+proc modifiers*(display: ptr Display): cuint {.importc: "neoferret_modifiers".}
+proc clipNative(display: ptr Display; x, y, w, h: cint): bool {.importc: "neoferret_clip".}
+proc unclipNative(display: ptr Display): bool {.importc: "neoferret_unclip".}
+proc cursorNative(text: cstring; scale, index: cint; x: ptr cfloat): bool {.importc: "neoferret_cursor_x".}
+proc indexNative(text: cstring; scale: cint; x: cfloat; index: ptr cint): bool {.importc: "neoferret_index_at".}
 proc hasFocus*(display: ptr Display): bool {.importc: "neoferret_focused".}
 proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "neoferret_color".}
 proc clearNative(display: ptr Display): bool {.importc: "neoferret_clear".}
@@ -78,6 +83,22 @@ proc setTextInput*(display: ptr Display; enabled: bool) =
 
 proc setTextInputArea*(display: ptr Display; x, y, w, h, cursor: cint) =
   require inputAreaNative(display, x, y, w, h, cursor)
+
+proc setClip*(display: ptr Display; x, y, w, h: int) =
+  require clipNative(display, cint(x), cint(y), cint(w), cint(h))
+
+proc resetClip*(display: ptr Display) =
+  require unclipNative(display)
+
+proc textCursorX*(text: string; scale, index: int): float =
+  var x: cfloat
+  require cursorNative(text.cstring, cint(scale), cint(index), addr x)
+  float(x)
+
+proc textIndexAt*(text: string; scale: int; x: float): int =
+  var index: cint
+  require indexNative(text.cstring, cint(scale), cfloat(x), addr index)
+  int(index)
 
 proc clear*(display: ptr Display; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])

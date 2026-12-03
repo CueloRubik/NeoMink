@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.15
+# API, formatos y comandos de NeoFerret 0.0.16
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -11,6 +11,9 @@ proc load*() =
   discard
 
 proc keyPressed*(key: string) =
+  discard
+
+proc keyRepeated*(key: string) =
   discard
 
 proc keyReleased*(key: string) =
@@ -37,7 +40,7 @@ proc shutdown*() =
 3. Cada cuadro procesa hasta 256 eventos SDL y llama a `update(dt)`. Limpia a negro, llama a `draw` y presenta.
 4. Un cierre normal llama a `shutdown`. Un fallo fatal omite ese callback y el motor libera las texturas.
 
-`dt` es el tiempo entre cuadros en segundos, parte de `0.0` y se acota a `0.25`. El bucle intenta limitarse a 60 cuadros por segundo. El estado de una tecla cambia antes de invocar su callback. Las repeticiones automáticas se ignoran. Al perder foco, las teclas mantenidas se liberan en orden alfabético. Un `quit` permite terminar el callback actual y omite las fases posteriores del cuadro. La ventana se cierra normalmente con Escape si el juego solicita `quit` al recibir esa tecla.
+`dt` es el tiempo entre cuadros en segundos, parte de `0.0` y se acota a `0.25`. El bucle intenta limitarse a 60 cuadros por segundo. El estado de una tecla cambia antes de invocar su callback. Las repeticiones automáticas llaman únicamente a `keyRepeated` mientras la tecla sigue mantenida y la ventana tiene foco. Al perder foco, las teclas mantenidas se liberan en orden alfabético. Un `quit` permite terminar el callback actual y omite las fases posteriores del cuadro. La ventana se cierra normalmente con Escape si el juego solicita `quit` al recibir esa tecla.
 
 ## API completa del módulo neoferret
 
@@ -54,6 +57,11 @@ proc shutdown*() =
 | `keyDown(key: string): bool` | Vivo | Estado de una tecla física. |
 | `setTextInput(enabled: bool)` | `load`, entrada, `update` | Habilita o deshabilita la entrada de texto en la ventana. |
 | `setTextInputArea(x, y, w, h, cursor: int)` | `load`, entrada, `update` | Posiciona la composición del método de entrada. |
+| `modifierDown(name: string): bool` | Vivo | Estado de `shift`, `ctrl` o `alt` según el último evento de teclado con foco. |
+| `textCursorX(text: string; index, scale: int): float` | Vivo | Posición X lógica del cursor en un límite UTF-8. |
+| `textIndexAt(text: string; x: float; scale: int): int` | Vivo | Límite UTF-8 más cercano a X, medida desde el origen del texto. |
+| `setDrawClip(x, y, w, h: int)` | `draw` | Recorta el dibujo posterior a un rectángulo lógico dentro de la ventana. |
+| `resetDrawClip()` | `draw` | Quita el recorte. Cada cuadro empieza sin recorte. |
 | `mouseInside(): bool` | Vivo | El puntero está dentro del área lógica y la ventana tiene foco. |
 | `mouseX(): float`, `mouseY(): float` | Vivo | Posición lógica del puntero. Devuelve `-1.0` por eje fuera del área activa. |
 | `mouseDown(button: string): bool` | Vivo | El botón está mantenido. |
@@ -75,7 +83,7 @@ proc shutdown*() =
 | `drawTexture(texture: Texture; x, y, w, h: float)` | `draw` | Dibuja la textura entera. |
 | `drawTextureRegion(texture: Texture; sx, sy, sw, sh: int; x, y, w, h: float)` | `draw` | Dibuja una región del atlas. Introducida en 0.0.10. |
 
-Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `left`, `right`, `up` y `down`. El motor usa la posición física de la tecla y entrega los nombres en minúscula. `keyDown` admite el mismo nombre en mayúsculas y rechaza nombres desconocidos.
+Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `delete`, `home`, `end`, `left`, `right`, `up` y `down`. El motor usa la posición física de la tecla y entrega los nombres en minúscula. `keyDown` admite el mismo nombre en mayúsculas y rechaza nombres desconocidos.
 
 Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina superior izquierda, con X a la derecha e Y hacia abajo. La salida mantiene la relación de aspecto. X e Y admiten valores negativos. Cada componente del destino debe ser finito y estar entre −1 048 576 y 1 048 576. El ancho y el alto son no negativos. Un lado de destino de cero omite el dibujo después de validar los argumentos.
 
@@ -87,7 +95,24 @@ Activa `setTextInput(true)` al enfocar un campo editable y desactívala con `set
 - `textEditing(text)` recibe la composición provisional. Una cadena vacía permite limpiar la vista previa. Mantén la composición separada del valor guardado.
 - `setTextInputArea(x, y, w, h, cursor)` usa coordenadas lógicas enteras. El rectángulo debe caber en la ventana y sus lados deben ser positivos. `cursor` es el desplazamiento horizontal desde `x`, entre 0 y `w`. El entorno de escritorio puede usar el área para colocar el selector de candidatos.
 
-Usa los callbacks de teclado para navegación y edición, como Tab y Retroceso. El runtime entrega texto, posición del área y teclas físicas. El proyecto implementa el control editable y decide cómo mostrar el cursor, la selección y la composición. [Ficha rápida](../examples/ficha-rapida/main.nim) muestra una edición sencilla al final de cada campo.
+Usa los callbacks de teclado para navegación y edición, como Tab y Retroceso. El runtime entrega texto, posición del área y teclas físicas. El proyecto implementa el control editable y decide cómo mostrar el cursor, la selección y la composición. [Ficha rápida](../examples/ficha-rapida/main.nim) mueve el cursor y selecciona con teclado o ratón.
+
+Las funciones de geometría usan la misma tipografía que `drawText`. `textCursorX` acepta índices en bytes, incluidos 0 y la longitud completa, y rechaza índices dentro de un punto de código UTF-8. Ambas funciones admiten una línea sin controles de hasta 2048 bytes y escala de 1 a 8.
+
+### Controles reutilizables
+
+El módulo `neoferret_ui` incluye `Bounds` (rectángulo entero) y `Color` (RGB). Inicializa los controles en `load`.
+
+| Control | Uso |
+|---|---|
+| `Button` | `initButton(box, caption)` mide el texto. `clicked(button)` consulta el clic del cuadro y `drawButton(button, focused, primary)` lo dibuja. |
+| `TextField` | `initTextField(box, value, limit)` recibe un valor inicial. El límite va de 1 a 128 bytes. `text(field)` recupera el valor. `insert` y `editKey` devuelven si el texto cambió. |
+| Puntero | `startPointer(field, x)`, `movePointer(field, x)` y `stopPointer(field)` gestionan la selección. `syncInputArea(field)` sitúa la composición del método de entrada cerca del cursor. |
+| Composición | `preview(field, text)`, `composing(field)`, `drawComposition(field, x, y)` y `endInteraction(field)` gestionan el texto provisional. |
+| Foco | `nextFocus(current, count, backwards)` recorre la lista circular de controles. La aplicación conserva el índice de foco y activa la entrada cuando corresponde. |
+| Dibujo | `drawField(field, focused)`, `area(box, color)` y `label(text, x, y, scale, color)` usan coordenadas lógicas. |
+
+Los campos son de una línea. Las flechas y el borrado recorren puntos de código UTF-8. El resaltado de selección está pensado para texto de izquierda a derecha. La edición por grafemas, el texto bidireccional y el portapapeles siguen en la hoja de ruta.
 
 ### Aplicaciones, estado y texto
 

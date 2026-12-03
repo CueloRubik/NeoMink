@@ -1,6 +1,4 @@
-import neoferret
-
-type Color = tuple[r, g, b: int]
+import neoferret, neoferret_ui
 
 const
   names = ["Planeación", "Implementación", "Revisión"]
@@ -14,6 +12,10 @@ var totals: array[3, int]
 var selection = 0
 var statusTime = 0.0
 var pendingDelta = 0
+var minusButtons, plusButtons: array[3, Button]
+
+proc rowButton(index, x: int): Bounds =
+  (x, 179 + index * 92, 50, 44)
 
 proc restore() =
   let data = neoferret.loadState()
@@ -35,6 +37,9 @@ proc restore() =
 proc load*() =
   doAssert neoferret.isApplication()
   restore()
+  for index in 0..<3:
+    minusButtons[index] = initButton(rowButton(index, 540), "−")
+    plusButtons[index] = initButton(rowButton(index, 602), "+")
   neoferret.log("Cuaderno de avance listo. Elige una fila o usa arriba y abajo. Suma con espacio.")
 
 proc keyPressed*(key: string) =
@@ -58,9 +63,9 @@ proc update*(dt: float) =
       let top = rowTop + neoferret.toFloat(index) * rowPitch
       if within(x, y, 40.0, top, 640.0, 76.0):
         selection = index
-        if within(x, y, 602.0, top + 15.0, 50.0, 44.0):
+        if plusButtons[index].clicked():
           inc pendingDelta
-        elif within(x, y, 540.0, top + 15.0, 50.0, 44.0):
+        elif minusButtons[index].clicked():
           dec pendingDelta
         break
 
@@ -95,10 +100,8 @@ proc draw*() =
     rect(322.0, y + 35.0, 109.0 * neoferret.toFloat(min(target, totals[index])) / 12.0,
          5.0, accents[index])
     label($totals[index], 458.0, y + 21.0, 2, (31, 39, 58))
-    rect(540.0, y + 15.0, 50.0, 44.0, (224, 226, 240))
-    rect(602.0, y + 15.0, 50.0, 44.0, (77, 65, 161))
-    label("−", 554.0, y + 20.0, 2, (48, 49, 79))
-    label("+", 616.0, y + 20.0, 2, (255, 255, 255))
+    drawButton(minusButtons[index])
+    drawButton(plusButtons[index], primary = true)
 
   label("Flechas para elegir  |  Espacio para sumar  |  Esc para cerrar", 40.0, 459.0, 1, (82, 94, 117))
   if statusTime > 0.0:

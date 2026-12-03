@@ -37,6 +37,7 @@ static void test_game_events(void)
     keyboard.key.scancode = SDL_SCANCODE_RIGHT;
     assert(SDL_PushEvent(&keyboard));
     keyboard.key.repeat = true;
+    keyboard.key.mod = SDL_KMOD_LSHIFT | SDL_KMOD_RCTRL;
     assert(SDL_PushEvent(&keyboard));
     keyboard.type = SDL_EVENT_KEY_UP;
     keyboard.key.repeat = false;
@@ -47,9 +48,11 @@ static void test_game_events(void)
     const char *key = NULL;
     assert(neoferret_next_event(display, &key) == NEOFERRET_FOCUS && !key);
     assert(neoferret_next_event(display, &key) == NEOFERRET_PRESS && SDL_strcmp(key, "right") == 0);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED && !key);
+    assert(neoferret_next_event(display, &key) == NEOFERRET_REPEAT && SDL_strcmp(key, "right") == 0);
+    assert(neoferret_modifiers(display) == 3);
     assert(neoferret_next_event(display, &key) == NEOFERRET_RELEASE && SDL_strcmp(key, "right") == 0);
     assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR && !key);
+    assert(neoferret_modifiers(display) == 0);
     neoferret_close(display);
 }
 static void test_text_events(void)
@@ -98,6 +101,40 @@ static void test_text_events(void)
     assert(neoferret_text_input(display, false));
     assert(!SDL_TextInputActive(window));
     assert(neoferret_next_event(display, &value) == NEOFERRET_IGNORED && !value);
+    neoferret_close(display);
+}
+
+static void test_text_geometry(void)
+{
+    NeoFerretDisplay *display = neoferret_open("Text geometry test", 96, 48);
+    assert(display);
+    float start, middle, end;
+    int index;
+    assert(neoferret_cursor_x("éx", 1, 0, &start));
+    assert(neoferret_cursor_x("éx", 1, 2, &middle));
+    assert(neoferret_cursor_x("éx", 1, 3, &end));
+    assert(start == 0 && middle > start && end > middle);
+    assert(neoferret_index_at("éx", 1, middle, &index) && index == 2);
+    assert(neoferret_index_at("éx", 1, -10, &index) && index == 0);
+    assert(neoferret_index_at("éx", 1, end + 10, &index) && index == 3);
+    assert(neoferret_index_at("", 1, 0, &index) && index == 0);
+
+    assert(neoferret_color(display, 0, 0, 0, 255));
+    assert(neoferret_clear(display));
+    assert(neoferret_clip(display, 20, 10, 30, 20));
+    assert(neoferret_color(display, 200, 20, 20, 255));
+    assert(neoferret_fill(display, 0, 0, 96, 48));
+    assert(neoferret_unclip(display));
+    assert(neoferret_color(display, 20, 200, 20, 255));
+    assert(neoferret_fill(display, 0, 0, 10, 10));
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    SDL_Surface *pixels = SDL_RenderReadPixels(SDL_GetRenderer(windows[0]), NULL);
+    SDL_free(windows);
+    Uint8 r, g, b, a;
+    assert(pixels && SDL_ReadSurfacePixel(pixels, 5, 5, &r, &g, &b, &a) && g == 200);
+    assert(SDL_ReadSurfacePixel(pixels, 25, 15, &r, &g, &b, &a) && r == 200);
+    assert(SDL_ReadSurfacePixel(pixels, 60, 15, &r, &g, &b, &a) && r == 0 && g == 0);
+    SDL_DestroySurface(pixels);
     neoferret_close(display);
 }
 
@@ -261,6 +298,7 @@ int main(void)
     neoferret_free_path(path);
     test_game_events();
     test_text_events();
+    test_text_geometry();
     test_texture_region();
     test_mouse();
     return 0;

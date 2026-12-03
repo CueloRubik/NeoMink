@@ -63,7 +63,7 @@ proc keyDown*(session: Session; key: string): bool =
   session.requirePhase("neoferret.keyDown", live)
   let name = key.toLowerAscii()
   if not (name.len == 1 and name[0] in {'a'..'z', '0'..'9'}) and
-      name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up"]:
+      name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up", "home", "end", "delete"]:
     raise newException(GameError, "Nombre de tecla inválido")
   name in session.held
 
@@ -215,6 +215,56 @@ proc saveState*(session: Session; text: string) =
   except StateError as err:
     raise newException(GameError, err.msg, err)
 
+proc modifierDown*(session: Session; name: string): bool =
+  session.requirePhase("neoferret.modifierDown", live)
+  let mask = case name.toLowerAscii()
+    of "shift": 1.cuint
+    of "ctrl": 2.cuint
+    of "alt": 4.cuint
+    else: raise newException(GameError, "Modificador de teclado inválido")
+  (session.display.modifiers() and mask) != 0
+
+proc checkLine(text: string) =
+  if text.len > 2048 or validateUtf8(text) != -1 or text.find({'\0'..'\31', '\127'}) >= 0:
+    raise newException(GameError, "Se requiere una línea UTF-8 sin controles, hasta 2048 bytes")
+
+proc textCursorX*(session: Session; args: VmArgs): float =
+  session.requirePhase("neoferret.textCursorX", live)
+  let text = args.getString(0)
+  let index = args.getInt(1)
+  let scale = args.getInt(2)
+  checkLine(text)
+  if scale notin 1..8 or index < 0 or index > text.len or
+      (index < text.len and (ord(text[int(index)]) and 192) == 128):
+    raise newException(GameError, "Índice UTF-8 o escala inválida")
+  display.textCursorX(text, int(scale), int(index))
+
+proc textIndexAt*(session: Session; args: VmArgs): int =
+  session.requirePhase("neoferret.textIndexAt", live)
+  let text = args.getString(0)
+  let x = args.getFloat(1)
+  let scale = args.getInt(2)
+  checkLine(text)
+  if scale notin 1..8 or classify(x) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576.0:
+    raise newException(GameError, "Posición o escala de texto inválida")
+  display.textIndexAt(text, int(scale), x)
+
+proc setDrawClip*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.setDrawClip", {drawing})
+  let
+    x = args.getInt(0)
+    y = args.getInt(1)
+    w = args.getInt(2)
+    h = args.getInt(3)
+  if x < 0 or x >= session.width or y < 0 or y >= session.height or
+      w < 1 or w > session.width - x or h < 1 or h > session.height - y:
+    raise newException(GameError, "Recorte de dibujo fuera de la ventana")
+  session.display.setClip(int(x), int(y), int(w), int(h))
+
+proc resetDrawClip*(session: Session) =
+  session.requirePhase("neoferret.resetDrawClip", {drawing})
+  session.display.resetClip()
+
 proc drawText*(session: Session; args: VmArgs) =
   session.requirePhase("neoferret.drawText", {drawing})
   let text = args.getString(0)
@@ -224,8 +274,7 @@ proc drawText*(session: Session; args: VmArgs) =
   if scale notin 1..8 or classify(x) in {fcNan, fcInf, fcNegInf} or
       classify(y) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576.0 or abs(y) > 1_048_576.0:
     raise newException(GameError, "Posición o escala de texto inválida")
-  if text.len > 2048 or validateUtf8(text) != -1 or text.find({'\0'..'\31', '\127'}) >= 0:
-    raise newException(GameError, "drawText admite una línea UTF-8 sin controles, hasta 2048 bytes")
+  checkLine(text)
   let rgba = color(args, 4)
   if text.len > 0:
     session.display.drawText(text, x, y, int(scale), rgba)

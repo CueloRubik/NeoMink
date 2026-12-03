@@ -28,6 +28,10 @@ extern void pango_layout_set_font_description(PangoLayout *layout, const PangoFo
 extern void pango_layout_set_text(PangoLayout *layout, const char *text, int length);
 extern void pango_layout_set_single_paragraph_mode(PangoLayout *layout, int enabled);
 extern void pango_layout_get_pixel_extents(PangoLayout *layout, PangoRectangle *ink, PangoRectangle *logical);
+extern void pango_layout_get_cursor_pos(PangoLayout *layout, int index,
+                                        PangoRectangle *strong, PangoRectangle *weak);
+extern int pango_layout_xy_to_index(PangoLayout *layout, int x, int y,
+                                   int *index, int *trailing);
 extern void g_object_unref(void *object);
 
 enum { CAIRO_A8 = 2, PANGO_DEVICE_SCALE = 1024 };
@@ -44,6 +48,62 @@ void neoferret_text_close(NeoFerretTextCache *cache)
     for (int i = 0; i < NEOFERRET_TEXT_SLOTS; ++i) release_entry(&cache->entries[i]);
 }
 
+static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels)
+{
+    if (cairo_status(context) != 0) return NULL;
+    PangoLayout *layout = pango_cairo_create_layout(context);
+    if (!layout) return NULL;
+    PangoFontDescription *font = pango_font_description_from_string("Sans");
+    if (!font) {
+        g_object_unref(layout);
+        return NULL;
+    }
+    pango_font_description_set_absolute_size(font, (double)pixels * PANGO_DEVICE_SCALE);
+    pango_layout_set_font_description(layout, font);
+    pango_font_description_free(font);
+    pango_layout_set_single_paragraph_mode(layout, 1);
+    pango_layout_set_text(layout, text, -1);
+    return layout;
+}
+
+static PangoLayout *measure_layout(const char *text, int pixels)
+{
+    cairo_surface_t *surface = cairo_image_surface_create(CAIRO_A8, 1, 1);
+    cairo_t *context = cairo_create(surface);
+    PangoLayout *layout = new_layout(context, text, pixels);
+    cairo_destroy(context);
+    cairo_surface_destroy(surface);
+    if (!layout) SDL_SetError("No se pudo medir el texto");
+    return layout;
+}
+
+bool neoferret_text_cursor(const char *text, int pixels, int index, float *x)
+{
+    PangoLayout *layout = measure_layout(text, pixels);
+    if (!layout) return false;
+    PangoRectangle caret;
+    pango_layout_get_cursor_pos(layout, index, &caret, NULL);
+    *x = (float)caret.x / PANGO_DEVICE_SCALE;
+    g_object_unref(layout);
+    return true;
+}
+
+bool neoferret_text_index(const char *text, int pixels, float x, int *index)
+{
+    PangoLayout *layout = measure_layout(text, pixels);
+    if (!layout) return false;
+    int byte, trailing;
+    pango_layout_xy_to_index(layout, (int)(x * PANGO_DEVICE_SCALE), 0, &byte, &trailing);
+    const char *caret = text + byte;
+    while (trailing-- > 0 && *caret) {
+        ++caret;
+        while (((unsigned char)*caret & 0xC0) == 0x80) ++caret;
+    }
+    *index = (int)(caret - text);
+    g_object_unref(layout);
+    return true;
+}
+
 static bool make_entry(SDL_Renderer *renderer, NeoFerretTextEntry *entry,
                        const char *text, int pixels)
 {
@@ -54,16 +114,8 @@ static bool make_entry(SDL_Renderer *renderer, NeoFerretTextEntry *entry,
     PangoLayout *layout = NULL;
     SDL_Surface *rgba = NULL;
     bool success = false;
-    if (cairo_status(probe_context) != 0) goto done;
-    layout = pango_cairo_create_layout(probe_context);
+    layout = new_layout(probe_context, text, pixels);
     if (!layout) goto done;
-    PangoFontDescription *font = pango_font_description_from_string("Sans");
-    if (!font) goto done;
-    pango_font_description_set_absolute_size(font, (double)pixels * PANGO_DEVICE_SCALE);
-    pango_layout_set_font_description(layout, font);
-    pango_font_description_free(font);
-    pango_layout_set_single_paragraph_mode(layout, 1);
-    pango_layout_set_text(layout, text, -1);
     PangoRectangle ink, logical;
     pango_layout_get_pixel_extents(layout, &ink, &logical);
     entry->left = SDL_min(0, ink.x);

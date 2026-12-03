@@ -8,6 +8,7 @@ struct NeoFerretDisplay {
     NeoFerretTextCache text;
     int logical_width, logical_height;
     bool focused, pointer_inside, text_enabled;
+    SDL_Keymod modifiers;
     float mouse_x, mouse_y;
     unsigned int held_buttons, pressed_buttons, released_buttons;
 };
@@ -232,6 +233,9 @@ static const char *key_name(SDL_Scancode code)
         return digits[code - SDL_SCANCODE_1];
     switch (code) {
     case SDL_SCANCODE_BACKSPACE: return "backspace";
+    case SDL_SCANCODE_DELETE: return "delete";
+    case SDL_SCANCODE_END: return "end";
+    case SDL_SCANCODE_HOME: return "home";
     case SDL_SCANCODE_DOWN: return "down";
     case SDL_SCANCODE_RETURN: return "enter";
     case SDL_SCANCODE_ESCAPE: return "escape";
@@ -257,6 +261,7 @@ int neoferret_next_event(NeoFerretDisplay *display, const char **value)
         return NEOFERRET_FOCUS;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         display->focused = false;
+        display->modifiers = SDL_KMOD_NONE;
         clear_pointer(display);
         return NEOFERRET_BLUR;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
@@ -292,10 +297,12 @@ int neoferret_next_event(NeoFerretDisplay *display, const char **value)
         return NEOFERRET_EDITING_TEXT;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        if (event.key.repeat) return NEOFERRET_IGNORED;
+        if (!display->focused) return NEOFERRET_IGNORED;
+        display->modifiers = event.key.mod;
         *value = key_name(event.key.scancode);
         if (!*value) return NEOFERRET_IGNORED;
-        return event.type == SDL_EVENT_KEY_DOWN ? NEOFERRET_PRESS : NEOFERRET_RELEASE;
+        if (event.type == SDL_EVENT_KEY_UP) return NEOFERRET_RELEASE;
+        return event.key.repeat ? NEOFERRET_REPEAT : NEOFERRET_PRESS;
     default: return NEOFERRET_IGNORED;
     }
 }
@@ -318,6 +325,36 @@ bool neoferret_text_input_area(NeoFerretDisplay *display, int x, int y, int w, i
         return false;
     SDL_Rect area = {(int)left, (int)top, (int)right - (int)left, (int)bottom - (int)top};
     return SDL_SetTextInputArea(display->window, &area, (int)caret - area.x);
+}
+
+unsigned int neoferret_modifiers(NeoFerretDisplay *display)
+{
+    unsigned int result = 0;
+    if (display->modifiers & SDL_KMOD_SHIFT) result |= 1;
+    if (display->modifiers & SDL_KMOD_CTRL) result |= 2;
+    if (display->modifiers & SDL_KMOD_ALT) result |= 4;
+    return result;
+}
+
+bool neoferret_clip(NeoFerretDisplay *display, int x, int y, int w, int h)
+{
+    SDL_Rect rect = {x, y, w, h};
+    return SDL_SetRenderClipRect(display->renderer, &rect);
+}
+
+bool neoferret_unclip(NeoFerretDisplay *display)
+{
+    return SDL_SetRenderClipRect(display->renderer, NULL);
+}
+
+bool neoferret_cursor_x(const char *text, int scale, int index, float *x)
+{
+    return neoferret_text_cursor(text, scale * 12, index, x);
+}
+
+bool neoferret_index_at(const char *text, int scale, float x, int *index)
+{
+    return neoferret_text_index(text, scale * 12, x, index);
 }
 
 bool neoferret_focused(NeoFerretDisplay *display)

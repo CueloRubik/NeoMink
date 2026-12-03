@@ -35,3 +35,9 @@ proc drawText*(text: string; x, y: float; scale, r, g, b, a: int) = discard
 
 proc setTextInput*(enabled: bool) = discard
 proc setTextInputArea*(x, y, w, h, cursor: int) = discard
+
+proc modifierDown*(name: string): bool = discard
+proc textCursorX*(text: string; index, scale: int): float = discard
+proc textIndexAt*(text: string; x: float; scale: int): int = discard
+proc setDrawClip*(x, y, w, h: int) = discard
+proc resetDrawClip*() = discard

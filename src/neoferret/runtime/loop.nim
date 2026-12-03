@@ -29,6 +29,9 @@ proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
       if index >= 0:
         game.held.delete(index)
         script.invoke(keyReleased, value = event.value)
+    of repeated:
+      if active and event.value in game.held:
+        script.invoke(keyRepeated, value = event.value)
     of enteredText:
       if active: script.invoke(textEntered, value = event.value)
     of editingText:
@@ -60,6 +63,7 @@ proc runProject*(project: Project) =
     if game.quitRequested:
       break
     game.display.clear([0.cint, 0.cint, 0.cint, 255.cint])
+    game.display.resetClip()
     game.phase = drawing
     script.invoke(draw)
     if game.quitRequested:

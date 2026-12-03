@@ -6,6 +6,11 @@ const api = {
   width: [[], "int", "Todos", "Ancho lógico de la ventana."],
   height: [[], "int", "Todos", "Alto lógico de la ventana."],
   keyDown: [["key: string"], "bool", "Vivo", "Devuelve si la tecla física sigue pulsada."],
+  modifierDown: [["name: string"], "bool", "Vivo", "Estado de shift, ctrl o alt en el último evento de teclado con foco."],
+  textCursorX: [["text: string", "index: int", "scale: int"], "float", "Vivo", "Posición lógica del cursor en un límite UTF-8."],
+  textIndexAt: [["text: string", "x: float", "scale: int"], "int", "Vivo", "Índice UTF-8 más próximo a la posición X."],
+  setDrawClip: [["x: int", "y: int", "w: int", "h: int"], "", "draw", "Limita el dibujo posterior al rectángulo indicado."],
+  resetDrawClip: [[], "", "draw", "Quita el recorte de dibujo."],
   mouseInside: [[], "bool", "Vivo", "Indica si el puntero está en el área lógica con foco."],
   mouseX: [[], "float", "Vivo", "Coordenada X lógica o -1.0 fuera del área del juego."],
   mouseY: [[], "float", "Vivo", "Coordenada Y lógica o -1.0 fuera del área del juego."],
@@ -35,6 +40,7 @@ const api = {
 const callbacks = {
   load: ["", "Carga inicial, después de abrir la ventana."],
   keyPressed: ["key: string", "Recibe una pulsación física sin repetición automática."],
+  keyRepeated: ["key: string", "Recibe la repetición automática de una tecla mantenida con foco."],
   keyReleased: ["key: string", "Recibe una liberación física o al perder el foco."],
   textEntered: ["text: string", "Recibe texto UTF-8 confirmado por el sistema."],
   textEditing: ["text: string", "Recibe el texto provisional del método de entrada."],
@@ -43,8 +49,9 @@ const callbacks = {
   shutdown: ["", "Libera recursos durante un cierre normal."],
 };
 
-const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","left","right","up","down"];
+const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","delete","home","end","left","right","up","down"];
+const modifiers = ["shift","ctrl","alt"];
 const mouseButtons = ["left","middle","right"];
 const signature = (name, item) => `neoferret.${name}(${item[0].join(", ")})${item[1] ? ": " + item[1] : ""}`;
 
-module.exports = {api, callbacks, keys, mouseButtons, signature};
+module.exports = {api, callbacks, keys, modifiers, mouseButtons, signature};

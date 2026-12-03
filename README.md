@@ -1,6 +1,6 @@
 # NeoFerret
 
-NeoFerret es un runtime de aplicaciones y juegos 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.15** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar proyectos sin instalar Nim.
+NeoFerret es un runtime de aplicaciones y juegos 2D para Linux amd64 escrito en Nim, con SDL3 como backend. La **Pre-Alfa 0.0.16** ejecuta proyectos locales de confianza y trae los archivos que la VM necesita para ejecutar proyectos sin instalar Nim.
 
 Consulta la [guía de programación](docs/guia-programacion.md) y la [referencia de API, formatos y comandos](docs/referencia-api.md). La versión 0.0.10 añade regiones de textura para atlas de sprites. Prueba [Atlas Orbital](examples/atlas-orbital/LEEME.md).
 
@@ -81,8 +81,8 @@ neoferret run --trusted Estacion-Lumen.nfapp
 Abre la carpeta de un juego en VS Code. La extensión reconoce los proyectos con `neoferret.json` y los archivos que importan `neoferret`. Consulta sus [funciones e instrucciones](extensions/vscode/README.md).
 
 ```sh
-./scripts/build-vsix.py ./NeoFerret-0.0.15.vsix
-code --install-extension ./NeoFerret-0.0.15.vsix
+./scripts/build-vsix.py ./NeoFerret-0.0.16.vsix
+code --install-extension ./NeoFerret-0.0.16.vsix
 ```
 
 El comando `neoferret doctor --json` comprueba el motor, la VM, la API invitada y SDL3 de la distribución local.
@@ -100,4 +100,4 @@ neoferret run --trusted MiAplicacion
 
 Un manifiesto con `"kind": "app"` habilita estado persistente por identificador. Usa `drawText` para dibujar texto Unicode. [Cuaderno de avance](examples/cuaderno-avance/LEEME.md) reúne dibujo, ratón, teclado y guardado. Consulta la [hoja de ruta para aplicaciones, C y Android](docs/hoja-de-ruta.md).
 
-[Ficha rápida](examples/ficha-rapida/) usa la entrada Unicode de 0.0.15 para editar y guardar un título y una nota. La [referencia de entrada de texto](docs/referencia-api.md#entrada-de-texto) explica cómo recibir texto confirmado y provisional.
+[Ficha rápida](examples/ficha-rapida/) usa los controles reutilizables de 0.0.16 para editar y guardar un título y una nota. Puedes mover el cursor, seleccionar y sustituir texto. La [referencia de entrada de texto](docs/referencia-api.md#entrada-de-texto) explica cómo recibir texto confirmado y provisional.

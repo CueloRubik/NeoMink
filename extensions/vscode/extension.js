@@ -1,7 +1,7 @@
 "use strict";
 const vscode = require("vscode");
 const path = require("node:path");
-const {api, callbacks, keys, mouseButtons, signature} = require("./catalog");
+const {api, callbacks, keys, modifiers, mouseButtons, signature} = require("./catalog");
 const {canonical, codeOnly, declarations, imports, isGameSource, callbackIssues, callContext} = require("./model");
 
 const LANGUAGE = "neoferret";
@@ -129,10 +129,10 @@ function activate(context) {
         const raw = sourceText(doc).slice(0,offset);
         const masked = codeOnly(raw);
         if (/\bneoferret\s*\.\s*[\w_]*$/i.test(masked) && /\S$/.test(raw)) return apiCompletion();
-        const fragment = /\bneoferret\s*\.\s*(keyDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
+        const fragment = /\bneoferret\s*\.\s*(keyDown|modifierDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
         const active = fragment && callContext(masked)?.name.toLowerCase();
         if (fragment && active === fragment[1].toLowerCase() && masked.trimEnd().endsWith("(")) {
-          const options = active === "keydown" ? keys : mouseButtons;
+          const options = active === "keydown" ? keys : active === "modifierdown" ? modifiers : mouseButtons;
           return options.map(name => {
             const item = new vscode.CompletionItem(name,vscode.CompletionItemKind.Value);
             item.range = rangeFor(doc,offset-fragment[2].length,fragment[2].length);

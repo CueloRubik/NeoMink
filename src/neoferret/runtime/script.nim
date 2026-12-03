@@ -7,7 +7,7 @@ import ./session
 type
   ScriptError* = object of CatchableError
   Callback* = enum
-    load, keyPressed, keyReleased, textEntered, textEditing, update, draw, shutdown
+    load, keyPressed, keyReleased, keyRepeated, textEntered, textEditing, update, draw, shutdown
   Script* = object
     interpreter: Interpreter
     routines: array[Callback, PSym]
@@ -89,6 +89,16 @@ proc openScript*(project: Project; session: Session): Script =
     session.setTextInput(args.getInt(0) != 0)
   expose("setTextInputArea"):
     session.setTextInputArea(args)
+  expose("modifierDown"):
+    args.setResult(session.modifierDown(args.getString(0)))
+  expose("textCursorX"):
+    args.setResult(BiggestFloat(session.textCursorX(args)))
+  expose("textIndexAt"):
+    args.setResult(BiggestInt(session.textIndexAt(args)))
+  expose("setDrawClip"):
+    session.setDrawClip(args)
+  expose("resetDrawClip"):
+    session.resetDrawClip()
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)
@@ -97,7 +107,7 @@ proc openScript*(project: Project; session: Session): Script =
     let signature = routine.typ
     let parameterType = case callback
       of update: tyFloat
-      of keyPressed, keyReleased, textEntered, textEditing: tyString
+      of keyPressed, keyReleased, keyRepeated, textEntered, textEditing: tyString
       else: tyNone
     let expected = if parameterType == tyNone: 1 else: 2
     if routine.kind != skProc or signature.len != expected or signature[0] != nil or
@@ -112,7 +122,7 @@ proc invoke*(script: Script; callback: Callback; dt = 0.0; value = "") =
   try:
     if callback == update:
       discard script.interpreter.callRoutine(routine, [newFloatNode(nkFloatLit, dt)])
-    elif callback in {keyPressed, keyReleased, textEntered, textEditing}:
+    elif callback in {keyPressed, keyReleased, keyRepeated, textEntered, textEditing}:
       discard script.interpreter.callRoutine(routine, [newStrNode(nkStrLit, value)])
     else:
       discard script.interpreter.callRoutine(routine, [])

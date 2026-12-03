@@ -77,8 +77,22 @@ proc exerciseForm() =
   textEntered("Café")
   textEntered("😀")
   keyPressed("backspace")
+  discard fields[0].editKey("end")
+  discard fields[0].editKey("left", shift = true)
+  textEntered("etera")
+  doAssert fields[0].text() == "Cafetera"
+  fields[0].startPointer(64.0)
+  doAssert fields[0].movePointer(560.0)
+  fields[0].stopPointer()
+  textEntered("Café")
   keyPressed("tab")
   textEntered("Revisión")
+  discard fields[1].editKey("a", control = true)
+  textEntered("Revisión final")
+  discard fields[1].editKey("home")
+  discard fields[1].editKey("delete")
+  textEntered("R")
+  doAssert nextFocus(0, 3, true) == 2
   keyPressed("enter")
 NIM
 python3 - "$fixture/Formulario/main.nim" <<'PY'
@@ -88,13 +102,46 @@ import sys
 file = Path(sys.argv[1])
 source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
 file.write_text(source + """
+var tested = false
+
 proc update*(dt: float) =
+  if tested:
+    neoferret.quit()
+    return
   exerciseForm()
   tick(dt)
-  doAssert neoferret.loadState() == "Café\\nRevisión"
-  neoferret.quit()
+  doAssert neoferret.loadState() == "Café\\nRevisión final"
+  tested = true
 """)
 PY
 "$runner" pack "$fixture/Formulario" -o "$fixture/Formulario.nfapp"
 timeout 30s "$runner" run --trusted "$fixture/Formulario.nfapp"
-echo "Formulario Unicode, retroceso multibyte y persistencia verificados."
+echo "Formulario Unicode, selección con teclado y ratón, reemplazo, borrado y persistencia verificados."
+
+cp -R examples/cuaderno-avance "$fixture/Cuaderno"
+cat >> "$fixture/Cuaderno/main.nim" <<'NIM'
+
+proc shutdown*() =
+  doAssert totals[selection] == 1
+NIM
+python3 - "$fixture/Cuaderno/main.nim" <<'PY'
+from pathlib import Path
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
+file.write_text(source + """
+var tested = false
+
+proc update*(dt: float) =
+  if tested:
+    neoferret.quit()
+    return
+  keyPressed("space")
+  tick(dt)
+  doAssert neoferret.loadState() == "1,0,0"
+  tested = true
+""")
+PY
+"$runner" pack "$fixture/Cuaderno" -o "$fixture/Cuaderno.nfapp"
+timeout 30s "$runner" run --trusted "$fixture/Cuaderno.nfapp"
