@@ -266,6 +266,7 @@ static void test_mouse(void)
     assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
     assert(neomink_wheel_x(display) == 0.25f);
     assert(neomink_wheel_y(display) == 1.75f);
+    assert(neomink_next_event(display, &key) == NEOMINK_NONE);
     neomink_begin_input(display);
     assert(neomink_wheel_x(display) == 0.0f);
     assert(neomink_wheel_y(display) == 0.0f);
