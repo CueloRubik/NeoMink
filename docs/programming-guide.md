@@ -2,6 +2,10 @@
 
 NeoMink 0.0.18 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
+## Resizable windows
+
+Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.
+
 ## Scrolling
 
 Read `neomink.mouseWheelY()` in `update`, multiply by the distance per scroll unit, and clamp the offset to the content bounds. Keep the offset as a `float` to preserve touchpad input. [Field Log](../examples/field-log/) also supports arrow keys, Home and End.

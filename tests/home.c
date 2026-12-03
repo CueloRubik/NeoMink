@@ -20,7 +20,7 @@ static bool watch_window(void *action, SDL_Event *event)
 
 static void test_game_events(void)
 {
-    NeoMinkDisplay *display = neomink_open("Input test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Input test", 320, 240, false);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -57,7 +57,7 @@ static void test_game_events(void)
 }
 static void test_text_events(void)
 {
-    NeoMinkDisplay *display = neomink_open("Text input test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Text input test", 320, 240, false);
     assert(display);
     SDL_Window **windows = SDL_GetWindows(NULL);
     SDL_Window *window = windows[0];
@@ -106,7 +106,7 @@ static void test_text_events(void)
 
 static void test_clipboard(void)
 {
-    NeoMinkDisplay *display = neomink_open("Clipboard test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Clipboard test", 320, 240, false);
     assert(display);
     assert(neomink_set_clipboard_text("Café"));
     char *value = neomink_clipboard_text();
@@ -121,7 +121,7 @@ static void test_clipboard(void)
 
 static void test_text_geometry(void)
 {
-    NeoMinkDisplay *display = neomink_open("Text geometry test", 96, 48);
+    NeoMinkDisplay *display = neomink_open("Text geometry test", 96, 48, false);
     assert(display);
     float start, middle, end;
     int index;
@@ -155,7 +155,7 @@ static void test_text_geometry(void)
 
 static void test_texture_region(void)
 {
-    NeoMinkDisplay *display = neomink_open("Atlas test", 32, 32);
+    NeoMinkDisplay *display = neomink_open("Atlas test", 32, 32, false);
     assert(display);
     Uint8 rgb[] = {255, 0, 0, 0, 255, 0};
     SDL_Texture *texture = neomink_texture(display, 2, 1, rgb);
@@ -183,7 +183,7 @@ static void test_texture_region(void)
 
 static void test_mouse(void)
 {
-    NeoMinkDisplay *display = neomink_open("Mouse test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Mouse test", 320, 240, true);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -191,6 +191,7 @@ static void test_mouse(void)
     SDL_Window *window = windows[0];
     SDL_WindowID id = SDL_GetWindowID(window);
     SDL_free(windows);
+    assert(SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE);
     assert(SDL_SetWindowSize(window, 640, 240));
     assert(SDL_SyncWindow(window));
     SDL_PumpEvents();
@@ -247,6 +248,28 @@ static void test_mouse(void)
     assert(neomink_next_event(display, &key) == NEOMINK_NONE);
 
     neomink_begin_input(display);
+    SDL_Event wheel = {.type = SDL_EVENT_MOUSE_WHEEL};
+    wheel.wheel.windowID = id;
+    wheel.wheel.mouse_x = 320.0f;
+    wheel.wheel.mouse_y = 90.0f;
+    wheel.wheel.x = 0.5f;
+    wheel.wheel.y = 1.25f;
+    assert(SDL_PushEvent(&wheel));
+    wheel.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
+    wheel.wheel.x = 0.25f;
+    wheel.wheel.y = -0.5f;
+    assert(SDL_PushEvent(&wheel));
+    wheel.wheel.mouse_x = 20.0f;
+    assert(SDL_PushEvent(&wheel));
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_wheel_x(display) == 0.25f);
+    assert(neomink_wheel_y(display) == 1.75f);
+    neomink_begin_input(display);
+    assert(neomink_wheel_x(display) == 0.0f);
+    assert(neomink_wheel_y(display) == 0.0f);
+
     button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     button.button.button = SDL_BUTTON_RIGHT;
     focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;

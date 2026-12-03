@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.17 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.18 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -240,3 +240,9 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NF05 neomink.clipboardText called outside its supported phase' "$fixture/stderr"
+
+cat > "$fixture/neomink.json" <<'JSON'
+{"neomink":"0.1.0","title":"Invalid resize flag","width":320,"height":240,"resizable":"true"}
+JSON
+run 3 run --trusted "$fixture"
+grep -Fx 'NF03 resizable must be a boolean' "$fixture/stderr"

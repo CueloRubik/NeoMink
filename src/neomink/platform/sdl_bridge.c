@@ -36,7 +36,7 @@ static void update_pointer(NeoMinkDisplay *display, float x, float y)
     display->pointer_inside = true;
 }
 
-NeoMinkDisplay *neomink_open(const char *title, int width, int height)
+NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resizable)
 {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         return NULL;
@@ -47,7 +47,8 @@ NeoMinkDisplay *neomink_open(const char *title, int width, int height)
         SDL_Quit();
         return NULL;
     }
-    if (!SDL_CreateWindowAndRenderer(title, width, height, 0,
+    SDL_WindowFlags flags = resizable ? SDL_WINDOW_RESIZABLE : 0;
+    if (!SDL_CreateWindowAndRenderer(title, width, height, flags,
                                      &display->window, &display->renderer) ||
         !SDL_SetRenderLogicalPresentation(display->renderer, width, height,
                                           SDL_LOGICAL_PRESENTATION_LETTERBOX) ||
@@ -156,7 +157,7 @@ static const char *home_action(NeoMinkDisplay *display, const SDL_Event *event)
 int neomink_home(char **path)
 {
     *path = NULL;
-    NeoMinkDisplay *display = neomink_open("NeoMink", 560, 320);
+    NeoMinkDisplay *display = neomink_open("NeoMink", 560, 320, false);
     if (!display) return -1;
     SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
     int result = -1;

@@ -18,7 +18,7 @@ type
   InputEvent* = tuple[kind: EventKind, value: string]
 
 {.push cdecl, header: "sdl_bridge.h".}
-proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "neomink_open".}
+proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}
 proc close*(display: ptr Display) {.importc: "neomink_close".}
 proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
@@ -56,8 +56,8 @@ proc require(ok: bool) =
   if not ok:
     raise newException(DisplayError, $errorText())
 
-proc openDisplay*(title: string; width, height: int): ptr Display =
-  result = openNative(title.cstring, width.cint, height.cint)
+proc openDisplay*(title: string; width, height: int; resizable: bool): ptr Display =
+  result = openNative(title.cstring, width.cint, height.cint, resizable)
   require(result != nil)
 
 proc showNotice*(message: string; error = false) =

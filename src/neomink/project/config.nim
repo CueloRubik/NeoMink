@@ -6,6 +6,7 @@ type
     root*, entry*, title*: string
     width*, height*: int
     applicationId*: string
+    resizable*: bool
 
 proc loadProject*(path: string): Project =
   result = Project(root: absolutePath(path), title: "NeoMink", width: 800, height: 450)
@@ -37,6 +38,10 @@ proc loadProject*(path: string): Project =
       result.applicationId = id
     else:
       raise newException(ProjectError, "kind must be game or app")
+  if config.hasKey("resizable"):
+    if config["resizable"].kind != JBool:
+      raise newException(ProjectError, "resizable must be a boolean")
+    result.resizable = config["resizable"].getBool
   result.title = config{"title"}.getStr
   result.width = config{"width"}.getInt
   result.height = config{"height"}.getInt

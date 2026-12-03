@@ -1,0 +1,39 @@
+name: Linux runtime
+
+on:
+  push:
+    branches: [main, 'pre-alpha-*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core
+      - name: Prepare Nim and SDL3
+        run: |
+          mkdir -p .deps
+          curl --fail --silent --show-error --location --retry 3 https://nim-lang.org/download/nim-2.2.4-linux_x64.tar.xz | tar -xJ -C .deps
+          curl --fail --silent --show-error --location --retry 3 https://github.com/libsdl-org/SDL/releases/download/release-3.2.0/SDL3-3.2.0.tar.gz | tar -xz -C .deps
+          cmake -S .deps/SDL3-3.2.0 -B .deps/sdl-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/.deps/sdl3" \
+            -DCMAKE_INSTALL_LIBDIR=lib -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
+          cmake --build .deps/sdl-build --parallel 2
+          cmake --install .deps/sdl-build
+          install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
+      - name: Build and verify the installed runtime
+        run: |
+          bash scripts/build.sh
+          bash tests/home.sh
+          bash tests/integration.sh
+          bash tests/app.sh
+          bash tests/bundle.sh
