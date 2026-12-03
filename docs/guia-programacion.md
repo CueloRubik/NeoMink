@@ -1,10 +1,10 @@
-# Guía de programación de NeoFerret 0.0.12
+# Guía de programación de NeoFerret 0.0.13
 
 Esta guía describe la pre-alfa instalada. Consulta la [referencia de API y comandos](referencia-api.md) para las firmas, fases, formatos y diagnósticos.
 
 ## Qué sintaxis ejecuta NeoFerret
 
-NeoFerret 0.0.12 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
+NeoFerret 0.0.13 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
 
 Hay dos referencias completas con propósitos distintos:
 
@@ -36,6 +36,10 @@ MiJuego/
 ```
 
 `main.nim` es obligatorio. El manifiesto, los módulos propios y los recursos son opcionales. Conserva los imports en la cabecera y las funciones del juego en módulos separados cuando crezcan.
+
+## Crear una aplicación
+
+Ejecuta `neoferret new --app MiAplicacion`. La plantilla incluye un contador que se conserva al cerrar. Su manifiesto declara `"kind": "app"` y un `id`. Conserva ese identificador al publicar actualizaciones de la misma aplicación. [Cuaderno de avance](../examples/cuaderno-avance/main.nim) muestra cómo combinar botones, texto y persistencia.
 
 ## Un juego completo para copiar en main.nim
 

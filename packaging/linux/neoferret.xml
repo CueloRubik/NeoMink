@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-nfgame">
-    <comment>NeoFerret game</comment>
-    <comment xml:lang="es">Juego de NeoFerret</comment>
+    <comment>NeoFerret project</comment>
+    <comment xml:lang="es">Proyecto de NeoFerret</comment>
     <icon name="neoferret-package-008"/>
     <generic-icon name="neoferret-package-008"/>
     <magic priority="80">

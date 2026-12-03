@@ -27,3 +27,8 @@ proc mouseY*(): float = discard
 proc mouseDown*(button: string): bool = discard
 proc mousePressed*(button: string): bool = discard
 proc mouseReleased*(button: string): bool = discard
+
+proc isApplication*(): bool = discard
+proc loadState*(): string = discard
+proc saveState*(text: string) = discard
+proc drawText*(text: string; x, y: float; scale, r, g, b, a: int) = discard

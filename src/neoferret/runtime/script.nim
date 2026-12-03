@@ -77,6 +77,14 @@ proc openScript*(project: Project; session: Session): Script =
     args.setResult(session.mouseButtonState(args.getString(0), mouseBegan))
   expose("mouseReleased"):
     args.setResult(session.mouseButtonState(args.getString(0), mouseEnded))
+  expose("isApplication"):
+    args.setResult(session.application())
+  expose("loadState"):
+    args.setResult(session.loadState())
+  expose("saveState"):
+    session.saveState(args.getString(0))
+  expose("drawText"):
+    session.drawText(args)
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)

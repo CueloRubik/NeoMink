@@ -1,30 +1,33 @@
 # Hoja de ruta de NeoFerret
 
-La [especificación 0.1.0](neoferret-0.1.0.md) define el objetivo de conformidad. Las pre-alfas entregan partes de ese objetivo y conservan su propio número de versión.
+NeoFerret es un runtime de aplicaciones y juegos. El objetivo a mediano plazo es construir utilidades de escritorio completas y distribuibles. A largo plazo queremos integrar módulos nativos escritos en C y empaquetar aplicaciones Android. Las decisiones de arquitectura se prueban primero con productos de ejemplo que alguien pueda usar.
 
-| Hito | Entrega | Criterio de aceptación |
+## Dónde estamos
+
+La pre-alfa ejecuta código Nim 2.2.4 en una VM sobre SDL3. Incluye una aplicación de arranque, empaquetado reproducible `.nfgame`, gráficos 2D, ratón y teclado, documentación y una extensión de VS Code. La edición 0.0.13 distingue aplicaciones y juegos, añade texto básico y permite que las aplicaciones guarden su estado.
+
+El objetivo de escritorio requiere interfaz accesible, tipografía completa, entrada de texto, servicios de sistema y distribución. El runtime actual todavía ejecuta solo proyectos de confianza. Un manifiesto de aplicación identifica su estado, pero aún no establece una frontera de seguridad.
+
+## Cómo organizamos las entregas
+
+Cada versión desarrolla una capacidad de principio a fin. Incluye el contrato de la API, código, una utilidad o escena que use la capacidad, documentación y una prueba de aceptación ejecutada sobre el paquete instalable. Los cambios dentro de un hito pueden tocar varias capas si resuelven el mismo flujo. Los problemas que rompen instalación, compatibilidad o datos tienen prioridad.
+
+Las próximas entregas se priorizan como bloques verticales. Las ventanas de tiempo son prioridades de trabajo, no fechas de publicación garantizadas.
+
+| Hito | Entrega | Prueba de aceptación |
 |---|---|---|
-| Pre-Alfa 0.0.1 | Motor 2D con VM de Nim 2.2.4, SDL3, callbacks de inicio, actualización, dibujo y cierre | Un proyecto local importa módulos, conserva estado y dibuja entre cuadros |
-| Pre-Alfa 0.0.2 | Paquete Linux amd64 con SDL3, biblioteca de ejecución de Nim, API invitada, lanzador e instalador por usuario. Diálogo sin proyecto, error para entradas inválidas, plantilla de tareas VS Code y asociación MIME con icono | Probar una copia reubicada con el mismo comando para carpetas y paquetes. Validar el menú de aplicaciones y el lanzamiento con una ruta como argumento |
-| Pre-Alfa 0.0.3 | Ventana de inicio con arrastre y comando `pack` | Abrir y cerrar la ventana, simular un archivo arrastrado y verificar que se entrega la ruta. Generar paquetes reproducibles y conservar destinos existentes |
-| Pre-Alfa 0.0.4 | Callbacks de pulsación y liberación, estado de teclado ordenado y lectura de recursos UTF-8. Circuito Prisma como único ejemplo | Verificar repeticiones, pérdida de foco, diagnóstico de firmas y lectura de mapas en carpeta y paquete. Probar tres sectores con movimiento, colisiones y reinicio |
-| Pre-Alfa 0.0.5 | Identidad visual de NeoFerret y de sus paquetes, verificación de archivos sin ejecución y validación de geometría de dibujo | Instalar iconos distintos para la aplicación y los archivos. Detectar paquetes dañados y rutas incompatibles, y comprobar los límites de `neoferret.fillRect` |
-| Pre-Alfa 0.0.6 | Aplicación NeoFerret, extensión `.nfgame`, firma `NFGAME08`, API `neoferret`, iconos de cobre y Snake Brasa | Comprobar los identificadores instalados, el icono de cada tipo de elemento y la ejecución de los dos ejemplos |
-| Frontend conforme | Lexer, parser, AST, validación de imports, tipos, fases, inicializadores y semántica exacta | Cada producción admitida tiene pruebas positivas, entradas rechazadas y diagnósticos con ubicación. Los archivos conservan la extensión `.nim` y se programan sin instalar Nim |
-| Contenedor nativo | Formato `.nfgame` con identidad propia reconocible por el escritorio. ZIP acotado como estructura interna, con firma de formato y revisión del contrato normativo. VFS de solo lectura, sin extracción al disco, para módulos y recursos | Doble clic abre NeoFerret mediante la asociación del sistema. Carpeta y paquete ejecutan el mismo juego. Un paquete inválido muestra un diagnóstico. La versión documenta cómo abrir los paquetes anteriores |
-| Ejecución aislada | Proceso trabajador, cuotas, protocolo local y gestión de errores. Texturas y resto de API 0.1.0 | Pasar el corpus de lenguaje, los casos de aislamiento y las pruebas de renderizado |
-| Distribución Linux 0.1.0 | Instalador de aplicación para Debian 13 amd64, comando `neoferret` en PATH, ventana de inicio y arrastrar carpetas o paquetes desde el escritorio y sobre la ventana. Integración MIME e iconos, además de generación de juegos ELF y DEB | Instalar en una máquina limpia sin Nim ni SDL3, ejecutar proyecto desde terminal, VS Code, doble clic y arrastre. Verificar instalación, actualización y desinstalación, además del funcionamiento en X11 y Wayland |
+| 0.0.13 · Base de aplicaciones | Plantilla de aplicación, identidad, estado local, dibujo de texto y Cuaderno de avance | Crear, abrir, guardar, cerrar y recuperar el estado en carpeta y paquete. Verificar que las aplicaciones con distinto identificador tienen estados separados. |
+| Siguiente bloque · Interfaz de escritorio | Fuente UTF-8 con métricas, entrada de texto SDL, foco, selección de controles, disposición y botones editables | Editar y guardar un formulario con acentos mediante teclado y ratón. Probar navegación sin ratón. |
+| Escritorio utilizable | Catálogo de componentes, navegación entre vistas, accesibilidad, selección de archivos, diálogo y portapapeles bajo acciones explícitas | Migrar una utilidad pequeña de escritorio y comparar un flujo completo con su versión anterior. Probar archivos, errores y recuperación. |
+| Ejecución aislada | Ejecutar el código del proyecto en un proceso trabajador con cuotas y acceso explícito a servicios del anfitrión | Un proyecto que falla o se bloquea no cierra el anfitrión. Verificar restricciones de acceso antes de abrir proyectos sin confianza |
+| Distribución de escritorio | Manifiesto versionado, recursos empaquetados, instalación y actualización de aplicaciones. Probar una VFS que lea los paquetes sin volcarlos al disco | Instalar, actualizar y desinstalar una utilidad sin perder su estado. Verificar la distribución en una máquina limpia. |
+| Integración nativa | SDK con ABI C explícita y versionada, propiedad de búferes, códigos de error y pruebas de compatibilidad. Prototipo de proceso auxiliar para código nativo | Compilar un módulo C y llamarlo desde una aplicación de ejemplo con una interfaz acotada. Comprobar fallos y compatibilidad. |
+| Android | Backend SDL/NDK, adaptación del arranque a Activity, eventos táctiles, almacenamiento privado, suspensión y reanudación. Después, cadena reproducible de empaquetado y firmado | Generar un APK de desarrollo, instalarlo en emulador ARM64 y conservar estado tras cerrar o suspender la aplicación. |
 
-La pre-alfa usa la VM de Nim directamente y admite proyectos de confianza. La versión 0.0.6 escribe la firma `NFGAME08` seguida de una estructura ZIP reproducible y también lee ZIP sin firma con extensión `.nfgame`. La firma es provisional y su función es identificar el formato. Los módulos se cargan desde un directorio temporal privado durante la ejecución hasta integrar la VFS. El lanzador gráfico pide confirmación antes de ejecutar un juego.
+En una ventana de **60–90 días**, la prioridad es que salgan varias versiones utilizables de escritorio y que evolucionen a partir de pruebas con aplicaciones reales. La interfaz y la distribución tienen prioridad sobre un APK comercial o una promesa de compatibilidad con Electron.
 
-La Pre-Alfa 0.0.7 instala los iconos PNG originales de NeoFerret en tamaños de 32 a 256 píxeles y registra un identificador de icono propio para los paquetes.
+## Lenguaje y compatibilidad
 
-La Pre-Alfa 0.0.8 añade el contenedor de juego `.nfgame`, la plantilla `new` y la inspección de proyectos y paquetes con `info`.
+La [especificación 0.1.0](neoferret-0.1.0.md) conserva el contrato planeado del perfil de juegos. El frontend definido allí sigue siendo un trabajo separado. Las APIs experimentales de escritorio se versionan en la [referencia instalada](referencia-api.md). Los proyectos existentes sin `kind` continúan funcionando como juegos.
 
-La Pre-Alfa 0.0.9 añade texturas BMP, gestión de sus identificadores y el juego Estación Lumen como ejemplo completo.
-
-La Pre-Alfa 0.0.10 añade regiones de textura, Atlas Orbital y una guía de sintaxis y API para la versión instalada.
-
-La Pre-Alfa 0.0.11 añade la extensión NeoFerret para VS Code y el diagnóstico de instalación con `doctor`.
-
-La Pre-Alfa 0.0.12 permite consultar el ratón en coordenadas lógicas y las transiciones de botones. Faro de Cristal muestra la API y VS Code completa los nombres de los botones. Estas funciones son una extensión de pre-alfa que no forma parte del perfil normativo 0.1.0.
+Antes de estabilizar la plataforma, definiremos APIs base, servicios de escritorio y adaptadores por plataforma. Una aplicación hecha en NeoFerret podrá portar su lógica y sus datos por etapas. La interfaz HTML/CSS, el DOM, los procesos de Electron y sus dependencias Node requieren evaluar qué se reescribe y qué se integra mediante servicios. El SDK C y Android tienen hitos propios para evitar que detalles de un backend queden ligados al lenguaje del proyecto.

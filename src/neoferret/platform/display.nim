@@ -35,6 +35,8 @@ proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cf
 proc beginInput*(display: ptr Display) {.importc: "neoferret_begin_input".}
 proc getPointer(display: ptr Display; x, y: ptr cfloat): bool {.importc: "neoferret_pointer".}
 proc getMouseButtons(display: ptr Display; state: cint): cuint {.importc: "neoferret_mouse_buttons".}
+proc drawTextNative(display: ptr Display; text: cstring; x, y: cfloat; scale: cint): bool
+  {.importc: "neoferret_text".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -93,3 +95,7 @@ proc pointer*(display: ptr Display): tuple[inside: bool, x, y: float] =
 
 proc mouseButton*(display: ptr Display; state: MouseState; button: int): bool =
   (getMouseButtons(display, cint(ord(state))) and (1.cuint shl button)) != 0
+
+proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))

@@ -48,5 +48,19 @@
       "  let y = neoferret.mouseY()",
       "  ${0:discard}"
     ]
+  },
+  "Estado de aplicación": {
+    "prefix": "nf-state",
+    "description": "Lee y guarda estado en un proyecto kind: app",
+    "body": [
+      "var stateText = \"\"",
+      "",
+      "proc load*() =",
+      "  stateText = neoferret.loadState()",
+      "",
+      "proc shutdown*() =",
+      "  neoferret.saveState(stateText)",
+      "$0"
+    ]
   }
 }

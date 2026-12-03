@@ -3,7 +3,7 @@
   "displayName": "NeoFerret",
   "publisher": "CueloRubik",
   "description": "Herramientas de edición para juegos NeoFerret en Nim.",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "engines": {
     "vscode": "^1.85.0"
   },

@@ -1,0 +1,10 @@
+{
+  "neoferret": "0.1.0",
+  "kind": "app",
+  "id": "cuaderno-avance",
+  "version": "1.0.0",
+  "title": "Cuaderno de avance",
+  "width": 720,
+  "height": 496,
+  "maintainer": "Equipo NeoFerret <apps@example.org>"
+}

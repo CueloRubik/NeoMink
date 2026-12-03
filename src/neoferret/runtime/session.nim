@@ -1,7 +1,7 @@
 import std/[math, strutils, tables]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, bmp, config]
+import ../project/[assets, bmp, config, state]
 
 type
   GameError* = object of CatchableError
@@ -15,7 +15,7 @@ type
     phase*: Phase
     quitRequested*: bool
     width*, height*: int
-    root: string
+    root, applicationId: string
     held*: seq[string]
     textures: Table[int, TextureEntry]
     nextTexture, textureBytes: int
@@ -43,7 +43,7 @@ proc visibleLog(message: string): string =
       result.add(ch)
 
 proc newSession*(project: Project): Session =
-  Session(width: project.width, height: project.height, root: project.root)
+  Session(width: project.width, height: project.height, root: project.root, applicationId: project.applicationId)
 
 proc log*(args: VmArgs) =
   stderr.writeLine(visibleLog(args.getString(0)))
@@ -173,3 +173,41 @@ proc mouseButtonState*(session: Session; name: string; state: MouseState): bool 
     of "right": 2
     else: raise newException(GameError, "Botón de ratón inválido")
   session.display.mouseButton(state, button)
+
+proc application*(session: Session): bool =
+  session.applicationId.len != 0
+
+proc needApplication(session: Session) =
+  if not session.application():
+    raise newException(GameError, "El estado persistente requiere un proyecto app")
+
+proc loadState*(session: Session): string =
+  session.requirePhase("neoferret.loadState", {loading, updating})
+  session.needApplication()
+  try:
+    state.loadState(session.applicationId)
+  except StateError as err:
+    raise newException(GameError, err.msg, err)
+
+proc saveState*(session: Session; text: string) =
+  session.requirePhase("neoferret.saveState", {loading, updating, shuttingDown})
+  session.needApplication()
+  try:
+    state.saveState(session.applicationId, text)
+  except StateError as err:
+    raise newException(GameError, err.msg, err)
+
+proc drawText*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.drawText", {drawing})
+  let text = args.getString(0)
+  let x = args.getFloat(1)
+  let y = args.getFloat(2)
+  let scale = args.getInt(3)
+  if scale notin 1..8 or classify(x) in {fcNan, fcInf, fcNegInf} or
+      classify(y) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576.0 or abs(y) > 1_048_576.0:
+    raise newException(GameError, "Posición o escala de texto inválida")
+  if text.len > 512 or text.find({'\0'..'\31', '\127'..'\255'}) >= 0:
+    raise newException(GameError, "drawText admite una línea de hasta 512 caracteres ASCII imprimibles")
+  let rgba = color(args, 4)
+  if text.len > 0:
+    session.display.drawText(text, x, y, int(scale), rgba)

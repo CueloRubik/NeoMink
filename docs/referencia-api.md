@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.12
+# API, formatos y comandos de NeoFerret 0.0.13
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -51,6 +51,10 @@ proc shutdown*() =
 | `mouseDown(button: string): bool` | Vivo | El botón está mantenido. |
 | `mousePressed(button: string): bool` | Vivo | Se recibió una pulsación del botón en este cuadro. |
 | `mouseReleased(button: string): bool` | Vivo | Se recibió una liberación del botón en este cuadro. |
+| `isApplication(): bool` | Todos | Indica si el manifiesto declara `kind: app`. |
+| `loadState(): string` | `load`, `update` | Recupera el texto previamente guardado por el ID de la aplicación. |
+| `saveState(text: string)` | `load`, `update`, `shutdown` | Guarda el estado persistente de la aplicación mediante reemplazo atómico. |
+| `drawText(text: string; x, y: float; scale, r, g, b, a: int)` | `draw` | Dibuja una línea ASCII imprimible con fuente monoespaciada básica. |
 | `len(text: string): int` | Todos | Cantidad de bytes del texto. |
 | `toFloat(value: int): float` | Todos | Conversión a flotante. Los enteros grandes pueden redondearse. |
 | `toInt(value: float): int` | Todos | Trunca hacia cero. Rechaza infinitos, NaN o valores fuera de `int64`. |
@@ -66,6 +70,14 @@ proc shutdown*() =
 Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `left`, `right`, `up` y `down`. El motor usa la posición física de la tecla y entrega los nombres en minúscula. `keyDown` admite el mismo nombre en mayúsculas y rechaza nombres desconocidos.
 
 Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina superior izquierda, con X a la derecha e Y hacia abajo. La salida mantiene la relación de aspecto. X e Y admiten valores negativos. Cada componente del destino debe ser finito y estar entre −1 048 576 y 1 048 576. El ancho y el alto son no negativos. Un lado de destino de cero omite el dibujo después de validar los argumentos.
+
+### Aplicaciones, estado y texto
+
+Desde 0.0.13, el manifiesto acepta `"kind": "app"` o `"kind": "game"`. Si omites el campo, NeoFerret ejecuta el proyecto como juego. Para una aplicación, el `id` debe tener 1 a 64 caracteres ASCII en minúscula, dígitos o guiones, con un carácter alfanumérico al comienzo y al final.
+
+`loadState` devuelve una cadena vacía si aún no hay datos. `saveState` acepta texto UTF-8 sin NUL, hasta 64 KiB. Los datos se guardan en `$XDG_DATA_HOME/neoferret/state/<id>/state.txt`, o bajo `~/.local/share` si no hay una ruta XDG absoluta. El proyecto editable y su paquete comparten estado si declaran el mismo `id`. Si varias instancias guardan con el mismo ID, prevalece la última escritura completada. El guardado es síncrono y conviene llamarlo cuando cambia el estado, no cada cuadro.
+
+`drawText` admite hasta 512 caracteres ASCII imprimibles en una sola línea, escala entera de 1 a 8 y color RGBA. Usa las coordenadas lógicas del dibujo. El texto básico sirve para prototipos de controles y etiquetas. La tipografía Unicode y la entrada de texto están en la [hoja de ruta](hoja-de-ruta.md).
 
 ### Ratón
 
@@ -121,7 +133,8 @@ El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title
 |---|---|
 | `neoferret` o `neoferret --welcome` | Abre la ventana de inicio para arrastrar un juego. |
 | `neoferret --help`, `neoferret --version` | Muestra ayuda o versión. |
-| `neoferret new MiJuego` | Crea una carpeta nueva con plantilla y manifiesto. Protege destinos existentes. |
+| `neoferret new MiJuego` | Crea una carpeta nueva con plantilla de juego. Protege destinos existentes. |
+| `neoferret new --app MiAplicacion` | Crea una aplicación con manifiesto y un ejemplo de estado persistente. |
 | `neoferret MiJuego` o `neoferret MiJuego.nfgame` | Abre el juego en modo gráfico con confirmación. |
 | `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfgame`. |
 | `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |

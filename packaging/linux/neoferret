@@ -75,20 +75,47 @@ proc draw*() =
 """
 
 
+APP_STARTER = """import neoferret
+
+var count = 0
+
+proc load*() =
+  for ch in neoferret.loadState():
+    if ch >= '0' and ch <= '9' and count < 1000:
+      count = count * 10 + ord(ch) - ord('0')
+
+proc update*(dt: float) =
+  if neoferret.mousePressed("left") and count < 1000:
+    inc count
+    neoferret.saveState($count)
+  if neoferret.keyDown("escape"):
+    neoferret.quit()
+
+proc draw*() =
+  neoferret.clear(22, 28, 46, 255)
+  neoferret.drawText("Contador persistente", 32.0, 48.0, 2, 219, 233, 250, 255)
+  neoferret.drawText($count, 32.0, 118.0, 4, 152, 226, 201, 255)
+  neoferret.drawText("Clic para sumar | Escape para cerrar", 32.0, 212.0, 1, 175, 193, 223, 255)
+"""
+
+
 def new_command(args):
-    if len(args) != 1:
-        print("Uso: neoferret new <carpeta-nueva>", file=sys.stderr)
+    application = len(args) == 2 and args[0] == "--app"
+    if not application and (len(args) != 1 or args[0].startswith("--")):
+        print("Uso: neoferret new [--app] <carpeta-nueva>", file=sys.stderr)
         return 2
-    target = Path(args[0]).absolute()
+    target = Path(args[-1]).absolute()
     project_id = re.sub(r"[^a-z0-9]+", "-", target.name.lower()).strip("-")[:48].rstrip("-") or "juego"
     title = " ".join(target.name.split()).encode("utf-8")[:120].decode("utf-8", "ignore").strip()
     manifest = {"neoferret": "0.1.0", "id": project_id, "version": "0.1.0",
                 "title": title or "Nuevo juego",
                 "width": 640, "height": 360, "maintainer": "Equipo NeoFerret <games@example.org>"}
+    if application:
+        manifest["kind"] = "app"
     try:
         target.mkdir()
         try:
-            (target / "main.nim").write_text(STARTER, encoding="utf-8")
+            (target / "main.nim").write_text(APP_STARTER if application else STARTER, encoding="utf-8")
             (target / "neoferret.json").write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         except OSError:
@@ -199,7 +226,7 @@ def launch(source, graphical=False):
         if graphical:
             consent = subprocess.run(
                 [ENGINE, "--confirm-run",
-                 f"¿Ejecutar «{source.name}»?\n\nAbre únicamente juegos de confianza."],
+                 f"¿Ejecutar «{source.name}»?\n\nAbre únicamente proyectos de confianza."],
                 check=False,
             )
             if consent.returncode != 0:
@@ -225,7 +252,7 @@ def main(args):
               "\n     neoferret pack <carpeta> [-o <archivo.nfgame>]"
               "\n     neoferret verify <archivo.nfgame>"
               "\n     neoferret info <carpeta|archivo.nfgame>"
-              "\n     neoferret new <carpeta-nueva>"
+              "\n     neoferret new [--app] <carpeta-nueva>"
               "\n     neoferret doctor [--json]")
         return 0
     if args[0] == "doctor":

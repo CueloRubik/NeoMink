@@ -72,7 +72,7 @@
     "syntax": {
       "patterns": [
         {
-          "match": "\\b(neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|drawTextureRegion)\\b",
+          "match": "\\b(neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|drawText|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|drawTextureRegion)\\b",
           "captures": {
             "1": {
               "name": "support.module.neoferret"

@@ -315,3 +315,13 @@ bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, con
     }
     return SDL_RenderTexture(display->renderer, texture, source ? &region : NULL, &destination);
 }
+
+bool neoferret_text(NeoFerretDisplay *display, const char *text, float x, float y, int scale)
+{
+    float old_x, old_y;
+    if (!SDL_GetRenderScale(display->renderer, &old_x, &old_y)) return false;
+    if (!SDL_SetRenderScale(display->renderer, old_x * scale, old_y * scale)) return false;
+    bool drawn = SDL_RenderDebugText(display->renderer, x / scale, y / scale, text);
+    bool restored = SDL_SetRenderScale(display->renderer, old_x, old_y);
+    return drawn && restored;
+}

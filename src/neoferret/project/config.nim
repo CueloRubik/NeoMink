@@ -5,6 +5,7 @@ type
   Project* = object
     root*, entry*, title*: string
     width*, height*: int
+    applicationId*: string
 
 proc loadProject*(path: string): Project =
   result = Project(root: absolutePath(path), title: "NeoFerret", width: 800, height: 450)
@@ -19,6 +20,20 @@ proc loadProject*(path: string): Project =
   let config = parseFile(manifest)
   if config.kind != JObject or config{"neoferret"}.getStr != "0.1.0":
     raise newException(ProjectError, "neoferret.json requiere neoferret = 0.1.0")
+  if config.hasKey("kind"):
+    case config["kind"].getStr
+    of "game": discard
+    of "app":
+      let id = config{"id"}.getStr
+      const word = {'a'..'z', '0'..'9'}
+      if id.len notin 1..64 or id[0] notin word or id[^1] notin word:
+        raise newException(ProjectError, "Identificador de aplicación inválido")
+      for ch in id:
+        if ch notin word + {'-'}:
+          raise newException(ProjectError, "Identificador de aplicación inválido")
+      result.applicationId = id
+    else:
+      raise newException(ProjectError, "kind debe ser game o app")
   result.title = config{"title"}.getStr
   result.width = config{"width"}.getInt
   result.height = config{"height"}.getInt
