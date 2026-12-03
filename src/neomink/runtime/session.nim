@@ -1,4 +1,4 @@
-import std/[math, strutils, tables, unicode]
+import std/[math, os, osproc, posix, streams, strutils, tables, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
 import ../project/[assets, bmp, config, state]
@@ -222,6 +222,45 @@ proc saveState*(session: Session; text: string) =
     state.saveState(session.applicationId, text)
   except StateError as err:
     raise newException(GameError, err.msg, err)
+
+proc openTextDialog*(session: Session): string =
+  session.requirePhase("neomink.openTextDialog", {updating})
+  if not session.application(): return "2"
+  try:
+    let picker = startProcess("zenity", args = ["--file-selection", "--title=Open text file"],
+                              options = {poUsePath})
+    defer: picker.close()
+    let selection = picker.outputStream.readAll()
+    case picker.waitForExit()
+    of 1: return "1"
+    of 0: discard
+    else: return "2"
+    if selection.len < 2 or selection[^1] != '\n': return "2"
+    let path = selection[0..^2]
+    if not path.isAbsolute or '\0' in path: return "2"
+    let fd = posix.open(path.cstring, O_RDONLY or O_NONBLOCK)
+    if fd < 0: return "2"
+    defer: discard posix.close(fd)
+    var info: Stat
+    if fstat(fd, info) != 0 or not S_ISREG(info.st_mode) or info.st_size > 65536:
+      return "2"
+    result = "0"
+    var buffer: array[4096, char]
+    while true:
+      let count = posix.read(fd, addr buffer[0], buffer.len)
+      if count == 0: break
+      if count < 0:
+        if osLastError() == OSErrorCode(EINTR): continue
+        return "2"
+      if result.len - 1 + count > 65536: return "2"
+      let offset = result.len
+      result.setLen(offset + count)
+      copyMem(addr result[offset], addr buffer[0], count)
+    if '\0' in result or validateUtf8(result) != -1: return "2"
+    if result.startsWith("0\xEF\xBB\xBF"):
+      result = "0" & result[4..<result.len]
+  except CatchableError:
+    result = "2"
 
 const clipboardLimit = 64 * 1024
 

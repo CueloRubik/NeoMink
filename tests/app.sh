@@ -232,3 +232,50 @@ PY
 "$runner" pack "$fixture/Field Log" -o "$fixture/Field Log.mink"
 timeout 30s "$runner" run --trusted "$fixture/Field Log.mink"
 echo "Verified Field Log keyboard scrolling and rendering."
+
+mkdir -p "$fixture/dialog-bin" "$fixture/Dialog test"
+"$runner" new --app "$fixture/Picker"
+cat > "$fixture/dialog-bin/zenity" <<'SH'
+#!/usr/bin/env bash
+set -eu
+test "$1" = --file-selection
+case "$NEOMINK_TEST_DIALOG" in
+  cancel) exit 1 ;;
+  failure) exit 2 ;;
+  *) printf '%s\n' "$NEOMINK_TEST_DIALOG" ;;
+esac
+SH
+chmod +x "$fixture/dialog-bin/zenity"
+cat > "$fixture/Picker/main.nim" <<'NIM'
+import neomink
+
+proc update*(dt: float) =
+  let picked = neomink.openTextDialog()
+  case picked.status
+  of textOpened:
+    if picked.text == "Café\nSecond line\n":
+      neomink.log("opened Unicode text")
+    else:
+      doAssert picked.text == ""
+      neomink.log("opened empty text")
+  of textCancelled: neomink.log("cancelled")
+  of textUnavailable: neomink.log("unavailable")
+  neomink.quit()
+NIM
+"$runner" pack "$fixture/Picker" -o "$fixture/Picker.mink"
+printf '\357\273\277Café\nSecond line\n' > "$fixture/Dialog test/selected.txt"
+touch "$fixture/empty.txt"
+printf '\000' > "$fixture/binary.txt"
+truncate -s 65537 "$fixture/oversized.txt"
+mkfifo "$fixture/pipe"
+check_picker() {
+    PATH="$fixture/dialog-bin:$PATH" NEOMINK_TEST_DIALOG="$1" \
+        timeout 30s "$runner" run --trusted "$fixture/Picker.mink" 2>&1 | grep -Fx "$2"
+}
+check_picker "$fixture/Dialog test/selected.txt" "opened Unicode text"
+check_picker "$fixture/empty.txt" "opened empty text"
+check_picker cancel cancelled
+check_picker failure unavailable
+check_picker "$fixture/binary.txt" unavailable
+check_picker "$fixture/oversized.txt" unavailable
+check_picker "$fixture/pipe" unavailable

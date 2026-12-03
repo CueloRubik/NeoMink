@@ -103,6 +103,8 @@ proc openScript*(project: Project; session: Session): Script =
     session.setDrawClip(args)
   expose("resetDrawClip"):
     session.resetDrawClip()
+  expose("openTextDialogRaw"):
+    args.setResult(session.openTextDialog())
   expose("clipboardText"):
     args.setResult(session.clipboardText())
   expose("setClipboardText"):

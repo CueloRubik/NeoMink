@@ -19,7 +19,8 @@ var
   note: TextArea
   lines: seq[string]
   openPreview, editNote: Button
-  savePending, saved: bool
+  savePending, saved, openPending: bool
+  importMessage: string
 
 proc syncInput() =
   case selected
@@ -95,6 +96,8 @@ proc keyPressed*(key: string) =
   let ctrl = neomink.modifierDown("ctrl")
   case key
   of "escape": neomink.quit()
+  of "o":
+    if ctrl: openPending = true
   of "tab": chooseControl(nextFocus(selected, 3, shift))
   of "enter":
     if selected == 1 and not ctrl:
@@ -116,6 +119,26 @@ proc keyRepeated*(key: string) =
   if key in ["up", "down", "left", "right", "delete", "backspace"]: keyPressed(key)
 
 proc update*(dt: float) =
+  if openPending:
+    openPending = false
+    let picked = neomink.openTextDialog()
+    case picked.status
+    of textOpened:
+      let imported = splitTextLines(picked.text)
+      var valid = imported.len <= 128
+      for line in imported:
+        if system.len(line) > 128: valid = false
+        for ch in line:
+          if ch < ' ' or ch == '\x7f': valid = false
+      if valid:
+        note = initTextArea(noteBox, picked.text)
+        chooseControl(1)
+        syncInput()
+        importMessage = "Imported into the note"
+      else:
+        importMessage = "Text exceeds the editor limits or contains tabs"
+    of textCancelled: importMessage = ""
+    of textUnavailable: importMessage = "Could not open the text file"
   if view == editor:
     let x = neomink.mouseX()
     if titleBox.clicked():
@@ -158,8 +181,10 @@ proc draw*() =
       title.drawComposition(48, 350)
     elif selected == 1 and note.composing():
       note.drawComposition(48, 350)
+    elif system.len(importMessage) > 0:
+      label(importMessage, 48, 350, 1, secondary)
     else:
-      label("Enter adds a line   /   Ctrl+Enter saves and previews", 48, 350, 1, secondary)
+      label("Ctrl+O imports text  /  Ctrl+Enter saves and previews", 48, 350, 1, secondary)
     drawButton(openPreview, focused = selected == 2, primary = true)
   else:
     label("Preview", 48, 26, 3, foreground)

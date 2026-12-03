@@ -46,3 +46,21 @@ proc resetDrawClip*() = discard
 
 proc clipboardText*(): string = discard
 proc setClipboardText*(text: string): bool = discard
+
+type
+  TextDialogStatus* = enum
+    textOpened, textCancelled, textUnavailable
+  TextDialogResult* = object
+    status*: TextDialogStatus
+    text*: string
+
+proc openTextDialogRaw(): string = discard
+
+proc openTextDialog*(): TextDialogResult =
+  let payload = openTextDialogRaw()
+  if system.len(payload) == 0:
+    return TextDialogResult(status: textUnavailable)
+  case payload[0]
+  of '0': TextDialogResult(status: textOpened, text: payload[1..<system.len(payload)])
+  of '1': TextDialogResult(status: textCancelled)
+  else: TextDialogResult(status: textUnavailable)
