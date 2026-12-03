@@ -176,3 +176,39 @@ PY
 "$runner" pack "$fixture/Note Desk" -o "$fixture/Note Desk.mink"
 timeout 30s "$runner" run --trusted "$fixture/Note Desk.mink"
 echo "Verified editing, preview navigation and state in Note Desk."
+
+cp -R examples/field-log "$fixture/Field Log"
+python3 - "$fixture/Field Log/main.nim" <<'PY'
+from pathlib import Path
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
+file.write_text(source + """
+var tested = false
+
+proc update*(dt: float) =
+  if tested:
+    neomink.quit()
+    return
+  doAssert neomink.width() == 560 and neomink.height() == 420
+  tick(dt)
+  doAssert offset == 0.0
+  keyPressed("up")
+  doAssert offset == 0.0
+  keyPressed("down")
+  doAssert offset == 36.0
+  keyRepeated("down")
+  doAssert offset == 72.0
+  keyPressed("end")
+  keyRepeated("down")
+  doAssert offset == maxOffset
+  keyPressed("home")
+  doAssert offset == 0.0
+  keyPressed("end")
+  tested = true
+""")
+PY
+"$runner" pack "$fixture/Field Log" -o "$fixture/Field Log.mink"
+timeout 30s "$runner" run --trusted "$fixture/Field Log.mink"
+echo "Verified Field Log keyboard scrolling and rendering."
