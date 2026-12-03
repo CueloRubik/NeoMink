@@ -1,10 +1,14 @@
 # NeoMink programming guide
 
-NeoMink 0.0.22 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.23 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
 Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.
+
+## PNG textures
+
+Put a PNG in `assets/` and call `neomink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds.
 
 ## Keyboard navigation
 

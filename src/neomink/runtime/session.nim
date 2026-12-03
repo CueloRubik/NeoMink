@@ -1,7 +1,7 @@
 import std/[math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, bmp, config, state]
+import ../project/[assets, config, images, state]
 
 type
   GameError* = object of CatchableError
@@ -117,7 +117,7 @@ proc loadTexture*(session: Session; path: string): int =
     raise newException(GameError, "Texture count limit reached")
   var image: Bitmap
   try:
-    image = decodeBmp(readAsset(session.root, path, 64 * 1024 * 1024 + 54))
+    image = decodeImage(readAsset(session.root, path, 64 * 1024 * 1024 + 54))
   except AssetError as err:
     raise newException(GameError, err.msg, err)
   except ImageError as err:
@@ -125,7 +125,7 @@ proc loadTexture*(session: Session; path: string): int =
   let bytes = image.width * image.height * 4
   if session.textureBytes + bytes > 128 * 1024 * 1024:
     raise newException(GameError, "Texture memory limit reached")
-  let native = session.display.uploadTexture(image.width, image.height, image.pixels)
+  let native = session.display.uploadTexture(image.width, image.height, image.pixels, image.hasAlpha)
   inc session.nextTexture
   result = session.nextTexture
   session.textures[result] = TextureEntry(native: native, width: image.width, height: image.height, bytes: bytes)

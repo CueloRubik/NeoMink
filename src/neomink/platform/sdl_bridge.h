@@ -33,6 +33,7 @@ bool neomink_clear(NeoMinkDisplay *display);
 bool neomink_fill(NeoMinkDisplay *display, float x, float y, float w, float h);
 typedef struct SDL_Texture SDL_Texture;
 SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb);
+SDL_Texture *neomink_texture_rgba(NeoMinkDisplay *display, int w, int h, void *rgba);
 void neomink_texture_destroy(SDL_Texture *texture);
 bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h);
 bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale);

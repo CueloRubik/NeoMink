@@ -41,6 +41,7 @@ proc clearNative(display: ptr Display): bool {.importc: "neomink_clear".}
 proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "neomink_fill".}
 proc presentNative(display: ptr Display): bool {.importc: "neomink_present".}
 proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neomink_texture".}
+proc createTextureRgba(display: ptr Display; w, h: cint; rgba: pointer): ptr NativeTexture {.importc: "neomink_texture_rgba".}
 proc destroy*(texture: ptr NativeTexture) {.importc: "neomink_texture_destroy".}
 proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neomink_texture_draw".}
 proc beginInput*(display: ptr Display) {.importc: "neomink_begin_input".}
@@ -128,8 +129,12 @@ proc fill*(display: ptr Display; rect: array[4, cfloat]; color: Rgba) =
 proc present*(display: ptr Display) =
   require presentNative(display)
 
-proc uploadTexture*(display: ptr Display; width, height: int; rgb: string): ptr NativeTexture =
-  result = createTexture(display, cint(width), cint(height), unsafeAddr rgb[0])
+proc uploadTexture*(display: ptr Display; width, height: int; pixels: string; hasAlpha: bool): ptr NativeTexture =
+  let data = unsafeAddr pixels[0]
+  if hasAlpha:
+    result = createTextureRgba(display, cint(width), cint(height), data)
+  else:
+    result = createTexture(display, cint(width), cint(height), data)
   require(result != nil)
 
 proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]; source: ptr cfloat = nil) =

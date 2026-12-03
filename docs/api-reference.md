@@ -1,4 +1,4 @@
-# NeoMink 0.0.22 API reference
+# NeoMink 0.0.23 API reference
 
 ## Lifecycle
 
@@ -61,7 +61,7 @@ The host evaluates the main module, opens the window, and calls `load`. Each fra
 | `neomink.clear(r: int, g: int, b: int, a: int)` | draw | Clears the background with channels from 0 to 255. |
 | `neomink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
 | `neomink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
-| `neomink.loadTexture(path: string): Texture` | load, update | Loads a 24- or 32-bit BI_RGB BMP from assets/. |
+| `neomink.loadTexture(path: string): Texture` | load, update | Loads PNG or 24- or 32-bit BI_RGB BMP from assets/. |
 | `neomink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
 | `neomink.textureWidth(texture: Texture): int` | Active | Original width in pixels. |
 | `neomink.textureHeight(texture: Texture): int` | Active | Original height in pixels. |
@@ -84,7 +84,7 @@ Coordinates start at the upper left. Colors range from 0 to 255 per channel. Rec
 
 Pango draws single UTF-8 lines with up to 2048 bytes and without ASCII control characters. Scale is an integer from 1 to 8. `textCursorX` accepts a byte index on a code point boundary, including zero and the total byte length. `textIndexAt` maps back from logical X relative to the line origin. Both use the same font as `drawText`.
 
-BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
+PNG textures decode to 8-bit RGBA and preserve transparency. Both formats are limited to 4096 pixels per axis and detected from their headers. BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
 
 ### Native text-file dialog
 

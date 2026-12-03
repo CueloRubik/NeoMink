@@ -432,17 +432,29 @@ bool neomink_present(NeoMinkDisplay *display)
     return SDL_RenderPresent(display->renderer);
 }
 
-SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb)
+static SDL_Texture *upload_texture(NeoMinkDisplay *display, int w, int h, void *pixels,
+                                   SDL_PixelFormat format, int pitch)
 {
-    SDL_Surface *surface = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGB24, rgb, w * 3);
+    SDL_Surface *surface = SDL_CreateSurfaceFrom(w, h, format, pixels, pitch);
     if (!surface) return NULL;
     SDL_Texture *texture = SDL_CreateTextureFromSurface(display->renderer, surface);
     SDL_DestroySurface(surface);
-    if (texture && !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST)) {
+    if (texture && (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST) ||
+                    (format == SDL_PIXELFORMAT_RGBA32 && !SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND)))) {
         SDL_DestroyTexture(texture);
         return NULL;
     }
     return texture;
+}
+
+SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb)
+{
+    return upload_texture(display, w, h, rgb, SDL_PIXELFORMAT_RGB24, w * 3);
+}
+
+SDL_Texture *neomink_texture_rgba(NeoMinkDisplay *display, int w, int h, void *rgba)
+{
+    return upload_texture(display, w, h, rgba, SDL_PIXELFORMAT_RGBA32, w * 4);
 }
 
 void neomink_texture_destroy(SDL_Texture *texture)

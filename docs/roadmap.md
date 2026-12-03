@@ -14,12 +14,13 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.20 | Native open-text dialog and keyboard import in Note Desk | Exercise selection, cancellation and failure while keeping the note intact on unsuccessful imports. |
 | 0.0.21 | Native save dialog and keyboard export in Note Desk | Export Unicode text, reopen it, and verify that cancellation, errors and name collisions preserve existing files. |
 | 0.0.22 | Keyboard focus for Note Desk file actions and Page Up/Page Down input | Use Tab, Enter and Space to access file dialogs, and navigate the preview by page. |
-| Media formats | PNG with transparency, JPEG (.jpg and .jpeg), and audio playback for WAV and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
+| 0.0.23 | PNG textures with alpha, alongside BMP | Render a transparent PNG over contrasting backgrounds and exercise malformed PNG handling. |
+| Media formats (next) | JPEG (.jpg and .jpeg), and audio playback for WAV and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
 | Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
 
-The current texture loader reads BMP (normally `.bmp`). Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
+The current texture loader reads PNG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).

@@ -164,6 +164,10 @@ static void test_texture_region(void)
     assert(neomink_color(display, 0, 0, 0, 255));
     assert(neomink_clear(display));
     assert(neomink_texture_draw(display, texture, region, 0, 0, 16, 16));
+    Uint8 rgba[] = {255, 0, 0, 0, 0, 0, 255, 128};
+    SDL_Texture *alpha = neomink_texture_rgba(display, 2, 1, rgba);
+    assert(alpha);
+    assert(neomink_texture_draw(display, alpha, NULL, 16, 0, 16, 16));
 
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -173,6 +177,11 @@ static void test_texture_region(void)
     Uint8 r, g, b, a;
     assert(SDL_ReadSurfacePixel(pixels, 8, 8, &r, &g, &b, &a));
     assert(r == 0 && g == 255 && b == 0 && a == 255);
+    assert(SDL_ReadSurfacePixel(pixels, 20, 8, &r, &g, &b, &a));
+    assert(r == 0 && g == 0 && b == 0);
+    assert(SDL_ReadSurfacePixel(pixels, 28, 8, &r, &g, &b, &a));
+    assert(r == 0 && g == 0 && b >= 126 && b <= 129);
+    neomink_texture_destroy(alpha);
     assert(SDL_ReadSurfacePixel(pixels, 20, 20, &r, &g, &b, &a));
     assert(r == 0 && g == 0 && b == 0 && a == 255);
     SDL_DestroySurface(pixels);

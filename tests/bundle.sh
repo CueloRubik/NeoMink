@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.22 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.23 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -121,3 +121,16 @@ timeout 20s "$launcher" run --trusted "$temporary/old-project.nfapp"
 
 "$launcher" pack examples/field-log -o "$temporary/field-log.mink"
 "$launcher" verify "$temporary/field-log.mink" | grep -Fx "Valid package. Files: 2"
+
+cp -R examples/png-gallery "$temporary/PNG Gallery"
+cat >> "$temporary/PNG Gallery/main.nim" <<'NIM'
+
+var frame = 0
+proc update*(dt: float) =
+  doAssert neomink.textureWidth(mark) == 48
+  doAssert neomink.textureHeight(mark) == 48
+  if frame == 1: neomink.quit()
+  inc frame
+NIM
+"$launcher" pack "$temporary/PNG Gallery" -o "$temporary/gallery.mink"
+timeout 30s "$launcher" run --trusted "$temporary/gallery.mink"

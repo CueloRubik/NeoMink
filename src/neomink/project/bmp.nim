@@ -3,6 +3,7 @@ type
   Bitmap* = object
     width*, height*: int
     pixels*: string
+    hasAlpha*: bool
 
 proc invalid(): ref ImageError =
   newException(ImageError, "Invalid BMP. Expected 24- or 32-bit BI_RGB, up to 4096 × 4096")

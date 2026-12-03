@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.22 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.23 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -246,3 +246,13 @@ cat > "$fixture/neomink.json" <<'JSON'
 JSON
 run 3 run --trusted "$fixture"
 grep -Fx 'NF03 resizable must be a boolean' "$fixture/stderr"
+
+printf '\211PNG\r\n\032\n' > "$fixture/assets/broken.png"
+cat > "$fixture/main.nim" <<'NIM'
+import neomink
+proc load*() =
+  discard neomink.loadTexture("broken.png")
+NIM
+rm -- "$fixture/neomink.json"
+run 5 run --trusted "$fixture"
+grep -F 'NF05 Invalid PNG' "$fixture/stderr"
