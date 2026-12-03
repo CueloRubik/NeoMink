@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.21 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.22 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"

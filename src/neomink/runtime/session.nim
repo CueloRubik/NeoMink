@@ -63,7 +63,7 @@ proc keyDown*(session: Session; key: string): bool =
   session.requirePhase("neomink.keyDown", live)
   let name = key.toLowerAscii()
   if not (name.len == 1 and name[0] in {'a'..'z', '0'..'9'}) and
-      name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up", "home", "end", "delete"]:
+      name notin ["backspace", "down", "enter", "escape", "left", "right", "space", "tab", "up", "home", "end", "delete", "pageup", "pagedown"]:
     raise newException(GameError, "Invalid key name")
   name in session.held
 

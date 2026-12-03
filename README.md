@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.21 Pre-Alpha** adds native text export to [Note Desk](examples/note-desk/). Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.22 Pre-Alpha** adds keyboard navigation for file actions and paged previews to [Note Desk](examples/note-desk/). Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 

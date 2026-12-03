@@ -13,7 +13,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.19 | Reusable multiline text control and a scrollable Note Desk preview | Split and join Unicode lines, preview and save a note with the keyboard, then reopen its installed package and recover the note. |
 | 0.0.20 | Native open-text dialog and keyboard import in Note Desk | Exercise selection, cancellation and failure while keeping the note intact on unsuccessful imports. |
 | 0.0.21 | Native save dialog and keyboard export in Note Desk | Export Unicode text, reopen it, and verify that cancellation, errors and name collisions preserve existing files. |
-| Desktop controls (next) | Keyboard accessibility | Exercise focus, shortcuts and dialogs in a keyboard-only workflow. |
+| 0.0.22 | Keyboard focus for Note Desk file actions and Page Up/Page Down input | Use Tab, Enter and Space to access file dialogs, and navigate the preview by page. |
 | Media formats | PNG with transparency, JPEG (.jpg and .jpeg), and audio playback for WAV and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |

@@ -1,6 +1,8 @@
-# NeoMink 0.0.21 API reference
+# NeoMink 0.0.22 API reference
 
 ## Lifecycle
+
+Keyboard callbacks report Page Up and Page Down as `pageup` and `pagedown`. Both names are also accepted by `keyDown`.
 
 Export the callbacks you need from `main.nim`. The runtime checks their signatures before opening a window.
 

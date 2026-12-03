@@ -186,7 +186,7 @@ proc update*(dt: float) =
     doAssert neomink.loadState() == "New idea\\nCafé\\nTwo\\nThree"
   of 1:
     keyPressed("escape")
-    doAssert view == editor and selected == 0
+    doAssert view == editor and selected == titleField
   else:
     neomink.quit()
   inc frame
@@ -312,3 +312,68 @@ check_export cancel cancelled
 check_export failure unavailable
 check_export "$fixture/missing/export.txt" unavailable
 test -z "$(find "$fixture" -name '.neomink-*.tmp' -print -quit)"
+
+cp -R examples/note-desk "$fixture/Keyboard Desk"
+python3 - "$fixture/Keyboard Desk/main.nim" <<'PY'
+from pathlib import Path
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
+file.write_text(source + """
+var frame = 0
+proc update*(dt: float) =
+  case frame
+  of 0:
+    for i in 0..<3: keyPressed("tab")
+    doAssert selected == importAction
+    keyPressed("enter")
+    tick(dt)
+    doAssert selected == noteField
+    doAssert splitTextLines(note.text()).len == 20
+  of 1:
+    for i in 0..<3: keyPressed("tab")
+    doAssert selected == exportAction
+    keyPressed("space")
+    tick(dt)
+    doAssert fileMessage == "Exported the note body"
+  of 2:
+    for i in 0..<3: keyPressed("tab")
+    doAssert selected == previewAction
+    keyPressed("enter")
+    tick(dt)
+    doAssert view == preview
+    keyPressed("pagedown")
+    doAssert firstPreview == 9
+    keyRepeated("pagedown")
+    doAssert firstPreview == 11
+    keyPressed("pageup")
+    doAssert firstPreview == 2
+    keyPressed("home")
+    doAssert firstPreview == 0
+    keyPressed("end")
+    doAssert firstPreview == 11
+  of 3:
+    keyPressed("escape")
+    doAssert view == editor and selected == titleField
+  else:
+    neomink.quit()
+  inc frame
+""")
+PY
+cat > "$fixture/dialog-bin/zenity" <<'SH'
+#!/usr/bin/env bash
+set -eu
+test "$1" = --file-selection
+case "${2:-}" in
+  --save) printf '%s\n' "$NEOMINK_KEYBOARD_EXPORT" ;;
+  *) printf '%s\n' "$NEOMINK_KEYBOARD_IMPORT" ;;
+esac
+SH
+seq 1 20 | head -c -1 > "$fixture/keyboard-input.txt"
+"$runner" pack "$fixture/Keyboard Desk" -o "$fixture/Keyboard Desk.mink"
+PATH="$fixture/dialog-bin:$PATH" NEOMINK_KEYBOARD_IMPORT="$fixture/keyboard-input.txt" \
+    NEOMINK_KEYBOARD_EXPORT="$fixture/keyboard-output.txt" \
+    timeout 30s "$runner" run --trusted "$fixture/Keyboard Desk.mink"
+cmp "$fixture/keyboard-input.txt" "$fixture/keyboard-output.txt"
+echo "Verified keyboard file actions and paged preview in Note Desk."

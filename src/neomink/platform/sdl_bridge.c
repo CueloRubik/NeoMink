@@ -228,6 +228,8 @@ static const char *key_name(SDL_Scancode code)
     case SDL_SCANCODE_DELETE: return "delete";
     case SDL_SCANCODE_END: return "end";
     case SDL_SCANCODE_HOME: return "home";
+    case SDL_SCANCODE_PAGEUP: return "pageup";
+    case SDL_SCANCODE_PAGEDOWN: return "pagedown";
     case SDL_SCANCODE_DOWN: return "down";
     case SDL_SCANCODE_RETURN: return "enter";
     case SDL_SCANCODE_ESCAPE: return "escape";
