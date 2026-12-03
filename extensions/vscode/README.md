@@ -1,14 +1,14 @@
 # NeoFerret para VS Code
 
-Herramientas de edición para juegos de NeoFerret escritos en Nim. La extensión funciona desde NeoFerret 0.0.14 para todos los comandos. El resaltado y las sugerencias funcionan aunque el motor no esté instalado.
+Herramientas de edición para proyectos de NeoFerret escritos en Nim. La extensión funciona desde NeoFerret 0.0.15 para todos los comandos. El resaltado y las sugerencias funcionan aunque el motor no esté instalado.
 
 - Resaltado propio para las llamadas de la API, los callbacks y la sintaxis Nim que se usa en los juegos.
 - Autocompletado para `neoferret.`, plantillas de callbacks, nombres de teclas en `keyDown("…")` y botones de ratón y símbolos del archivo.
 - Descripciones al pasar el cursor, firmas con indicación del parámetro activo y fases de la API.
 - Esquema de símbolos y salto a declaraciones locales o exportaciones de módulos del proyecto.
 - Avisos para firmas de callbacks, declaraciones duplicadas y callbacks sin exportar en `main.nim`.
-- Fragmentos `nf-game`, `nf-texture`, `nf-region`, `nf-click` y `nf-state`.
-- Comandos para ejecutar, empaquetar, verificar y diagnosticar la instalación.
+- Fragmentos `nf-game`, `nf-texture`, `nf-region`, `nf-click`, `nf-state` y `nf-input`.
+- Comandos para ejecutar, empaquetar y verificar `.nfapp` y diagnosticar la instalación.
 
 ## Empezar
 

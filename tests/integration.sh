@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoFerret 0.0.14 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoFerret 0.0.15 Pre-Alfa' "$fixture/stdout"
 run 0 --help
 grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
 run 2 run "$fixture"

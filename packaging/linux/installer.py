@@ -8,7 +8,7 @@ import tempfile
 SOURCE = Path(__file__).resolve().parent
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
 BIN = Path.home() / ".local/bin"
-MIME = "application/x-neoferret-project"
+MIME = "application/x-neoferret-app"
 APP_ID = "neoferret.desktop"
 
 
@@ -73,7 +73,7 @@ def install():
             "[Desktop Entry]\nType=Application\nName=NeoFerret\n"
             f"Exec={desktop_exec(launcher)} %f\nIcon=neoferret-app-008\nTerminal=false\n"
             "StartupWMClass=neoferret\n"
-            f"Categories=Game;\nMimeType={MIME};\n",
+            f"Categories=Development;\nMimeType={MIME};\n",
             encoding="utf-8",
         )
         put(entry, desktop)

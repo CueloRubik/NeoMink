@@ -7,7 +7,7 @@ struct NeoFerretDisplay {
     SDL_Renderer *renderer;
     NeoFerretTextCache text;
     int logical_width, logical_height;
-    bool focused, pointer_inside;
+    bool focused, pointer_inside, text_enabled;
     float mouse_x, mouse_y;
     unsigned int held_buttons, pressed_buttons, released_buttons;
 };
@@ -120,23 +120,33 @@ static bool home_block(NeoFerretDisplay *display, float x, float y, float w, flo
            neoferret_fill(display, x, y, w, h);
 }
 
-static bool draw_home(NeoFerretDisplay *display)
+enum { HOME_ACTION_X = 46, HOME_ACTION_Y = 195, HOME_ACTION_WIDTH = 162,
+       HOME_ACTION_HEIGHT = 48, HOME_ACTION_STEP = 176 };
+
+static bool home_button(NeoFerretDisplay *display, int index, bool selected)
 {
-    const SDL_Color paper = {245, 247, 252, 255}, white = {255, 255, 255, 255};
-    const SDL_Color ink = {31, 39, 58, 255}, muted = {82, 94, 117, 255};
-    const SDL_Color accent = {77, 65, 161, 255}, soft = {232, 232, 248, 255};
+    const SDL_Color plum = {91, 56, 90, 255}, pale = {243, 231, 236, 255}, white = {255, 255, 255, 255};
+    const float x = HOME_ACTION_X + index * HOME_ACTION_STEP;
+    const char *label = index == 0 ? "Abrir archivo" : "Abrir carpeta";
+    return home_block(display, x, HOME_ACTION_Y, HOME_ACTION_WIDTH, HOME_ACTION_HEIGHT, selected ? plum : pale) &&
+           neoferret_label(display->renderer, &display->text, label, x + 23, HOME_ACTION_Y + 12, 17, selected ? white : plum);
+}
+
+static bool draw_home(NeoFerretDisplay *display, int selection)
+{
+    const SDL_Color paper = {247, 241, 235, 255}, card = {255, 252, 248, 255};
+    const SDL_Color ink = {48, 34, 46, 255}, muted = {101, 79, 90, 255};
+    const SDL_Color plum = {91, 56, 90, 255}, peach = {228, 155, 123, 255};
     return neoferret_color(display, paper.r, paper.g, paper.b, 255) && neoferret_clear(display) &&
-           home_block(display, 0, 0, 640, 76, white) &&
-           home_block(display, 32, 28, 7, 22, accent) &&
-           neoferret_label(display->renderer, &display->text, "NeoFerret", 54, 20, 26, ink) &&
-           neoferret_label(display->renderer, &display->text, "Abre un proyecto", 32, 101, 28, ink) &&
-           neoferret_label(display->renderer, &display->text, "Selecciona una carpeta o un paquete de NeoFerret.", 32, 147, 16, muted) &&
-           home_block(display, 32, 194, 160, 46, accent) &&
-           home_block(display, 204, 194, 158, 46, soft) &&
-           neoferret_label(display->renderer, &display->text, "Abrir archivo", 51, 205, 17, white) &&
-           neoferret_label(display->renderer, &display->text, "Abrir carpeta", 223, 205, 17, accent) &&
-           home_block(display, 32, 265, 576, 55, white) &&
-           neoferret_label(display->renderer, &display->text, "También puedes arrastrar aquí un archivo .nfp o una carpeta.", 48, 281, 16, muted) &&
+           home_block(display, 22, 22, 596, 312, card) &&
+           home_block(display, 46, 51, 6, 22, peach) &&
+           neoferret_label(display->renderer, &display->text, "NeoFerret", 65, 46, 22, plum) &&
+           neoferret_label(display->renderer, &display->text, "Abre tu proyecto", 46, 95, 32, ink) &&
+           neoferret_label(display->renderer, &display->text, "Elige un archivo .nfapp o la carpeta de tu proyecto.", 46, 149, 17, muted) &&
+           home_button(display, 0, selection == 0) &&
+           home_button(display, 1, selection == 1) &&
+           home_block(display, 46, 268, 547, 1, peach) &&
+           neoferret_label(display->renderer, &display->text, "También puedes arrastrarlo aquí.", 46, 284, 16, muted) &&
            neoferret_present(display);
 }
 
@@ -146,9 +156,11 @@ static const char *home_action(NeoFerretDisplay *display, const SDL_Event *event
         event->button.windowID != SDL_GetWindowID(display->window)) return NULL;
     float x, y;
     if (!SDL_RenderCoordinatesFromWindow(display->renderer, event->button.x, event->button.y, &x, &y) ||
-        !(y >= 194 && y < 240)) return NULL;
-    if (x >= 32 && x < 192) return "::file";
-    if (x >= 204 && x < 362) return "::folder";
+        !(y >= HOME_ACTION_Y && y < HOME_ACTION_Y + HOME_ACTION_HEIGHT)) return NULL;
+    for (int i = 0; i < 2; i++) {
+        const int left = HOME_ACTION_X + i * HOME_ACTION_STEP;
+        if (x >= left && x < left + HOME_ACTION_WIDTH) return i == 0 ? "::file" : "::folder";
+    }
     return NULL;
 }
 
@@ -160,7 +172,8 @@ int neoferret_home(char **path)
     SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
     int result = -1;
     SDL_Event event;
-    if (draw_home(display)) {
+    int selection = 0;
+    if (draw_home(display, selection)) {
         while (SDL_WaitEvent(&event)) {
             if (is_close(display, &event) ||
                 (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE)) {
@@ -176,13 +189,22 @@ int neoferret_home(char **path)
                 break;
             }
             const char *action = home_action(display, &event);
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
+                event.key.windowID == SDL_GetWindowID(display->window)) {
+                if (event.key.scancode == SDL_SCANCODE_TAB) {
+                    selection = 1 - selection;
+                    if (!draw_home(display, selection)) break;
+                } else if (event.key.scancode == SDL_SCANCODE_RETURN) {
+                    action = selection == 0 ? "::file" : "::folder";
+                }
+            }
             if (action) {
                 *path = SDL_strdup(action);
                 if (*path) result = 1;
                 else SDL_OutOfMemory();
                 break;
             }
-            if (event.type == SDL_EVENT_WINDOW_EXPOSED && !draw_home(display)) break;
+            if (event.type == SDL_EVENT_WINDOW_EXPOSED && !draw_home(display, selection)) break;
         }
     }
     char error[512];
@@ -222,9 +244,9 @@ static const char *key_name(SDL_Scancode code)
     }
 }
 
-int neoferret_next_event(NeoFerretDisplay *display, const char **key)
+int neoferret_next_event(NeoFerretDisplay *display, const char **value)
 {
-    *key = NULL;
+    *value = NULL;
     SDL_Event event;
     if (!SDL_PollEvent(&event)) return NEOFERRET_NONE;
     if (is_close(display, &event)) return NEOFERRET_CLOSE;
@@ -259,14 +281,43 @@ int neoferret_next_event(NeoFerretDisplay *display, const char **key)
         }
         return NEOFERRET_IGNORED;
     }
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_TEXT_EDITING:
+        if (!display->focused || !display->text_enabled) return NEOFERRET_IGNORED;
+        if (event.type == SDL_EVENT_TEXT_INPUT) {
+            *value = event.text.text;
+            return NEOFERRET_ENTERED_TEXT;
+        }
+        *value = event.edit.text;
+        return NEOFERRET_EDITING_TEXT;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
         if (event.key.repeat) return NEOFERRET_IGNORED;
-        *key = key_name(event.key.scancode);
-        if (!*key) return NEOFERRET_IGNORED;
+        *value = key_name(event.key.scancode);
+        if (!*value) return NEOFERRET_IGNORED;
         return event.type == SDL_EVENT_KEY_DOWN ? NEOFERRET_PRESS : NEOFERRET_RELEASE;
     default: return NEOFERRET_IGNORED;
     }
+}
+
+bool neoferret_text_input(NeoFerretDisplay *display, bool enabled)
+{
+    if (enabled == display->text_enabled) return true;
+    if (!(enabled ? SDL_StartTextInput(display->window) : SDL_StopTextInput(display->window)))
+        return false;
+    display->text_enabled = enabled;
+    return true;
+}
+
+bool neoferret_text_input_area(NeoFerretDisplay *display, int x, int y, int w, int h, int cursor)
+{
+    float left, top, right, bottom, caret, caret_y;
+    if (!SDL_RenderCoordinatesToWindow(display->renderer, x, y, &left, &top) ||
+        !SDL_RenderCoordinatesToWindow(display->renderer, x + w, y + h, &right, &bottom) ||
+        !SDL_RenderCoordinatesToWindow(display->renderer, x + cursor, y, &caret, &caret_y))
+        return false;
+    SDL_Rect area = {(int)left, (int)top, (int)right - (int)left, (int)bottom - (int)top};
+    return SDL_SetTextInputArea(display->window, &area, (int)caret - area.x);
 }
 
 bool neoferret_focused(NeoFerretDisplay *display)

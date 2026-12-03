@@ -7,8 +7,8 @@ import stat
 import tempfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-MAGIC = b"NEOPRJ14"
-LEGACY_MAGIC = b"NFGAME08"
+MAGIC = b"NFAPP015"
+LEGACY_MAGICS = (b"NEOPRJ14", b"NFGAME08")
 MIB = 1024 * 1024
 SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}")
 
@@ -64,7 +64,7 @@ def read_package(source, root=None, *, inspect=False):
         if metadata.st_size > 256 * MIB:
             raise ValueError("El paquete supera 256 MiB.")
         prefix = stream.read(len(MAGIC))
-        if prefix not in (MAGIC, LEGACY_MAGIC) and not prefix.startswith(b"PK\x03\x04"):
+        if prefix != MAGIC and prefix not in LEGACY_MAGICS and not prefix.startswith(b"PK\x03\x04"):
             raise ValueError("La firma del paquete NeoFerret no es válida.")
         with ZipFile(stream) as archive:
             entries = checked_entries(archive)
@@ -129,15 +129,15 @@ def entries_for(root):
 def pack(root, output):
     root = root.resolve(strict=True)
     output = output.absolute()
-    if output.suffix != ".nfp":
-        raise ValueError("El destino debe terminar en .nfp.")
+    if output.suffix != ".nfapp":
+        raise ValueError("El destino debe terminar en .nfapp.")
     if output.resolve().is_relative_to(root):
         raise ValueError("El destino debe estar fuera de la carpeta del juego.")
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"El destino ya existe: {output}")
 
     entries = entries_for(root)
-    with tempfile.TemporaryDirectory(prefix=".nfp-", dir=output.parent) as temp:
+    with tempfile.TemporaryDirectory(prefix=".nfapp-", dir=output.parent) as temp:
         staged = Path(temp) / "package"
         with staged.open("wb") as stream:
             stream.write(MAGIC)

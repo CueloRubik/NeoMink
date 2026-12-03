@@ -62,5 +62,19 @@
       "  neoferret.saveState(stateText)",
       "$0"
     ]
+  },
+  "Entrada de texto": {
+    "prefix": "nf-input",
+    "description": "Recibe el texto confirmado y provisional del sistema",
+    "body": [
+      "proc load*() =",
+      "  neoferret.setTextInput(true)",
+      "",
+      "proc textEntered*(text: string) =",
+      "  ${1:discard}",
+      "",
+      "proc textEditing*(text: string) =",
+      "  ${0:discard}"
+    ]
   }
 }

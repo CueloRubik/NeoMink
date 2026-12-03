@@ -14,8 +14,8 @@ type
     mouseHeld, mouseBegan, mouseEnded
   Rgba* = array[4, cint]
   EventKind* = enum
-    none, ignored, closing, focused, blurred, pressed, released
-  InputEvent* = tuple[kind: EventKind, key: string]
+    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText
+  InputEvent* = tuple[kind: EventKind, value: string]
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "neoferret_open".}
@@ -25,7 +25,9 @@ proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neoferret
 proc confirmNative(message: cstring): cint {.importc: "neoferret_confirm".}
 proc homeNative(path: ptr cstring): cint {.importc: "neoferret_home".}
 proc freeNativePath(path: cstring) {.importc: "neoferret_free_path".}
-proc nextNative(display: ptr Display; key: ptr cstring): cint {.importc: "neoferret_next_event".}
+proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neoferret_next_event".}
+proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neoferret_text_input".}
+proc inputAreaNative(display: ptr Display; x, y, w, h, cursor: cint): bool {.importc: "neoferret_text_input_area".}
 proc hasFocus*(display: ptr Display): bool {.importc: "neoferret_focused".}
 proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "neoferret_color".}
 proc clearNative(display: ptr Display): bool {.importc: "neoferret_clear".}
@@ -66,10 +68,16 @@ proc chooseProject*(): string =
     result = $path
 
 proc nextEvent*(display: ptr Display): InputEvent =
-  var key: cstring
-  result.kind = EventKind(nextNative(display, addr key))
-  if key != nil:
-    result.key = $key
+  var value: cstring
+  result.kind = EventKind(nextNative(display, addr value))
+  if value != nil:
+    result.value = $value
+
+proc setTextInput*(display: ptr Display; enabled: bool) =
+  require textInputNative(display, enabled)
+
+proc setTextInputArea*(display: ptr Display; x, y, w, h, cursor: cint) =
+  require inputAreaNative(display, x, y, w, h, cursor)
 
 proc clear*(display: ptr Display; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])

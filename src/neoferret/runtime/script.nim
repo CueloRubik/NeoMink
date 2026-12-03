@@ -7,7 +7,7 @@ import ./session
 type
   ScriptError* = object of CatchableError
   Callback* = enum
-    load, keyPressed, keyReleased, update, draw, shutdown
+    load, keyPressed, keyReleased, textEntered, textEditing, update, draw, shutdown
   Script* = object
     interpreter: Interpreter
     routines: array[Callback, PSym]
@@ -85,6 +85,10 @@ proc openScript*(project: Project; session: Session): Script =
     session.saveState(args.getString(0))
   expose("drawText"):
     session.drawText(args)
+  expose("setTextInput"):
+    session.setTextInput(args.getInt(0) != 0)
+  expose("setTextInputArea"):
+    session.setTextInputArea(args)
   interpreter.evalScript()
   for callback in Callback:
     let routine = interpreter.selectRoutine($callback)
@@ -93,7 +97,7 @@ proc openScript*(project: Project; session: Session): Script =
     let signature = routine.typ
     let parameterType = case callback
       of update: tyFloat
-      of keyPressed, keyReleased: tyString
+      of keyPressed, keyReleased, textEntered, textEditing: tyString
       else: tyNone
     let expected = if parameterType == tyNone: 1 else: 2
     if routine.kind != skProc or signature.len != expected or signature[0] != nil or
@@ -101,15 +105,15 @@ proc openScript*(project: Project; session: Session): Script =
       raise newException(ScriptError, "Firma inválida de " & $callback)
     result.routines[callback] = routine
 
-proc invoke*(script: Script; callback: Callback; dt = 0.0; key = "") =
+proc invoke*(script: Script; callback: Callback; dt = 0.0; value = "") =
   let routine = script.routines[callback]
   if routine == nil:
     return
   try:
     if callback == update:
       discard script.interpreter.callRoutine(routine, [newFloatNode(nkFloatLit, dt)])
-    elif callback in {keyPressed, keyReleased}:
-      discard script.interpreter.callRoutine(routine, [newStrNode(nkStrLit, key)])
+    elif callback in {keyPressed, keyReleased, textEntered, textEditing}:
+      discard script.interpreter.callRoutine(routine, [newStrNode(nkStrLit, value)])
     else:
       discard script.interpreter.callRoutine(routine, [])
   except ScriptError as err:

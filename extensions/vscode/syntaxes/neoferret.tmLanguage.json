@@ -72,7 +72,7 @@
     "syntax": {
       "patterns": [
         {
-          "match": "\\b(neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|drawText|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|drawTextureRegion)\\b",
+          "match": "\\b(neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|drawText|setTextInput|setTextInputArea|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawText|setTextInput|setTextInputAreaure|drawText|setTextInput|setTextInputAreaureRegion)\\b",
           "captures": {
             "1": {
               "name": "support.module.neoferret"
@@ -97,7 +97,7 @@
           }
         },
         {
-          "match": "^([ \\t]*)(proc|func|iterator|template|macro)\\s+(load|draw|update|shutdown|keyPressed|keyReleased)(\\*)?\\b",
+          "match": "^([ \\t]*)(proc|func|iterator|template|macro)\\s+(load|draw|update|shutdown|keyPressed|keyReleased|textEntered|textEditing)(\\*)?\\b",
           "captures": {
             "2": {
               "name": "storage.type.function.neoferret"

@@ -67,6 +67,24 @@ proc keyDown*(session: Session; key: string): bool =
     raise newException(GameError, "Nombre de tecla inválido")
   name in session.held
 
+proc setTextInput*(session: Session; enabled: bool) =
+  session.requirePhase("neoferret.setTextInput", {loading, handlingInput, updating})
+  session.display.setTextInput(enabled)
+
+proc setTextInputArea*(session: Session; args: VmArgs) =
+  session.requirePhase("neoferret.setTextInputArea", {loading, handlingInput, updating})
+  let
+    x = args.getInt(0)
+    y = args.getInt(1)
+    w = args.getInt(2)
+    h = args.getInt(3)
+    cursor = args.getInt(4)
+  if x < 0 or x >= session.width or y < 0 or y >= session.height or
+      w < 1 or w > session.width - x or h < 1 or h > session.height - y or
+      cursor < 0 or cursor > w:
+    raise newException(GameError, "Área de texto o posición del cursor fuera de la ventana")
+  session.display.setTextInputArea(cint(x), cint(y), cint(w), cint(h), cint(cursor))
+
 proc readText*(session: Session; path: string): string =
   session.requirePhase("neoferret.readText", live)
   try:

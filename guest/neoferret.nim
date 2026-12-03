@@ -32,3 +32,6 @@ proc isApplication*(): bool = discard
 proc loadState*(): string = discard
 proc saveState*(text: string) = discard
 proc drawText*(text: string; x, y: float; scale, r, g, b, a: int) = discard
+
+proc setTextInput*(enabled: bool) = discard
+proc setTextInputArea*(x, y, w, h, cursor: int) = discard

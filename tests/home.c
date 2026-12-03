@@ -9,7 +9,7 @@ static bool watch_window(void *action, SDL_Event *event)
     if (action) {
         simulated.type = SDL_EVENT_DROP_FILE;
         simulated.drop.windowID = event->window.windowID;
-        simulated.drop.data = "/tmp/NeoFerret example/main.nfp";
+        simulated.drop.data = "/tmp/NeoFerret example/main.nfapp";
     } else {
         simulated.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         simulated.window.windowID = event->window.windowID;
@@ -52,6 +52,55 @@ static void test_game_events(void)
     assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR && !key);
     neoferret_close(display);
 }
+static void test_text_events(void)
+{
+    NeoFerretDisplay *display = neoferret_open("Text input test", 320, 240);
+    assert(display);
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    SDL_Window *window = windows[0];
+    SDL_free(windows);
+    SDL_WindowID id = SDL_GetWindowID(window);
+
+    assert(!SDL_TextInputActive(window));
+    assert(neoferret_text_input(display, true));
+    assert(SDL_TextInputActive(window));
+    assert(neoferret_text_input_area(display, 30, 40, 150, 28, 14));
+    SDL_Rect area;
+    int cursor;
+    assert(SDL_GetTextInputArea(window, &area, &cursor));
+    assert(area.x == 30 && area.y == 40 && area.w == 150 && area.h == 28 && cursor == 14);
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+
+    SDL_Event focus = {.type = SDL_EVENT_WINDOW_FOCUS_GAINED};
+    focus.window.windowID = id;
+    SDL_Event editing = {.type = SDL_EVENT_TEXT_EDITING};
+    editing.edit.windowID = id;
+    editing.edit.text = "é";
+    SDL_Event entry = {.type = SDL_EVENT_TEXT_INPUT};
+    entry.text.windowID = id;
+    entry.text.text = "café";
+    assert(SDL_PushEvent(&focus));
+    assert(SDL_PushEvent(&editing));
+    assert(SDL_PushEvent(&entry));
+    focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    assert(SDL_PushEvent(&focus));
+    assert(SDL_PushEvent(&entry));
+    focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    assert(SDL_PushEvent(&focus));
+    assert(SDL_PushEvent(&entry));
+    const char *value;
+    assert(neoferret_next_event(display, &value) == NEOFERRET_FOCUS);
+    assert(neoferret_next_event(display, &value) == NEOFERRET_EDITING_TEXT && SDL_strcmp(value, "é") == 0);
+    assert(neoferret_next_event(display, &value) == NEOFERRET_ENTERED_TEXT && SDL_strcmp(value, "café") == 0);
+    assert(neoferret_next_event(display, &value) == NEOFERRET_BLUR);
+    assert(neoferret_next_event(display, &value) == NEOFERRET_IGNORED && !value);
+    assert(neoferret_next_event(display, &value) == NEOFERRET_FOCUS);
+    assert(neoferret_text_input(display, false));
+    assert(!SDL_TextInputActive(window));
+    assert(neoferret_next_event(display, &value) == NEOFERRET_IGNORED && !value);
+    neoferret_close(display);
+}
+
 static void test_texture_region(void)
 {
     NeoFerretDisplay *display = neoferret_open("Atlas test", 32, 32);
@@ -159,6 +208,20 @@ static void test_mouse(void)
     neoferret_close(display);
 }
 
+static bool watch_keyboard_open(void *context, SDL_Event *event)
+{
+    (void)context;
+    if (event->type == SDL_EVENT_WINDOW_SHOWN) {
+        SDL_Event key = {.type = SDL_EVENT_KEY_DOWN};
+        key.key.windowID = event->window.windowID;
+        key.key.scancode = SDL_SCANCODE_TAB;
+        assert(SDL_PushEvent(&key));
+        key.key.scancode = SDL_SCANCODE_RETURN;
+        assert(SDL_PushEvent(&key));
+    }
+    return true;
+}
+
 static bool watch_open(void *context, SDL_Event *event)
 {
     (void)context;
@@ -179,7 +242,7 @@ int main(void)
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
     assert(neoferret_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfp") == 0);
+    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfapp") == 0);
     neoferret_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
@@ -191,7 +254,13 @@ int main(void)
     assert(neoferret_home(&path) == 1);
     assert(path && SDL_strcmp(path, "::file") == 0);
     neoferret_free_path(path);
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(SDL_AddEventWatch(watch_keyboard_open, NULL));
+    assert(neoferret_home(&path) == 1);
+    assert(path && SDL_strcmp(path, "::folder") == 0);
+    neoferret_free_path(path);
     test_game_events();
+    test_text_events();
     test_texture_region();
     test_mouse();
     return 0;

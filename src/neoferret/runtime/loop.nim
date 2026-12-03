@@ -19,16 +19,20 @@ proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
       active = false
       game.held.sort(order = SortOrder.Descending)
       while game.held.len > 0 and not game.quitRequested:
-        script.invoke(keyReleased, key = game.held.pop())
+        script.invoke(keyReleased, value = game.held.pop())
     of pressed:
-      if active and event.key notin game.held:
-        game.held.add(event.key)
-        script.invoke(keyPressed, key = event.key)
+      if active and event.value notin game.held:
+        game.held.add(event.value)
+        script.invoke(keyPressed, value = event.value)
     of released:
-      let index = game.held.find(event.key)
+      let index = game.held.find(event.value)
       if index >= 0:
         game.held.delete(index)
-        script.invoke(keyReleased, key = event.key)
+        script.invoke(keyReleased, value = event.value)
+    of enteredText:
+      if active: script.invoke(textEntered, value = event.value)
+    of editingText:
+      if active: script.invoke(textEditing, value = event.value)
     if game.quitRequested:
       return false
   not game.quitRequested

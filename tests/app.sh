@@ -43,8 +43,8 @@ proc load*() =
   neoferret.saveState("desde el paquete")
   neoferret.quit()
 NIM
-"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.nfp"
-timeout 20s "$runner" run --trusted "$fixture/Aplicacion.nfp"
+"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.nfapp"
+timeout 20s "$runner" run --trusted "$fixture/Aplicacion.nfapp"
 grep -Fx 'desde el paquete' "$state"
 
 mv "$state" "$fixture/guardado"
@@ -67,3 +67,34 @@ timeout 20s "$runner" run --trusted "$fixture/Juego" 2>"$fixture/diagnostico" ||
 test "$status" -eq 5
 grep -Fx 'NF05 El estado persistente requiere un proyecto app' "$fixture/diagnostico"
 printf '%s\n' 'Proyectos de aplicación, texto y persistencia verificados.'
+
+cp -R examples/ficha-rapida "$fixture/Formulario"
+cat >> "$fixture/Formulario/main.nim" <<'NIM'
+
+proc exerciseForm() =
+  doAssert neoferret.loadState() == ""
+  textEditing("に")
+  textEntered("Café")
+  textEntered("😀")
+  keyPressed("backspace")
+  keyPressed("tab")
+  textEntered("Revisión")
+  keyPressed("enter")
+NIM
+python3 - "$fixture/Formulario/main.nim" <<'PY'
+from pathlib import Path
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
+file.write_text(source + """
+proc update*(dt: float) =
+  exerciseForm()
+  tick(dt)
+  doAssert neoferret.loadState() == "Café\\nRevisión"
+  neoferret.quit()
+""")
+PY
+"$runner" pack "$fixture/Formulario" -o "$fixture/Formulario.nfapp"
+timeout 30s "$runner" run --trusted "$fixture/Formulario.nfapp"
+echo "Formulario Unicode, retroceso multibyte y persistencia verificados."

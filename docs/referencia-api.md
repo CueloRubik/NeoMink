@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.14
+# API, formatos y comandos de NeoFerret 0.0.15
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -14,6 +14,12 @@ proc keyPressed*(key: string) =
   discard
 
 proc keyReleased*(key: string) =
+  discard
+
+proc textEntered*(text: string) =
+  discard
+
+proc textEditing*(text: string) =
   discard
 
 proc update*(dt: float) =
@@ -35,7 +41,7 @@ proc shutdown*() =
 
 ## API completa del módulo neoferret
 
-**Vivo** abarca `load`, los dos callbacks de teclado, `update` y `draw`. **Todos** incluye también `shutdown`. La fase se conserva al invocar procedimientos auxiliares.
+**Vivo** abarca `load`, los callbacks de teclado y texto, `update` y `draw`. **Todos** incluye también `shutdown`. La fase se conserva al invocar procedimientos auxiliares.
 
 | Firma | Fase | Efecto |
 |---|---|---|
@@ -46,6 +52,8 @@ proc shutdown*() =
 | `quit()` | Vivo | Solicita cierre normal. Puede llamarse más de una vez. |
 | `width(): int`, `height(): int` | Todos | Tamaño lógico de la ventana. |
 | `keyDown(key: string): bool` | Vivo | Estado de una tecla física. |
+| `setTextInput(enabled: bool)` | `load`, entrada, `update` | Habilita o deshabilita la entrada de texto en la ventana. |
+| `setTextInputArea(x, y, w, h, cursor: int)` | `load`, entrada, `update` | Posiciona la composición del método de entrada. |
 | `mouseInside(): bool` | Vivo | El puntero está dentro del área lógica y la ventana tiene foco. |
 | `mouseX(): float`, `mouseY(): float` | Vivo | Posición lógica del puntero. Devuelve `-1.0` por eje fuera del área activa. |
 | `mouseDown(button: string): bool` | Vivo | El botón está mantenido. |
@@ -71,6 +79,16 @@ Las teclas canónicas son `a` a `z`, `0` a `9`, `space`, `enter`, `escape`, `tab
 
 Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina superior izquierda, con X a la derecha e Y hacia abajo. La salida mantiene la relación de aspecto. X e Y admiten valores negativos. Cada componente del destino debe ser finito y estar entre −1 048 576 y 1 048 576. El ancho y el alto son no negativos. Un lado de destino de cero omite el dibujo después de validar los argumentos.
 
+### Entrada de texto
+
+Activa `setTextInput(true)` al enfocar un campo editable y desactívala con `setTextInput(false)` al dejarlo. NeoFerret empieza con la entrada de texto desactivada. Los callbacks de texto reciben eventos en orden, mientras la ventana tiene foco y la entrada está habilitada.
+
+- `textEntered(text)` recibe texto UTF-8 confirmado. Un evento puede contener varios caracteres.
+- `textEditing(text)` recibe la composición provisional. Una cadena vacía permite limpiar la vista previa. Mantén la composición separada del valor guardado.
+- `setTextInputArea(x, y, w, h, cursor)` usa coordenadas lógicas enteras. El rectángulo debe caber en la ventana y sus lados deben ser positivos. `cursor` es el desplazamiento horizontal desde `x`, entre 0 y `w`. El entorno de escritorio puede usar el área para colocar el selector de candidatos.
+
+Usa los callbacks de teclado para navegación y edición, como Tab y Retroceso. El runtime entrega texto, posición del área y teclas físicas. El proyecto implementa el control editable y decide cómo mostrar el cursor, la selección y la composición. [Ficha rápida](../examples/ficha-rapida/main.nim) muestra una edición sencilla al final de cada campo.
+
 ### Aplicaciones, estado y texto
 
 Desde 0.0.14, el manifiesto acepta `"kind": "app"` o `"kind": "game"`. Si omites el campo, NeoFerret ejecuta el proyecto como juego. Para una aplicación, el `id` debe tener 1 a 64 caracteres ASCII en minúscula, dígitos o guiones, con un carácter alfanumérico al comienzo y al final.
@@ -86,6 +104,12 @@ Desde 0.0.12, el ratón usa las mismas coordenadas lógicas que el dibujo. Las f
 Las transiciones se acumulan durante cada cuadro. Una pulsación y liberación rápidas pueden hacer verdaderas ambas consultas. Consultar una transición no la consume. La posición corresponde al último evento procesado, incluso si se movió después de pulsar. Para aplicar acciones una sola vez, consulta las transiciones desde `update`.
 
 ```nim
+proc textEntered*(text: string) =
+  discard
+
+proc textEditing*(text: string) =
+  discard
+
 proc update*(dt: float) =
   if neoferret.mouseInside() and neoferret.mousePressed("left"):
     let x = neoferret.mouseX()
@@ -135,14 +159,14 @@ El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title
 | `neoferret --help`, `neoferret --version` | Muestra ayuda o versión. |
 | `neoferret new MiJuego` | Crea una carpeta nueva con plantilla de juego. Protege destinos existentes. |
 | `neoferret new --app MiAplicacion` | Crea una aplicación con manifiesto y un ejemplo de estado persistente. |
-| `neoferret MiJuego` o `neoferret MiJuego.nfp` | Abre el juego en modo gráfico con confirmación. |
-| `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfp`. |
-| `neoferret pack MiJuego -o MiJuego.nfp` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |
+| `neoferret MiJuego` o `neoferret MiJuego.nfapp` | Abre el juego en modo gráfico con confirmación. |
+| `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfapp`. |
+| `neoferret pack MiJuego -o MiJuego.nfapp` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |
 | `neoferret info MiJuego` | Devuelve JSON con `kind`, `files` y `manifest`. En paquetes comprueba integridad primero. |
-| `neoferret verify MiJuego.nfp` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
+| `neoferret verify MiJuego.nfapp` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
 | `neoferret doctor [--json]` | Comprueba el ejecutable, la VM, la API invitada y SDL3. |
 
-`pack` escribe la firma `NEOPRJ14` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfp` y puede abrir los paquetes de la versión anterior. Solo se generan paquetes con la extensión nueva. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
+`pack` escribe la firma `NFAPP015` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfapp` y puede abrir paquetes `.nfp` y `.nfgame` de versiones anteriores. Solo se generan paquetes con la extensión nueva. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
 
 ## VS Code
 

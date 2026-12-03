@@ -1,10 +1,10 @@
-# Guía de programación de NeoFerret 0.0.14
+# Guía de programación de NeoFerret 0.0.15
 
 Esta guía describe la pre-alfa instalada. Consulta la [referencia de API y comandos](referencia-api.md) para las firmas, fases, formatos y diagnósticos.
 
 ## Qué sintaxis ejecuta NeoFerret
 
-NeoFerret 0.0.14 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
+NeoFerret 0.0.15 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. La sintaxis base es Nim y la API del runtime se importa con `import neoferret`. No necesitas instalar Nim para ejecutar proyectos desde la aplicación instalada.
 
 Hay dos referencias completas con propósitos distintos:
 
@@ -22,7 +22,7 @@ neoferret new MiJuego
 neoferret run --trusted MiJuego
 ```
 
-En Linux, si el comando no está en el PATH, usa `~/.local/bin/neoferret`. También puedes arrastrar la carpeta o un paquete `.nfp` a la ventana de NeoFerret.
+En Linux, si el comando no está en el PATH, usa `~/.local/bin/neoferret`. También puedes arrastrar la carpeta o un paquete `.nfapp` a la ventana de NeoFerret.
 
 ```text
 MiJuego/
@@ -40,6 +40,8 @@ MiJuego/
 ## Crear una aplicación
 
 Ejecuta `neoferret new --app MiAplicacion`. La plantilla incluye un contador que se conserva al cerrar. Su manifiesto declara `"kind": "app"` y un `id`. Conserva ese identificador al publicar actualizaciones de la misma aplicación. [Cuaderno de avance](../examples/cuaderno-avance/main.nim) muestra cómo combinar botones, texto y persistencia.
+
+Para aceptar texto escrito por el usuario, activa `neoferret.setTextInput(true)` y exporta `proc textEntered*(text: string)`. Añade `textEditing` si quieres mostrar la composición del método de entrada antes de confirmarla. Usa `keyPressed` para Tab y Retroceso, y llama a `saveState` desde `update` cuando tu aplicación esté lista para guardar. Consulta el código de [Ficha rápida](../examples/ficha-rapida/main.nim) para ver el formulario completo.
 
 ## Un juego completo para copiar en main.nim
 

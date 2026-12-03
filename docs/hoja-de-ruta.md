@@ -4,9 +4,9 @@ NeoFerret es un runtime de aplicaciones y juegos. El objetivo a mediano plazo es
 
 ## Dónde estamos
 
-La pre-alfa ejecuta código Nim 2.2.4 en una VM sobre SDL3. Incluye una aplicación de arranque, empaquetado reproducible `.nfp`, gráficos 2D, ratón y teclado, documentación y una extensión de VS Code. La edición 0.0.14 añade tipografía Unicode Pango/Cairo, un inicio de escritorio y paquetes de proyecto `.nfp`. Las aplicaciones conservan su estado local.
+La pre-alfa ejecuta código Nim 2.2.4 en una VM sobre SDL3. Incluye una aplicación de arranque, empaquetado reproducible `.nfapp`, gráficos 2D, ratón y teclado, documentación y una extensión de VS Code. La edición 0.0.14 añade tipografía Unicode Pango/Cairo, un inicio de escritorio y paquetes de proyecto `.nfp`. Las aplicaciones conservan su estado local. La edición 0.0.15 añade entrada Unicode con composición, un inicio navegable por teclado y una utilidad que guarda texto.
 
-El objetivo de escritorio requiere interfaz accesible, tipografía completa, entrada de texto, servicios de sistema y distribución. El runtime actual todavía ejecuta solo proyectos de confianza. Un manifiesto de aplicación identifica su estado, pero aún no establece una frontera de seguridad.
+El objetivo de escritorio requiere interfaz accesible, controles de edición completos, servicios de sistema y distribución. El runtime actual todavía ejecuta solo proyectos de confianza. Un manifiesto de aplicación identifica su estado, pero aún no establece una frontera de seguridad.
 
 ## Cómo organizamos las entregas
 
@@ -18,7 +18,8 @@ Las próximas entregas se priorizan como bloques verticales. Las ventanas de tie
 |---|---|---|
 | 0.0.13 · Base de aplicaciones | Plantilla de aplicación, identidad, estado local, dibujo de texto y Cuaderno de avance | Crear, abrir, guardar, cerrar y recuperar el estado en carpeta y paquete. Verificar que las aplicaciones con distinto identificador tienen estados separados. |
 | 0.0.14 · Tipografía y apertura | Texto Unicode, caché de etiquetas y ventana de inicio con selectores de carpeta y archivo | Dibujar caracteres acentuados, abrir proyectos y migrar sus paquetes a `.nfp` sin perder recursos. |
-| Siguiente bloque · Interfaz de escritorio | Entrada de texto SDL, foco, selección de controles, disposición y botones editables | Editar y guardar un formulario con acentos mediante teclado y ratón. Probar navegación sin ratón. |
+| 0.0.15 · Formularios y apertura | Entrada Unicode, composición del método de entrada, foco de formulario, inicio navegable por teclado y empaquetado `.nfapp` | Abrir un proyecto, guardar un formulario de texto y recuperar su contenido. Verificar la lectura de paquetes anteriores. |
+| Siguiente bloque · Controles de escritorio | Disposición, campos y botones reutilizables, cursor móvil, selección y navegación por foco | Reutilizar los controles en dos utilidades. Completar un formulario y corregir el texto con teclado y ratón. |
 | Escritorio utilizable | Catálogo de componentes, navegación entre vistas, accesibilidad, selección de archivos, diálogo y portapapeles bajo acciones explícitas | Migrar una utilidad pequeña de escritorio y comparar un flujo completo con su versión anterior. Probar archivos, errores y recuperación. |
 | Ejecución aislada | Ejecutar el código del proyecto en un proceso trabajador con cuotas y acceso explícito a servicios del anfitrión | Un proyecto que falla o se bloquea no cierra el anfitrión. Verificar restricciones de acceso antes de abrir proyectos sin confianza |
 | Distribución de escritorio | Manifiesto versionado, recursos empaquetados, instalación y actualización de aplicaciones. Probar una VFS que lea los paquetes sin volcarlos al disco | Instalar, actualizar y desinstalar una utilidad sin perder su estado. Verificar la distribución en una máquina limpia. |
