@@ -9,7 +9,7 @@ static bool watch_window(void *action, SDL_Event *event)
     if (action) {
         simulated.type = SDL_EVENT_DROP_FILE;
         simulated.drop.windowID = event->window.windowID;
-        simulated.drop.data = "/tmp/NeoFerret example/main.nfgame";
+        simulated.drop.data = "/tmp/NeoFerret example/main.nfp";
     } else {
         simulated.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         simulated.window.windowID = event->window.windowID;
@@ -159,19 +159,38 @@ static void test_mouse(void)
     neoferret_close(display);
 }
 
+static bool watch_open(void *context, SDL_Event *event)
+{
+    (void)context;
+    if (event->type == SDL_EVENT_WINDOW_SHOWN) {
+        SDL_Event click = {.type = SDL_EVENT_MOUSE_BUTTON_UP};
+        click.button.windowID = event->window.windowID;
+        click.button.button = SDL_BUTTON_LEFT;
+        click.button.x = 100;
+        click.button.y = 216;
+        assert(SDL_PushEvent(&click));
+    }
+    return true;
+}
+
 int main(void)
 {
     char *path = NULL;
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
     assert(neoferret_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfgame") == 0);
+    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfp") == 0);
     neoferret_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
     assert(neoferret_home(&path) == 0);
     assert(path == NULL);
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(SDL_AddEventWatch(watch_open, NULL));
+    assert(neoferret_home(&path) == 1);
+    assert(path && SDL_strcmp(path, "::file") == 0);
+    neoferret_free_path(path);
     test_game_events();
     test_texture_region();
     test_mouse();

@@ -1,0 +1,135 @@
+#include "text_linux.h"
+
+/* Minimal bindings to the stable Linux Cairo and PangoCairo C ABIs.
+   Opaque objects stay in their libraries; all coordinates are logical pixels. */
+typedef struct _cairo_surface cairo_surface_t;
+typedef struct _cairo cairo_t;
+typedef struct _PangoLayout PangoLayout;
+typedef struct _PangoFontDescription PangoFontDescription;
+typedef struct { int x, y, width, height; } PangoRectangle;
+extern cairo_surface_t *cairo_image_surface_create(int format, int width, int height);
+extern int cairo_surface_status(cairo_surface_t *surface);
+extern void cairo_surface_destroy(cairo_surface_t *surface);
+extern void cairo_surface_flush(cairo_surface_t *surface);
+extern unsigned char *cairo_image_surface_get_data(cairo_surface_t *surface);
+extern int cairo_image_surface_get_stride(cairo_surface_t *surface);
+extern cairo_t *cairo_create(cairo_surface_t *surface);
+extern void cairo_destroy(cairo_t *context);
+extern int cairo_status(cairo_t *context);
+extern void cairo_move_to(cairo_t *context, double x, double y);
+extern void cairo_set_source_rgba(cairo_t *context, double r, double g, double b, double a);
+extern PangoLayout *pango_cairo_create_layout(cairo_t *context);
+extern void pango_cairo_update_layout(cairo_t *context, PangoLayout *layout);
+extern void pango_cairo_show_layout(cairo_t *context, PangoLayout *layout);
+extern PangoFontDescription *pango_font_description_from_string(const char *desc);
+extern void pango_font_description_set_absolute_size(PangoFontDescription *desc, double size);
+extern void pango_font_description_free(PangoFontDescription *desc);
+extern void pango_layout_set_font_description(PangoLayout *layout, const PangoFontDescription *desc);
+extern void pango_layout_set_text(PangoLayout *layout, const char *text, int length);
+extern void pango_layout_set_single_paragraph_mode(PangoLayout *layout, int enabled);
+extern void pango_layout_get_pixel_extents(PangoLayout *layout, PangoRectangle *ink, PangoRectangle *logical);
+extern void g_object_unref(void *object);
+
+enum { CAIRO_A8 = 2, PANGO_DEVICE_SCALE = 1024 };
+
+static void release_entry(NeoFerretTextEntry *entry)
+{
+    if (entry->texture) SDL_DestroyTexture(entry->texture);
+    SDL_free(entry->text);
+    *entry = (NeoFerretTextEntry){0};
+}
+
+void neoferret_text_close(NeoFerretTextCache *cache)
+{
+    for (int i = 0; i < NEOFERRET_TEXT_SLOTS; ++i) release_entry(&cache->entries[i]);
+}
+
+static bool make_entry(SDL_Renderer *renderer, NeoFerretTextEntry *entry,
+                       const char *text, int pixels)
+{
+    cairo_surface_t *probe = cairo_image_surface_create(CAIRO_A8, 1, 1);
+    cairo_t *probe_context = cairo_create(probe);
+    cairo_surface_t *mask = NULL;
+    cairo_t *context = NULL;
+    PangoLayout *layout = NULL;
+    SDL_Surface *rgba = NULL;
+    bool success = false;
+    if (cairo_status(probe_context) != 0) goto done;
+    layout = pango_cairo_create_layout(probe_context);
+    if (!layout) goto done;
+    PangoFontDescription *font = pango_font_description_from_string("Sans");
+    if (!font) goto done;
+    pango_font_description_set_absolute_size(font, (double)pixels * PANGO_DEVICE_SCALE);
+    pango_layout_set_font_description(layout, font);
+    pango_font_description_free(font);
+    pango_layout_set_single_paragraph_mode(layout, 1);
+    pango_layout_set_text(layout, text, -1);
+    PangoRectangle ink, logical;
+    pango_layout_get_pixel_extents(layout, &ink, &logical);
+    entry->left = SDL_min(0, ink.x);
+    entry->top = SDL_min(0, ink.y);
+    entry->width = SDL_max(logical.width, ink.x + ink.width) - entry->left;
+    entry->height = SDL_max(logical.height, ink.y + ink.height) - entry->top;
+    if (entry->width < 1 || entry->width > 4096 || entry->height < 1 || entry->height > 256)
+        goto done;
+    mask = cairo_image_surface_create(CAIRO_A8, entry->width, entry->height);
+    if (cairo_surface_status(mask) != 0) goto done;
+    context = cairo_create(mask);
+    cairo_move_to(context, -entry->left, -entry->top);
+    cairo_set_source_rgba(context, 1, 1, 1, 1);
+    pango_cairo_update_layout(context, layout);
+    pango_cairo_show_layout(context, layout);
+    if (cairo_status(context) != 0) goto done;
+    cairo_surface_flush(mask);
+    const unsigned char *coverage = cairo_image_surface_get_data(mask);
+    if (!coverage) goto done;
+    const int stride = cairo_image_surface_get_stride(mask);
+    rgba = SDL_CreateSurface(entry->width, entry->height, SDL_PIXELFORMAT_RGBA32);
+    if (!rgba) goto done;
+    for (int y = 0; y < entry->height; ++y) {
+        unsigned char *row = (unsigned char *)rgba->pixels + y * rgba->pitch;
+        for (int x = 0; x < entry->width; ++x) {
+            row[x * 4] = row[x * 4 + 1] = row[x * 4 + 2] = 255;
+            row[x * 4 + 3] = coverage[y * stride + x];
+        }
+    }
+    entry->texture = SDL_CreateTextureFromSurface(renderer, rgba);
+    entry->text = SDL_strdup(text);
+    entry->pixels = pixels;
+    success = entry->texture && entry->text && SDL_SetTextureBlendMode(entry->texture, SDL_BLENDMODE_BLEND);
+done:
+    if (rgba) SDL_DestroySurface(rgba);
+    if (context) cairo_destroy(context);
+    if (mask) cairo_surface_destroy(mask);
+    if (layout) g_object_unref(layout);
+    cairo_destroy(probe_context);
+    cairo_surface_destroy(probe);
+    if (!success) {
+        release_entry(entry);
+        return SDL_SetError("No se pudo preparar la etiqueta Unicode");
+    }
+    return true;
+}
+
+bool neoferret_label(SDL_Renderer *renderer, NeoFerretTextCache *cache,
+                     const char *text, float x, float y, int pixels, SDL_Color color)
+{
+    if (!*text) return true;
+    NeoFerretTextEntry *entry = NULL;
+    for (int i = 0; i < NEOFERRET_TEXT_SLOTS; ++i) {
+        NeoFerretTextEntry *candidate = &cache->entries[i];
+        if (candidate->text && candidate->pixels == pixels && SDL_strcmp(candidate->text, text) == 0) {
+            entry = candidate;
+            break;
+        }
+    }
+    if (!entry) {
+        entry = &cache->entries[cache->next++ % NEOFERRET_TEXT_SLOTS];
+        release_entry(entry);
+        if (!make_entry(renderer, entry, text, pixels)) return false;
+    }
+    const SDL_FRect dst = {x + entry->left, y + entry->top, entry->width, entry->height};
+    return SDL_SetTextureColorMod(entry->texture, color.r, color.g, color.b) &&
+           SDL_SetTextureAlphaMod(entry->texture, color.a) &&
+           SDL_RenderTexture(renderer, entry->texture, NULL, &dst);
+}

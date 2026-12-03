@@ -226,14 +226,14 @@ function activate(context) {
     const root = await activeRoot();
     if (!root || !allowed()) return;
     const target = await vscode.window.showSaveDialog({
-      defaultUri:vscode.Uri.file(path.join(path.dirname(root.fsPath),path.basename(root.fsPath)+".nfgame")),
-      filters:{"Paquete NeoFerret":["nfgame"]}
+      defaultUri:vscode.Uri.file(path.join(path.dirname(root.fsPath),path.basename(root.fsPath)+".nfp")),
+      filters:{"Paquete NeoFerret":["nfp"]}
     });
     if (target) await startTask("Empaquetar proyecto",["pack",root.fsPath,"-o",target.fsPath],root);
   });
   command("verifyPackage",async () => {
     if (!allowed()) return;
-    const target = await vscode.window.showOpenDialog({canSelectMany:false,filters:{"Paquete NeoFerret":["nfgame"]}});
+    const target = await vscode.window.showOpenDialog({canSelectMany:false,filters:{"Paquete NeoFerret":["nfp"]}});
     if (target?.length) await startTask("Verificar paquete",["verify",target[0].fsPath]);
   });
   command("doctor",async () => startTask("Diagnosticar instalación",["doctor"]));

@@ -4,7 +4,7 @@ import neoferret/project/config
 import neoferret/runtime/[loop, script, session]
 
 const
-  version = "NeoFerret 0.0.13 Pre-Alfa"
+  version = "NeoFerret 0.0.14 Pre-Alfa"
   usage = """
 Uso:
   neoferret --help

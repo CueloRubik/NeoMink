@@ -1,4 +1,4 @@
-# API, formatos y comandos de NeoFerret 0.0.13
+# API, formatos y comandos de NeoFerret 0.0.14
 
 Para escribir tu primer proyecto y conocer la sintaxis, consulta la [guía de programación](guia-programacion.md). Esta referencia cubre la API instalada. La [especificación 0.1.0](neoferret-0.1.0.md) documenta el perfil planeado.
 
@@ -54,7 +54,7 @@ proc shutdown*() =
 | `isApplication(): bool` | Todos | Indica si el manifiesto declara `kind: app`. |
 | `loadState(): string` | `load`, `update` | Recupera el texto previamente guardado por el ID de la aplicación. |
 | `saveState(text: string)` | `load`, `update`, `shutdown` | Guarda el estado persistente de la aplicación mediante reemplazo atómico. |
-| `drawText(text: string; x, y: float; scale, r, g, b, a: int)` | `draw` | Dibuja una línea ASCII imprimible con fuente monoespaciada básica. |
+| `drawText(text: string; x, y: float; scale, r, g, b, a: int)` | `draw` | Dibuja una línea Unicode con tipografía vectorial. |
 | `len(text: string): int` | Todos | Cantidad de bytes del texto. |
 | `toFloat(value: int): float` | Todos | Conversión a flotante. Los enteros grandes pueden redondearse. |
 | `toInt(value: float): int` | Todos | Trunca hacia cero. Rechaza infinitos, NaN o valores fuera de `int64`. |
@@ -73,11 +73,11 @@ Los colores RGBA van de 0 a 255. Las coordenadas se miden desde la esquina super
 
 ### Aplicaciones, estado y texto
 
-Desde 0.0.13, el manifiesto acepta `"kind": "app"` o `"kind": "game"`. Si omites el campo, NeoFerret ejecuta el proyecto como juego. Para una aplicación, el `id` debe tener 1 a 64 caracteres ASCII en minúscula, dígitos o guiones, con un carácter alfanumérico al comienzo y al final.
+Desde 0.0.14, el manifiesto acepta `"kind": "app"` o `"kind": "game"`. Si omites el campo, NeoFerret ejecuta el proyecto como juego. Para una aplicación, el `id` debe tener 1 a 64 caracteres ASCII en minúscula, dígitos o guiones, con un carácter alfanumérico al comienzo y al final.
 
 `loadState` devuelve una cadena vacía si aún no hay datos. `saveState` acepta texto UTF-8 sin NUL, hasta 64 KiB. Los datos se guardan en `$XDG_DATA_HOME/neoferret/state/<id>/state.txt`, o bajo `~/.local/share` si no hay una ruta XDG absoluta. El proyecto editable y su paquete comparten estado si declaran el mismo `id`. Si varias instancias guardan con el mismo ID, prevalece la última escritura completada. El guardado es síncrono y conviene llamarlo cuando cambia el estado, no cada cuadro.
 
-`drawText` admite hasta 512 caracteres ASCII imprimibles en una sola línea, escala entera de 1 a 8 y color RGBA. Usa las coordenadas lógicas del dibujo. El texto básico sirve para prototipos de controles y etiquetas. La tipografía Unicode y la entrada de texto están en la [hoja de ruta](hoja-de-ruta.md).
+`drawText` admite hasta 2048 bytes UTF-8 en una línea sin caracteres de control, con escala entera de 1 a 8 y color RGBA. Cada paso de escala corresponde a 12 píxeles lógicos. El sistema compone los caracteres y selecciona fuentes de respaldo cuando están disponibles. Las etiquetas se reutilizan entre cuadros. La edición de texto y el foco de controles se mantienen en la [hoja de ruta](hoja-de-ruta.md).
 
 ### Ratón
 
@@ -135,14 +135,14 @@ El archivo se llama `neoferret.json`. En 0.0.10 el motor lee `neoferret`, `title
 | `neoferret --help`, `neoferret --version` | Muestra ayuda o versión. |
 | `neoferret new MiJuego` | Crea una carpeta nueva con plantilla de juego. Protege destinos existentes. |
 | `neoferret new --app MiAplicacion` | Crea una aplicación con manifiesto y un ejemplo de estado persistente. |
-| `neoferret MiJuego` o `neoferret MiJuego.nfgame` | Abre el juego en modo gráfico con confirmación. |
-| `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfgame`. |
-| `neoferret pack MiJuego -o MiJuego.nfgame` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |
+| `neoferret MiJuego` o `neoferret MiJuego.nfp` | Abre el juego en modo gráfico con confirmación. |
+| `neoferret run --trusted MiJuego` | Ejecuta un proyecto local de confianza. También acepta un paquete `.nfp`. |
+| `neoferret pack MiJuego -o MiJuego.nfp` | Genera un paquete reproducible sin sobrescribir. Sin `-o`, usa el nombre de la carpeta. Guarda en el directorio actual si queda fuera del proyecto, o junto a la carpeta del juego si ejecutas el comando desde dentro. |
 | `neoferret info MiJuego` | Devuelve JSON con `kind`, `files` y `manifest`. En paquetes comprueba integridad primero. |
-| `neoferret verify MiJuego.nfgame` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
+| `neoferret verify MiJuego.nfp` | Verifica el formato, las rutas, los límites y el CRC sin extraer ni ejecutar. |
 | `neoferret doctor [--json]` | Comprueba el ejecutable, la VM, la API invitada y SDL3. |
 
-`pack` escribe la firma `NFGAME08` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfgame`. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
+`pack` escribe la firma `NEOPRJ14` seguida de una estructura ZIP con entradas de archivo almacenadas sin compresión. Omite directorios `.git` y `.vscode`, ordena las entradas y escribe fechas reproducibles. El lector también admite ZIP sin firma con extensión `.nfp` y puede abrir los paquetes de la versión anterior. Solo se generan paquetes con la extensión nueva. Cada archivo admite hasta 64 MiB, el paquete admite hasta 256 MiB tanto en disco como para la suma de entradas expandidas y el límite es de 4096 entradas. La validación de integridad no comprueba la sintaxis del juego. Al ejecutar un paquete se prepara un directorio temporal privado para la VM.
 
 ## VS Code
 

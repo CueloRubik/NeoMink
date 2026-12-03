@@ -22,12 +22,29 @@ def home():
         selected = subprocess.run([ENGINE, "--welcome"], stdout=subprocess.PIPE, check=False)
         if selected.returncode or not selected.stdout:
             return selected.returncode
-        launch(Path(os.fsdecode(selected.stdout)), graphical=True)
+        selection = os.fsdecode(selected.stdout)
+        if selection in ("::file", "::folder"):
+            selection = choose_path(selection == "::folder")
+        if selection:
+            launch(Path(selection), graphical=True)
+
+
+def choose_path(folder):
+    dialog = shutil.which("zenity")
+    if not dialog:
+        report("El selector requiere Zenity. Puedes arrastrar el proyecto a la ventana.", graphical=True)
+        return ""
+    options = ["--directory"] if folder else ["--file-filter=Proyectos NeoFerret | *.nfp", "--file-filter=Todos los archivos | *"]
+    result = subprocess.run([dialog, "--file-selection", "--title=Abrir proyecto NeoFerret", *options],
+                            capture_output=True, check=False)
+    if result.returncode not in (0, 1):
+        report("No se pudo abrir el selector. Puedes arrastrar el proyecto a la ventana.", graphical=True)
+    return os.fsdecode(result.stdout.rstrip(b"\n")) if result.returncode == 0 else ""
 
 
 def pack_command(args):
     if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "-o"):
-        print("Uso: neoferret pack <carpeta> [-o <archivo.nfgame>]", file=sys.stderr)
+        print("Uso: neoferret pack <carpeta> [-o <archivo.nfp>]", file=sys.stderr)
         return 2
     root = Path(args[0])
     try:
@@ -37,7 +54,7 @@ def pack_command(args):
             project = root.resolve()
             current = Path.cwd()
             destination = project.parent if current.is_relative_to(project) else current
-            output = destination / (project.name + ".nfgame")
+            output = destination / (project.name + ".nfp")
         pack(root, output)
     except (OSError, ValueError, RuntimeError) as error:
         return report(str(error), graphical=False)
@@ -47,7 +64,7 @@ def pack_command(args):
 
 def verify_command(args):
     if len(args) != 1:
-        print("Uso: neoferret verify <archivo.nfgame>", file=sys.stderr)
+        print("Uso: neoferret verify <archivo.nfp>", file=sys.stderr)
         return 2
     try:
         count = read_package(Path(args[0]))
@@ -92,10 +109,10 @@ proc update*(dt: float) =
     neoferret.quit()
 
 proc draw*() =
-  neoferret.clear(22, 28, 46, 255)
-  neoferret.drawText("Contador persistente", 32.0, 48.0, 2, 219, 233, 250, 255)
-  neoferret.drawText($count, 32.0, 118.0, 4, 152, 226, 201, 255)
-  neoferret.drawText("Clic para sumar | Escape para cerrar", 32.0, 212.0, 1, 175, 193, 223, 255)
+  neoferret.clear(245, 247, 252, 255)
+  neoferret.drawText("Contador persistente", 32.0, 40.0, 3, 31, 39, 58, 255)
+  neoferret.drawText($count, 32.0, 110.0, 4, 77, 65, 161, 255)
+  neoferret.drawText("Haz clic para sumar. Pulsa Esc para cerrar.", 32.0, 215.0, 1, 82, 94, 117, 255)
 """
 
 
@@ -129,7 +146,7 @@ def new_command(args):
 
 def info_command(args):
     if len(args) != 1:
-        print("Uso: neoferret info <carpeta|archivo.nfgame>", file=sys.stderr)
+        print("Uso: neoferret info <carpeta|archivo.nfp>", file=sys.stderr)
         return 2
     source = Path(args[0])
     try:
@@ -189,9 +206,9 @@ def doctor_command(args):
 def describe(source):
     if source.is_dir() and (source / "main.nim").is_file():
         return "carpeta"
-    if source.is_file() and source.suffix == ".nfgame":
+    if source.is_file() and source.suffix in (".nfp", ".nfgame"):
         return "paquete"
-    raise ValueError("Este proyecto no se puede ejecutar en NeoFerret. Abre una carpeta con main.nim o un archivo .nfgame.")
+    raise ValueError("Este proyecto no se puede ejecutar en NeoFerret. Abre una carpeta con main.nim o un archivo .nfp.")
 
 
 def report(message, graphical):
@@ -213,7 +230,7 @@ def run_folder(folder, graphical):
                 diagnostics.seek(max(0, size - 4096))
                 message = diagnostics.read().decode("utf-8", "replace").strip()
                 subprocess.run(
-                    [ENGINE, "--notice-error", message.replace("\0", "�") or "El juego terminó con un error."],
+                    [ENGINE, "--notice-error", message.replace("\0", "�") or "El proyecto terminó con un error."],
                     check=False,
                 )
     return result.returncode if result.returncode >= 0 else 128 - result.returncode
@@ -249,9 +266,9 @@ def main(args):
         return home()
     if args == ["--help"]:
         print("Uso: neoferret --version | neoferret <proyecto> | neoferret run --trusted <proyecto>"
-              "\n     neoferret pack <carpeta> [-o <archivo.nfgame>]"
-              "\n     neoferret verify <archivo.nfgame>"
-              "\n     neoferret info <carpeta|archivo.nfgame>"
+              "\n     neoferret pack <carpeta> [-o <archivo.nfp>]"
+              "\n     neoferret verify <archivo.nfp>"
+              "\n     neoferret info <carpeta|archivo.nfp>"
               "\n     neoferret new [--app] <carpeta-nueva>"
               "\n     neoferret doctor [--json]")
         return 0

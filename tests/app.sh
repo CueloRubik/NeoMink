@@ -25,7 +25,7 @@ proc update*(dt: float) =
     doAssert neoferret.loadState() == "primero"
     neoferret.quit()
 proc draw*() =
-  neoferret.drawText("Aplicacion", 32.0, 18.0, 2, 255, 220, 180, 255)
+  neoferret.drawText("Aplicación", 32.0, 18.0, 2, 255, 220, 180, 255)
   inc frames
 proc shutdown*() =
   neoferret.saveState("avance: 12 — revisión\n")
@@ -43,8 +43,8 @@ proc load*() =
   neoferret.saveState("desde el paquete")
   neoferret.quit()
 NIM
-"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.nfgame"
-timeout 20s "$runner" run --trusted "$fixture/Aplicacion.nfgame"
+"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.nfp"
+timeout 20s "$runner" run --trusted "$fixture/Aplicacion.nfp"
 grep -Fx 'desde el paquete' "$state"
 
 mv "$state" "$fixture/guardado"

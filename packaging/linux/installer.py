@@ -8,7 +8,7 @@ import tempfile
 SOURCE = Path(__file__).resolve().parent
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
 BIN = Path.home() / ".local/bin"
-MIME = "application/x-nfgame"
+MIME = "application/x-neoferret-project"
 APP_ID = "neoferret.desktop"
 
 
@@ -58,7 +58,7 @@ def install():
 
     put(SOURCE / "Linux/neoferret.xml", DATA / "mime/packages/neoferret.xml")
     for size in (32, 48, 64, 128, 256):
-        for category, name in (("apps", "neoferret-app-008"), ("mimetypes", "neoferret-package-008")):
+        for category, name in (("apps", "neoferret-app-008"), ("mimetypes", "neoferret-project-014")):
             put(SOURCE / "Linux" / f"{name}-{size}.png",
                 DATA / "icons/hicolor" / f"{size}x{size}" / category / f"{name}.png")
     theme = DATA / "icons/hicolor"

@@ -15,7 +15,7 @@ const api = {
   isApplication: [[], "bool", "Todos", "Indica si el manifiesto declara kind: app."],
   loadState: [[], "string", "load, update", "Lee hasta 64 KiB de estado persistente de la aplicación."],
   saveState: [["text: string"], "", "load, update, shutdown", "Guarda estado UTF-8 para el identificador de la aplicación."],
-  drawText: [["text: string","x: float","y: float","scale: int","r: int","g: int","b: int","a: int"], "", "draw", "Dibuja una línea ASCII con escala entera de 1 a 8."],
+  drawText: [["text: string","x: float","y: float","scale: int","r: int","g: int","b: int","a: int"], "", "draw", "Dibuja una línea Unicode con escala entera de 1 a 8."],
   len: [["text: string"], "int", "Todos", "Cuenta bytes UTF-8."],
   toFloat: [["value: int"], "float", "Todos", "Convierte un entero a float."],
   toInt: [["value: float"], "int", "Todos", "Trunca hacia cero y valida el rango de int64."],

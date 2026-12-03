@@ -1,4 +1,4 @@
-import std/[math, strutils, tables]
+import std/[math, strutils, tables, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
 import ../project/[assets, bmp, config, state]
@@ -206,8 +206,8 @@ proc drawText*(session: Session; args: VmArgs) =
   if scale notin 1..8 or classify(x) in {fcNan, fcInf, fcNegInf} or
       classify(y) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576.0 or abs(y) > 1_048_576.0:
     raise newException(GameError, "Posición o escala de texto inválida")
-  if text.len > 512 or text.find({'\0'..'\31', '\127'..'\255'}) >= 0:
-    raise newException(GameError, "drawText admite una línea de hasta 512 caracteres ASCII imprimibles")
+  if text.len > 2048 or validateUtf8(text) != -1 or text.find({'\0'..'\31', '\127'}) >= 0:
+    raise newException(GameError, "drawText admite una línea UTF-8 sin controles, hasta 2048 bytes")
   let rgba = color(args, 4)
   if text.len > 0:
     session.display.drawText(text, x, y, int(scale), rgba)

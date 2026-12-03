@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-nfgame">
+  <mime-type type="application/x-neoferret-project">
     <comment>NeoFerret project</comment>
     <comment xml:lang="es">Proyecto de NeoFerret</comment>
-    <icon name="neoferret-package-008"/>
-    <generic-icon name="neoferret-package-008"/>
+    <icon name="neoferret-project-014"/>
+    <generic-icon name="neoferret-project-014"/>
     <magic priority="80">
-      <match type="string" value="NFGAME08" offset="0"/>
+      <match type="string" value="NEOPRJ14" offset="0"/>
     </magic>
-    <glob pattern="*.nfgame" weight="80"/>
+    <glob pattern="*.nfp" weight="80"/>
   </mime-type>
 </mime-info>

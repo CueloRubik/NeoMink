@@ -3,8 +3,8 @@ import neoferret
 type Color = tuple[r, g, b: int]
 
 const
-  names = ["Planeacion", "Implementacion", "Revision"]
-  accents: array[3, Color] = [(141, 194, 249), (178, 155, 238), (111, 220, 180)]
+  names = ["Planeación", "Implementación", "Revisión"]
+  accents: array[3, Color] = [(50, 106, 187), (97, 75, 166), (33, 120, 94)]
   target = 12
   rowTop = 164.0
   rowPitch = 92.0
@@ -79,27 +79,27 @@ proc label(text: string; x, y: float; scale: int; c: Color) =
   neoferret.drawText(text, x, y, scale, c.r, c.g, c.b, 255)
 
 proc draw*() =
-  neoferret.clear(18, 23, 36, 255)
-  label("CUADERNO DE AVANCE", 40.0, 36.0, 3, (232, 235, 250))
-  label("Registra sesiones en cada etapa del proyecto.", 40.0, 82.0, 1, (160, 175, 204))
-  label("Etapa", 56.0, 135.0, 1, (160, 175, 204))
-  label("Meta: 12 sesiones", 322.0, 135.0, 1, (160, 175, 204))
-  label("Sesiones", 452.0, 135.0, 1, (160, 175, 204))
+  neoferret.clear(245, 247, 251, 255)
+  label("Cuaderno de avance", 40.0, 26.0, 3, (31, 39, 58))
+  label("Registro de sesiones por etapa del proyecto", 42.0, 79.0, 1, (82, 94, 117))
+  label("ETAPA", 56.0, 132.0, 1, (82, 94, 117))
+  label("META DE SESIONES", 322.0, 132.0, 1, (82, 94, 117))
+  label("TOTAL", 451.0, 132.0, 1, (82, 94, 117))
 
   for index in 0..<3:
     let y = rowTop + neoferret.toFloat(index) * rowPitch
-    rect(40.0, y, 640.0, 76.0, if index == selection: (41, 50, 72) else: (29, 37, 55))
-    rect(40.0, y, 4.0, 76.0, accents[index])
-    label(names[index], 56.0, y + 25.0, 2, (225, 233, 249))
-    rect(322.0, y + 35.0, 115.0, 6.0, (62, 72, 97))
-    rect(322.0, y + 35.0, 115.0 * neoferret.toFloat(min(target, totals[index])) / 12.0,
-         6.0, accents[index])
-    label($totals[index], 458.0, y + 25.0, 2, accents[index])
-    rect(540.0, y + 15.0, 50.0, 44.0, (55, 65, 90))
-    rect(602.0, y + 15.0, 50.0, 44.0, (68, 83, 116))
-    label("-", 557.0, y + 29.0, 2, (229, 234, 250))
-    label("+", 619.0, y + 29.0, 2, (229, 234, 250))
+    rect(40.0, y, 640.0, 76.0, if index == selection: (235, 234, 249) else: (255, 255, 255))
+    rect(40.0, y, 3.0, 76.0, accents[index])
+    label(names[index], 56.0, y + 21.0, 2, (31, 39, 58))
+    rect(322.0, y + 35.0, 109.0, 5.0, (199, 205, 221))
+    rect(322.0, y + 35.0, 109.0 * neoferret.toFloat(min(target, totals[index])) / 12.0,
+         5.0, accents[index])
+    label($totals[index], 458.0, y + 21.0, 2, (31, 39, 58))
+    rect(540.0, y + 15.0, 50.0, 44.0, (224, 226, 240))
+    rect(602.0, y + 15.0, 50.0, 44.0, (77, 65, 161))
+    label("−", 554.0, y + 20.0, 2, (48, 49, 79))
+    label("+", 616.0, y + 20.0, 2, (255, 255, 255))
 
-  label("Flechas eligen  |  Espacio suma  |  Esc cierra", 40.0, 464.0, 1, (160, 175, 204))
+  label("Flechas para elegir  |  Espacio para sumar  |  Esc para cerrar", 40.0, 459.0, 1, (82, 94, 117))
   if statusTime > 0.0:
-    label("Guardado", 611.0, 464.0, 1, (111, 220, 180))
+    label("Guardado", 612.0, 459.0, 1, (33, 120, 94))

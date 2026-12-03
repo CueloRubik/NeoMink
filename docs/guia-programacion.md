@@ -1,10 +1,10 @@
-# Guía de programación de NeoFerret 0.0.13
+# Guía de programación de NeoFerret 0.0.14
 
 Esta guía describe la pre-alfa instalada. Consulta la [referencia de API y comandos](referencia-api.md) para las firmas, fases, formatos y diagnósticos.
 
 ## Qué sintaxis ejecuta NeoFerret
 
-NeoFerret 0.0.13 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
+NeoFerret 0.0.14 ejecuta proyectos de confianza en la VM de **Nim 2.2.4**. Su compilador interpreta el código del juego. La sintaxis base es Nim y la API de juego se importa con `import neoferret`. No necesitas instalar Nim para ejecutar juegos desde la aplicación instalada.
 
 Hay dos referencias completas con propósitos distintos:
 
@@ -22,7 +22,7 @@ neoferret new MiJuego
 neoferret run --trusted MiJuego
 ```
 
-En Linux, si el comando no está en el PATH, usa `~/.local/bin/neoferret`. También puedes arrastrar la carpeta o un paquete `.nfgame` a la ventana de NeoFerret.
+En Linux, si el comando no está en el PATH, usa `~/.local/bin/neoferret`. También puedes arrastrar la carpeta o un paquete `.nfp` a la ventana de NeoFerret.
 
 ```text
 MiJuego/

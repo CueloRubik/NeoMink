@@ -1,6 +1,6 @@
 # NeoFerret para VS Code
 
-Herramientas de edición para juegos de NeoFerret escritos en Nim. La extensión funciona desde NeoFerret 0.0.13 para todos los comandos. El resaltado y las sugerencias funcionan aunque el motor no esté instalado.
+Herramientas de edición para juegos de NeoFerret escritos en Nim. La extensión funciona desde NeoFerret 0.0.14 para todos los comandos. El resaltado y las sugerencias funcionan aunque el motor no esté instalado.
 
 - Resaltado propio para las llamadas de la API, los callbacks y la sintaxis Nim que se usa en los juegos.
 - Autocompletado para `neoferret.`, plantillas de callbacks, nombres de teclas en `keyDown("…")` y botones de ratón y símbolos del archivo.

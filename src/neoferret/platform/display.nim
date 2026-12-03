@@ -2,6 +2,8 @@ import std/os
 
 const bridgeDir = currentSourcePath().parentDir
 {.compile: "sdl_bridge.c".}
+{.compile: "text_linux.c".}
+{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0".}
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type

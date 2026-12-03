@@ -1,9 +1,11 @@
 #include "sdl_bridge.h"
+#include "text_linux.h"
 #include <SDL3/SDL.h>
 
 struct NeoFerretDisplay {
     SDL_Window *window;
     SDL_Renderer *renderer;
+    NeoFerretTextCache text;
     int logical_width, logical_height;
     bool focused, pointer_inside;
     float mouse_x, mouse_y;
@@ -67,6 +69,7 @@ NeoFerretDisplay *neoferret_open(const char *title, int width, int height)
 
 void neoferret_close(NeoFerretDisplay *display)
 {
+    neoferret_text_close(&display->text);
     if (display->renderer) SDL_DestroyRenderer(display->renderer);
     if (display->window) SDL_DestroyWindow(display->window);
     SDL_free(display);
@@ -111,21 +114,42 @@ static bool is_close(const NeoFerretDisplay *display, const SDL_Event *event)
             event->window.windowID == SDL_GetWindowID(display->window));
 }
 
+static bool home_block(NeoFerretDisplay *display, float x, float y, float w, float h, SDL_Color color)
+{
+    return neoferret_color(display, color.r, color.g, color.b, color.a) &&
+           neoferret_fill(display, x, y, w, h);
+}
+
 static bool draw_home(NeoFerretDisplay *display)
 {
-    SDL_Renderer *renderer = display->renderer;
-    const SDL_FRect area = {48.0f, 112.0f, 544.0f, 176.0f};
-    return SDL_SetRenderScale(renderer, 1.0f, 1.0f) &&
-           neoferret_color(display, 17, 25, 37, 255) && neoferret_clear(display) &&
-           neoferret_color(display, 81, 209, 184, 255) &&
-           SDL_RenderRect(renderer, &area) &&
-           SDL_SetRenderScale(renderer, 3.0f, 3.0f) &&
-           SDL_RenderDebugText(renderer, 16.0f, 16.0f, "NeoFerret") &&
-           SDL_SetRenderScale(renderer, 2.0f, 2.0f) &&
-           neoferret_color(display, 233, 241, 247, 255) &&
-           SDL_RenderDebugText(renderer, 48.0f, 82.0f, "No hay archivos abiertos") &&
-           SDL_RenderDebugText(renderer, 33.0f, 105.0f, "Arrastra una carpeta o un .nfgame") &&
+    const SDL_Color paper = {245, 247, 252, 255}, white = {255, 255, 255, 255};
+    const SDL_Color ink = {31, 39, 58, 255}, muted = {82, 94, 117, 255};
+    const SDL_Color accent = {77, 65, 161, 255}, soft = {232, 232, 248, 255};
+    return neoferret_color(display, paper.r, paper.g, paper.b, 255) && neoferret_clear(display) &&
+           home_block(display, 0, 0, 640, 76, white) &&
+           home_block(display, 32, 28, 7, 22, accent) &&
+           neoferret_label(display->renderer, &display->text, "NeoFerret", 54, 20, 26, ink) &&
+           neoferret_label(display->renderer, &display->text, "Abre un proyecto", 32, 101, 28, ink) &&
+           neoferret_label(display->renderer, &display->text, "Selecciona una carpeta o un paquete de NeoFerret.", 32, 147, 16, muted) &&
+           home_block(display, 32, 194, 160, 46, accent) &&
+           home_block(display, 204, 194, 158, 46, soft) &&
+           neoferret_label(display->renderer, &display->text, "Abrir archivo", 51, 205, 17, white) &&
+           neoferret_label(display->renderer, &display->text, "Abrir carpeta", 223, 205, 17, accent) &&
+           home_block(display, 32, 265, 576, 55, white) &&
+           neoferret_label(display->renderer, &display->text, "También puedes arrastrar aquí un archivo .nfp o una carpeta.", 48, 281, 16, muted) &&
            neoferret_present(display);
+}
+
+static const char *home_action(NeoFerretDisplay *display, const SDL_Event *event)
+{
+    if (event->type != SDL_EVENT_MOUSE_BUTTON_UP || event->button.button != SDL_BUTTON_LEFT ||
+        event->button.windowID != SDL_GetWindowID(display->window)) return NULL;
+    float x, y;
+    if (!SDL_RenderCoordinatesFromWindow(display->renderer, event->button.x, event->button.y, &x, &y) ||
+        !(y >= 194 && y < 240)) return NULL;
+    if (x >= 32 && x < 192) return "::file";
+    if (x >= 204 && x < 362) return "::folder";
+    return NULL;
 }
 
 int neoferret_home(char **path)
@@ -147,6 +171,13 @@ int neoferret_home(char **path)
                 event.drop.windowID == SDL_GetWindowID(display->window) &&
                 event.drop.data && event.drop.data[0]) {
                 *path = SDL_strdup(event.drop.data);
+                if (*path) result = 1;
+                else SDL_OutOfMemory();
+                break;
+            }
+            const char *action = home_action(display, &event);
+            if (action) {
+                *path = SDL_strdup(action);
                 if (*path) result = 1;
                 else SDL_OutOfMemory();
                 break;
@@ -318,10 +349,8 @@ bool neoferret_texture_draw(NeoFerretDisplay *display, SDL_Texture *texture, con
 
 bool neoferret_text(NeoFerretDisplay *display, const char *text, float x, float y, int scale)
 {
-    float old_x, old_y;
-    if (!SDL_GetRenderScale(display->renderer, &old_x, &old_y)) return false;
-    if (!SDL_SetRenderScale(display->renderer, old_x * scale, old_y * scale)) return false;
-    bool drawn = SDL_RenderDebugText(display->renderer, x / scale, y / scale, text);
-    bool restored = SDL_SetRenderScale(display->renderer, old_x, old_y);
-    return drawn && restored;
+    SDL_Color color;
+    if (!SDL_GetRenderDrawColor(display->renderer, &color.r, &color.g, &color.b, &color.a))
+        return false;
+    return neoferret_label(display->renderer, &display->text, text, x, y, scale * 12, color);
 }
