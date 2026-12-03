@@ -1,4 +1,4 @@
-# NeoMink 0.0.20 API reference
+# NeoMink 0.0.21 API reference
 
 ## Lifecycle
 
@@ -87,6 +87,10 @@ BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 p
 ### Native text-file dialog
 
 `neomink.openTextDialog(): TextDialogResult` runs from `update` in application projects on Linux. It opens Zenity and waits for the user's selection. The result reports `textOpened`, `textCancelled` or `textUnavailable`. A successful result contains up to 64 KiB of UTF-8 text, with an optional BOM removed. Empty files are valid. The guest receives the contents of the selected regular file. Read errors, unavailable Zenity and invalid text report `textUnavailable`. The dialog does not grant access to other files.
+
+### Native text export
+
+`neomink.saveTextDialog(text): TextSaveStatus` runs from `update` in Linux application projects. Zenity lets the user choose a new file. The runtime accepts up to 64 KiB of UTF-8 without NUL and returns `textSaved`, `textSaveCancelled`, `textSaveUnavailable` or `textDestinationExists`. Export publishes the complete file in one step and requires a filesystem that supports hard links. Existing destinations are preserved.
 
 ### Multiline text control
 

@@ -279,3 +279,36 @@ check_picker failure unavailable
 check_picker "$fixture/binary.txt" unavailable
 check_picker "$fixture/oversized.txt" unavailable
 check_picker "$fixture/pipe" unavailable
+
+cat > "$fixture/Picker/main.nim" <<'NIM'
+import neomink
+
+proc update*(dt: float) =
+  doAssert neomink.saveTextDialog("bad\0text") == textSaveUnavailable
+  case neomink.saveTextDialog("Café\nSecond line\n")
+  of textSaved: neomink.log("exported")
+  of textSaveCancelled: neomink.log("cancelled")
+  of textSaveUnavailable: neomink.log("unavailable")
+  of textDestinationExists: neomink.log("exists")
+  neomink.quit()
+NIM
+"$runner" pack "$fixture/Picker" -o "$fixture/Export.mink"
+check_export() {
+    PATH="$fixture/dialog-bin:$PATH" NEOMINK_TEST_DIALOG="$1" \
+        timeout 30s "$runner" run --trusted "$fixture/Export.mink" 2>&1 | grep -Fx "$2"
+}
+destination="$fixture/Dialog test/export.txt"
+check_export "$destination" exported
+printf 'Café\nSecond line\n' | cmp - "$destination"
+check_picker "$destination" "opened Unicode text"
+printf 'previous content\n' > "$destination"
+check_export "$destination" exists
+grep -Fx 'previous content' "$destination"
+ln -s "$destination" "$fixture/link.txt"
+check_export "$fixture/link.txt" exists
+test -L "$fixture/link.txt"
+grep -Fx 'previous content' "$destination"
+check_export cancel cancelled
+check_export failure unavailable
+check_export "$fixture/missing/export.txt" unavailable
+test -z "$(find "$fixture" -name '.neomink-*.tmp' -print -quit)"

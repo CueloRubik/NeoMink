@@ -1,14 +1,14 @@
 # NeoMink programming guide
 
-NeoMink 0.0.20 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.21 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
 Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.
 
-## Importing text
+## Importing and exporting text
 
-In Note Desk, press Ctrl+O to select a UTF-8 text file with Zenity. A successful import replaces the note body. Save & preview persists the imported text.
+In Note Desk, press Ctrl+O to select a UTF-8 text file with Zenity. A successful import replaces the note body. Save & preview persists the imported text. Ctrl+S exports the note body as UTF-8 to a new file.
 
 ## Multiline notes
 

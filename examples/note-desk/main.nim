@@ -19,8 +19,8 @@ var
   note: TextArea
   lines: seq[string]
   openPreview, editNote: Button
-  savePending, saved, openPending: bool
-  importMessage: string
+  savePending, saved, openPending, exportPending: bool
+  fileMessage: string
 
 proc syncInput() =
   case selected
@@ -98,6 +98,8 @@ proc keyPressed*(key: string) =
   of "escape": neomink.quit()
   of "o":
     if ctrl: openPending = true
+  of "s":
+    if ctrl: exportPending = true
   of "tab": chooseControl(nextFocus(selected, 3, shift))
   of "enter":
     if selected == 1 and not ctrl:
@@ -119,6 +121,13 @@ proc keyRepeated*(key: string) =
   if key in ["up", "down", "left", "right", "delete", "backspace"]: keyPressed(key)
 
 proc update*(dt: float) =
+  if exportPending:
+    exportPending = false
+    case neomink.saveTextDialog(note.text())
+    of textSaved: fileMessage = "Exported the note body"
+    of textSaveCancelled: fileMessage = ""
+    of textSaveUnavailable: fileMessage = "Could not export the note"
+    of textDestinationExists: fileMessage = "Choose a new filename to export"
   if openPending:
     openPending = false
     let picked = neomink.openTextDialog()
@@ -134,11 +143,11 @@ proc update*(dt: float) =
         note = initTextArea(noteBox, picked.text)
         chooseControl(1)
         syncInput()
-        importMessage = "Imported into the note"
+        fileMessage = "Imported into the note"
       else:
-        importMessage = "Text exceeds the editor limits or contains tabs"
-    of textCancelled: importMessage = ""
-    of textUnavailable: importMessage = "Could not open the text file"
+        fileMessage = "Text exceeds the editor limits or contains tabs"
+    of textCancelled: fileMessage = ""
+    of textUnavailable: fileMessage = "Could not open the text file"
   if view == editor:
     let x = neomink.mouseX()
     if titleBox.clicked():
@@ -181,10 +190,10 @@ proc draw*() =
       title.drawComposition(48, 350)
     elif selected == 1 and note.composing():
       note.drawComposition(48, 350)
-    elif system.len(importMessage) > 0:
-      label(importMessage, 48, 350, 1, secondary)
+    elif system.len(fileMessage) > 0:
+      label(fileMessage, 48, 350, 1, secondary)
     else:
-      label("Ctrl+O imports text  /  Ctrl+Enter saves and previews", 48, 350, 1, secondary)
+      label("Ctrl+O imports  /  Ctrl+S exports  /  Ctrl+Enter previews", 48, 350, 1, secondary)
     drawButton(openPreview, focused = selected == 2, primary = true)
   else:
     label("Preview", 48, 26, 3, foreground)

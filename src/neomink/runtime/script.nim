@@ -103,6 +103,8 @@ proc openScript*(project: Project; session: Session): Script =
     session.setDrawClip(args)
   expose("resetDrawClip"):
     session.resetDrawClip()
+  expose("saveTextDialogRaw"):
+    args.setResult(BiggestInt(session.saveTextDialog(args.getString(0))))
   expose("openTextDialogRaw"):
     args.setResult(session.openTextDialog())
   expose("clipboardText"):

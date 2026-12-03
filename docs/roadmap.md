@@ -12,10 +12,14 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.18 | Per-frame mouse wheel and touchpad input, opt-in window resizing, and scrollable Field Log with keyboard navigation | Install the bundle, verify wheel deltas and pointer coordinates after resize, and exercise Field Log with the wheel, arrow keys, Home and End. |
 | 0.0.19 | Reusable multiline text control and a scrollable Note Desk preview | Split and join Unicode lines, preview and save a note with the keyboard, then reopen its installed package and recover the note. |
 | 0.0.20 | Native open-text dialog and keyboard import in Note Desk | Exercise selection, cancellation and failure while keeping the note intact on unsuccessful imports. |
-| Desktop controls (next) | Native save dialogs for guest apps, and keyboard accessibility | Build a utility with a file picker and a keyboard-only workflow. Exercise failure, cancellation, and restart. |
+| 0.0.21 | Native save dialog and keyboard export in Note Desk | Export Unicode text, reopen it, and verify that cancellation, errors and name collisions preserve existing files. |
+| Desktop controls (next) | Keyboard accessibility | Exercise focus, shortcuts and dialogs in a keyboard-only workflow. |
+| Media formats | PNG with transparency, JPEG (.jpg and .jpeg), and audio playback for WAV and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
 | Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
+
+The current texture loader reads BMP (normally `.bmp`). Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).

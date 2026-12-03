@@ -1,4 +1,4 @@
-import std/[math, os, osproc, posix, streams, strutils, tables, unicode]
+import std/[math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
 import ../project/[assets, bmp, config, state]
@@ -223,26 +223,39 @@ proc saveState*(session: Session; text: string) =
   except StateError as err:
     raise newException(GameError, err.msg, err)
 
+const textFileLimit = 64 * 1024
+
+type FileChoice = tuple[status: char, path: string]
+
+proc chooseTextPath(save: bool): FileChoice =
+  let args = if save:
+               @["--file-selection", "--save", "--title=Export text file", "--filename=note.txt"]
+             else:
+               @["--file-selection", "--title=Open text file"]
+  let picker = startProcess("zenity", args = args, options = {poUsePath})
+  defer: picker.close()
+  let selection = picker.outputStream.readAll()
+  case picker.waitForExit()
+  of 1: return ('1', "")
+  of 0: discard
+  else: return ('2', "")
+  if selection.len < 2 or selection[^1] != '\n': return ('2', "")
+  let path = selection[0..^2]
+  if not path.isAbsolute or '\0' in path: return ('2', "")
+  ('0', path)
+
 proc openTextDialog*(session: Session): string =
   session.requirePhase("neomink.openTextDialog", {updating})
   if not session.application(): return "2"
   try:
-    let picker = startProcess("zenity", args = ["--file-selection", "--title=Open text file"],
-                              options = {poUsePath})
-    defer: picker.close()
-    let selection = picker.outputStream.readAll()
-    case picker.waitForExit()
-    of 1: return "1"
-    of 0: discard
-    else: return "2"
-    if selection.len < 2 or selection[^1] != '\n': return "2"
-    let path = selection[0..^2]
-    if not path.isAbsolute or '\0' in path: return "2"
+    let choice = chooseTextPath(save = false)
+    if choice.status != '0': return $choice.status
+    let path = choice.path
     let fd = posix.open(path.cstring, O_RDONLY or O_NONBLOCK)
     if fd < 0: return "2"
     defer: discard posix.close(fd)
     var info: Stat
-    if fstat(fd, info) != 0 or not S_ISREG(info.st_mode) or info.st_size > 65536:
+    if fstat(fd, info) != 0 or not S_ISREG(info.st_mode) or info.st_size > textFileLimit:
       return "2"
     result = "0"
     var buffer: array[4096, char]
@@ -252,7 +265,7 @@ proc openTextDialog*(session: Session): string =
       if count < 0:
         if osLastError() == OSErrorCode(EINTR): continue
         return "2"
-      if result.len - 1 + count > 65536: return "2"
+      if result.len - 1 + count > textFileLimit: return "2"
       let offset = result.len
       result.setLen(offset + count)
       copyMem(addr result[offset], addr buffer[0], count)
@@ -261,6 +274,34 @@ proc openTextDialog*(session: Session): string =
       result = "0" & result[4..<result.len]
   except CatchableError:
     result = "2"
+
+proc saveTextDialog*(session: Session; text: string): int =
+  session.requirePhase("neomink.saveTextDialog", {updating})
+  if not session.application() or text.len > textFileLimit or '\0' in text or validateUtf8(text) != -1:
+    return 2
+  try:
+    let choice = chooseTextPath(save = true)
+    case choice.status
+    of '1': return 1
+    of '0': discard
+    else: return 2
+
+    let (file, temporaryPath) = createTempFile(".neomink-", ".tmp", choice.path.parentDir)
+    defer: discard tryRemoveFile(temporaryPath)
+    try:
+      file.write(text)
+      file.flushFile()
+      if fsync(cint(file.getFileHandle())) != 0: return 2
+    finally:
+      file.close()
+
+    if posix.link(temporaryPath.cstring, choice.path.cstring) == 0:
+      return 0
+    if osLastError() == OSErrorCode(EEXIST):
+      return 3
+    return 2
+  except CatchableError:
+    return 2
 
 const clipboardLimit = 64 * 1024
 

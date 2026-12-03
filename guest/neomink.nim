@@ -64,3 +64,15 @@ proc openTextDialog*(): TextDialogResult =
   of '0': TextDialogResult(status: textOpened, text: payload[1..<system.len(payload)])
   of '1': TextDialogResult(status: textCancelled)
   else: TextDialogResult(status: textUnavailable)
+
+type TextSaveStatus* = enum
+  textSaved, textSaveCancelled, textSaveUnavailable, textDestinationExists
+
+proc saveTextDialogRaw(text: string): int = discard
+
+proc saveTextDialog*(text: string): TextSaveStatus =
+  case saveTextDialogRaw(text)
+  of 0: textSaved
+  of 1: textSaveCancelled
+  of 3: textDestinationExists
+  else: textSaveUnavailable
