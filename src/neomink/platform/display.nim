@@ -44,6 +44,8 @@ proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTe
 proc destroy*(texture: ptr NativeTexture) {.importc: "neomink_texture_destroy".}
 proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neomink_texture_draw".}
 proc beginInput*(display: ptr Display) {.importc: "neomink_begin_input".}
+proc wheelX*(display: ptr Display): cfloat {.importc: "neomink_wheel_x".}
+proc wheelY*(display: ptr Display): cfloat {.importc: "neomink_wheel_y".}
 proc getPointer(display: ptr Display; x, y: ptr cfloat): bool {.importc: "neomink_pointer".}
 proc getMouseButtons(display: ptr Display; state: cint): cuint {.importc: "neomink_mouse_buttons".}
 proc drawTextNative(display: ptr Display; text: cstring; x, y: cfloat; scale: cint): bool

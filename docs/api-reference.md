@@ -1,4 +1,4 @@
-# NeoMink 0.0.17 API reference
+# NeoMink 0.0.18 API reference
 
 ## Lifecycle
 
@@ -19,6 +19,8 @@ proc shutdown*() = discard
 The host evaluates the main module, opens the window, and calls `load`. Each frame handles up to 256 SDL events, updates state, clears the target to black, draws and presents. It targets 60 frames per second. The first `dt` is zero, subsequent values are elapsed seconds capped at 0.25. Input arrives in event order. Losing focus releases held keys in alphabetical order. `quit` lets the current callback finish and skips later phases. Normal exits call `shutdown`. Fatal errors release host resources and skip guest shutdown.
 
 ## Runtime module
+
+`neomink.mouseWheelX(): float` and `neomink.mouseWheelY(): float` return the accumulated scroll deltas for the current frame in `update` and `draw`. Positive values mean right and up respectively after SDL direction normalization. Fractional deltas are preserved. Reading the same delta twice in a frame returns the same value. A frame without wheel input returns zero. Input is accepted over the logical surface of the focused project window.
 
 **All** includes all callbacks and shutdown. **Active** includes load, input, update and draw. **Input** means a key or text callback. Auxiliary procedures run in the calling callback's phase.
 

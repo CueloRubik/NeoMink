@@ -23,6 +23,8 @@ bool neomink_index_at(const char *text, int scale, float x, int *index);
 char *neomink_clipboard_text(void);
 bool neomink_set_clipboard_text(const char *text);
 bool neomink_focused(NeoMinkDisplay *display);
+float neomink_wheel_x(NeoMinkDisplay *display);
+float neomink_wheel_y(NeoMinkDisplay *display);
 void neomink_begin_input(NeoMinkDisplay *display);
 bool neomink_pointer(NeoMinkDisplay *display, float *x, float *y);
 unsigned int neomink_mouse_buttons(NeoMinkDisplay *display, int state);

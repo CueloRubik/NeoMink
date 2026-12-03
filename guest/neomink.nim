@@ -24,6 +24,8 @@ proc drawTextureRegion*(texture: Texture; sx, sy, sw, sh: int;
 proc mouseInside*(): bool = discard
 proc mouseX*(): float = discard
 proc mouseY*(): float = discard
+proc mouseWheelX*(): float = discard
+proc mouseWheelY*(): float = discard
 proc mouseDown*(button: string): bool = discard
 proc mousePressed*(button: string): bool = discard
 proc mouseReleased*(button: string): bool = discard

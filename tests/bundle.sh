@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.17 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.18 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -34,6 +34,10 @@ proc load*() =
   doAssert neomink.toInt(-3.75) == -3
   doAssert neomink.readText("mapa.txt") == "mapa\n"
   neomink.log("Motor incluido")
+
+proc update*(dt: float) =
+  doAssert neomink.mouseWheelX() == 0.0
+  doAssert neomink.mouseWheelY() == 0.0
   neomink.quit()
 NIM
 printf 'mapa\n' > "$temporary/project/assets/mapa.txt"
@@ -114,3 +118,6 @@ grep -F 'import neomink' "$temporary/My game/main.nim"
 
 "$launcher" info "$temporary/old-project.nfapp" | grep -F '"title": "Legacy project"'
 timeout 20s "$launcher" run --trusted "$temporary/old-project.nfapp"
+
+"$launcher" pack examples/field-log -o "$temporary/field-log.mink"
+"$launcher" verify "$temporary/field-log.mink" | grep -Fx "Valid package. Files: 2"

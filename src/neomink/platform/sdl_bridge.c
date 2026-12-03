@@ -10,6 +10,7 @@ struct NeoMinkDisplay {
     bool focused, pointer_inside, text_enabled;
     SDL_Keymod modifiers;
     float mouse_x, mouse_y;
+    float wheel_x, wheel_y;
     unsigned int held_buttons, pressed_buttons, released_buttons;
 };
 
@@ -252,11 +253,21 @@ int neomink_next_event(NeoMinkDisplay *display, const char **value)
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         display->focused = false;
         display->modifiers = SDL_KMOD_NONE;
+        display->wheel_x = display->wheel_y = 0.0f;
         clear_pointer(display);
         return NEOMINK_BLUR;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         clear_pointer(display);
         return NEOMINK_IGNORED;
+    case SDL_EVENT_MOUSE_WHEEL: {
+        update_pointer(display, event.wheel.mouse_x, event.wheel.mouse_y);
+        if (display->pointer_inside) {
+            float direction = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
+            display->wheel_x += direction * event.wheel.x;
+            display->wheel_y += direction * event.wheel.y;
+        }
+        return NEOMINK_IGNORED;
+    }
     case SDL_EVENT_MOUSE_MOTION:
         update_pointer(display, event.motion.x, event.motion.y);
         return NEOMINK_IGNORED;
@@ -366,6 +377,17 @@ void neomink_begin_input(NeoMinkDisplay *display)
 {
     display->pressed_buttons = 0;
     display->released_buttons = 0;
+    display->wheel_x = display->wheel_y = 0.0f;
+}
+
+float neomink_wheel_x(NeoMinkDisplay *display)
+{
+    return display->wheel_x;
+}
+
+float neomink_wheel_y(NeoMinkDisplay *display)
+{
+    return display->wheel_y;
 }
 
 bool neomink_pointer(NeoMinkDisplay *display, float *x, float *y)

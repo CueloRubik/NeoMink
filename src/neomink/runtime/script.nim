@@ -71,6 +71,10 @@ proc openScript*(project: Project; session: Session): Script =
     args.setResult(BiggestFloat(session.mousePointer().x))
   expose("mouseY"):
     args.setResult(BiggestFloat(session.mousePointer().y))
+  expose("mouseWheelX"):
+    args.setResult(BiggestFloat(session.mouseWheelX()))
+  expose("mouseWheelY"):
+    args.setResult(BiggestFloat(session.mouseWheelY()))
   expose("mouseDown"):
     args.setResult(session.mouseButtonState(args.getString(0), mouseHeld))
   expose("mousePressed"):

@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "kind": "app",
+  "id": "field-log",
+  "version": "1.0.0",
+  "title": "Field Log",
+  "width": 560,
+  "height": 420
+}

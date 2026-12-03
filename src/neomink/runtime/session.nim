@@ -183,6 +183,14 @@ proc mousePointer*(session: Session): tuple[inside: bool, x, y: float] =
   session.requirePhase("Puntero", live)
   session.display.pointer()
 
+proc mouseWheelX*(session: Session): float =
+  session.requirePhase("neomink.mouseWheelX", {updating, drawing})
+  float(session.display.wheelX())
+
+proc mouseWheelY*(session: Session): float =
+  session.requirePhase("neomink.mouseWheelY", {updating, drawing})
+  float(session.display.wheelY())
+
 proc mouseButtonState*(session: Session; name: string; state: MouseState): bool =
   session.requirePhase("Mouse button", live)
   let button = case name.toLowerAscii()
