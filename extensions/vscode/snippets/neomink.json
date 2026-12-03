@@ -1,0 +1,80 @@
+{
+  "Minimal game": {
+    "prefix": "nf-game",
+    "description": "Set up Escape and drawing callbacks",
+    "body": [
+      "import neomink",
+      "",
+      "proc keyPressed*(key: string) =",
+      "  if key == \"escape\":",
+      "    neomink.quit()",
+      "",
+      "proc update*(dt: float) =",
+      "  ${1:discard}",
+      "",
+      "proc draw*() =",
+      "  neomink.clear(18, 24, 38, 255)",
+      "  $0"
+    ]
+  },
+  "Texture lifecycle": {
+    "prefix": "nf-texture",
+    "description": "Load, draw, and free a BMP texture",
+    "body": [
+      "var ${1:sprite} = neomink.noTexture",
+      "",
+      "proc load*() =",
+      "  ${1:sprite} = neomink.loadTexture(\"${2:sprite.bmp}\")",
+      "",
+      "proc draw*() =",
+      "  neomink.drawTexture(${1:sprite}, ${3:0.0}, ${4:0.0}, ${5:32.0}, ${6:32.0})",
+      "",
+      "proc shutdown*() =",
+      "  neomink.freeTexture(${1:sprite})",
+      "$0"
+    ]
+  },
+  "Atlas frame": {
+    "prefix": "nf-region",
+    "description": "Draw part of a texture",
+    "body": "neomink.drawTextureRegion(${1:atlas}, ${2:0}, ${3:0}, ${4:24}, ${5:24}, ${6:0.0}, ${7:0.0}, ${8:96.0}, ${9:96.0})$0"
+  },
+  "Mouse click": {
+    "prefix": "nf-click",
+    "description": "Handle a click during update",
+    "body": [
+      "if neomink.mouseInside() and neomink.mousePressed(\"${1:left}\"):",
+      "  let x = neomink.mouseX()",
+      "  let y = neomink.mouseY()",
+      "  ${0:discard}"
+    ]
+  },
+  "Application state": {
+    "prefix": "nf-state",
+    "description": "Read and save application state",
+    "body": [
+      "var stateText = \"\"",
+      "",
+      "proc load*() =",
+      "  stateText = neomink.loadState()",
+      "",
+      "proc shutdown*() =",
+      "  neomink.saveState(stateText)",
+      "$0"
+    ]
+  },
+  "Text input": {
+    "prefix": "nf-input",
+    "description": "Receive committed and composing system text",
+    "body": [
+      "proc load*() =",
+      "  neomink.setTextInput(true)",
+      "",
+      "proc textEntered*(text: string) =",
+      "  ${1:discard}",
+      "",
+      "proc textEditing*(text: string) =",
+      "  ${0:discard}"
+    ]
+  }
+}

@@ -69,7 +69,7 @@ function imports(source) {
   return items;
 }
 function isGameSource(source) {
-  return imports(source).some(item => item.path === "neoferret");
+  return imports(source).some(item => item.path === "neomink");
 }
 function callbackIssues(source) {
   const code = codeOnly(source);
@@ -89,11 +89,11 @@ function callbackIssues(source) {
     const wanted = expected.split(": ")[1];
     let message;
     let warning = false;
-    if (seen.has(name)) message = `Más de un procedimiento declara el callback ${name}.`;
+    if (seen.has(name)) message = `Multiple procedures declare the callback ${name}.`;
     else if (full[2] || (wanted ? !actual || canonical(actual) !== wanted : params !== "")) {
-      message = `Firma esperada: proc ${name}*(${expected})`;
+      message = `Expected signature: proc ${name}*(${expected})`;
     } else if (!entry.exported) {
-      message = `Exporta ${name} con * para que NeoFerret lo invoque.`;
+      message = `Export ${name} with * so NeoMink can call it.`;
       warning = true;
     }
     seen.add(name);
@@ -107,7 +107,7 @@ function callContext(prefix) {
   for (let i = 0; i < prefix.length; i++) {
     const char = prefix[i];
     if ("([{".includes(char)) {
-      const name = char === "(" ? /\bneoferret\s*\.\s*(\w+)\s*$/.exec(prefix.slice(0,i))?.[1] : undefined;
+      const name = char === "(" ? /\bneomink\s*\.\s*(\w+)\s*$/.exec(prefix.slice(0,i))?.[1] : undefined;
       stack.push({char, name, parameter: 0});
     } else if (")]}".includes(char)) stack.pop();
     else if (char === "," && stack.length) stack.at(-1).parameter++;

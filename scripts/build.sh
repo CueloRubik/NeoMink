@@ -3,16 +3,16 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-nim_root="${NEOFERRET_NIM_ROOT:-$root/.deps/nim-2.2.4}"
+nim_root="${NEOMINK_NIM_ROOT:-$root/.deps/nim-2.2.4}"
 nim="$nim_root/bin/nim"
-sdl_root="${NEOFERRET_SDL_ROOT:-$root/.deps/sdl3}"
+sdl_root="${NEOMINK_SDL_ROOT:-$root/.deps/sdl3}"
 if [[ ! -x "$nim" || ! -f "$nim_root/compiler/nimeval.nim" ]]; then
-    echo "Configura NEOFERRET_NIM_ROOT con la distribución de Nim 2.2.4." >&2
+    echo "Set NEOMINK_NIM_ROOT to a Nim 2.2.4 distribution." >&2
     exit 1
 fi
 nim_version="$("$nim" --version)"
 if [[ "$nim_version" != 'Nim Compiler Version 2.2.4 '* ]]; then
-    echo "NeoFerret requiere Nim 2.2.4." >&2
+    echo "NeoMink requires Nim 2.2.4." >&2
     exit 1
 fi
 
@@ -23,7 +23,7 @@ if [[ -f "$sdl_root/include/SDL3/SDL.h" && -f "$sdl_root/lib/libSDL3.so" ]]; the
     ln -sfnT -- "$(realpath --relative-to="$root/build" "$sdl_root/lib")" "$root/build/lib"
 else
     if ! command -v pkg-config >/dev/null || ! pkg-config --atleast-version=3.2.0 sdl3; then
-        echo "Instala SDL3 >= 3.2.0 o configura NEOFERRET_SDL_ROOT." >&2
+        echo "Install SDL3 >= 3.2.0 or set NEOMINK_SDL_ROOT." >&2
         exit 1
     fi
     sdl_flags=("--passC:$(pkg-config --cflags sdl3)" "--passL:$(pkg-config --libs sdl3)")
@@ -34,6 +34,6 @@ mkdir -p -- "$runtime"
 ln -sfnT -- "$(realpath --relative-to="$runtime" "$nim_root/lib")" "$runtime/nim"
 ln -sfnT -- "$(realpath --relative-to="$runtime" "$root/guest")" "$runtime/guest"
 
-"$nim" c -d:release "--opt:${NEOFERRET_OPT:-speed}" --hints:off --warnings:off --path:"$nim_root" \
-    --nimcache:"$root/build/cache" --out:"$root/build/neoferret" \
-    "${sdl_flags[@]}" src/neoferret.nim
+"$nim" c -d:release "--opt:${NEOMINK_OPT:-speed}" --hints:off --warnings:off --path:"$nim_root" \
+    --nimcache:"$root/build/cache" --out:"$root/build/neomink" \
+    "${sdl_flags[@]}" src/neomink.nim

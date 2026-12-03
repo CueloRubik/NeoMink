@@ -1,0 +1,39 @@
+#ifndef NEOMINK_SDL_BRIDGE_H
+#define NEOMINK_SDL_BRIDGE_H
+
+#include <stdbool.h>
+
+typedef struct NeoMinkDisplay NeoMinkDisplay;
+NeoMinkDisplay *neomink_open(const char *title, int width, int height);
+void neomink_close(NeoMinkDisplay *display);
+const char *neomink_error(void);
+bool neomink_notice(const char *message, bool error);
+int neomink_confirm(const char *message);
+int neomink_home(char **path);
+void neomink_free_path(char *path);
+enum NeoMinkEvent { NEOMINK_NONE, NEOMINK_IGNORED, NEOMINK_CLOSE, NEOMINK_FOCUS, NEOMINK_BLUR, NEOMINK_PRESS, NEOMINK_RELEASE, NEOMINK_ENTERED_TEXT, NEOMINK_EDITING_TEXT, NEOMINK_REPEAT };
+int neomink_next_event(NeoMinkDisplay *display, const char **value);
+bool neomink_text_input(NeoMinkDisplay *display, bool enabled);
+bool neomink_text_input_area(NeoMinkDisplay *display, int x, int y, int w, int h, int cursor);
+unsigned int neomink_modifiers(NeoMinkDisplay *display);
+bool neomink_clip(NeoMinkDisplay *display, int x, int y, int w, int h);
+bool neomink_unclip(NeoMinkDisplay *display);
+bool neomink_cursor_x(const char *text, int scale, int index, float *x);
+bool neomink_index_at(const char *text, int scale, float x, int *index);
+char *neomink_clipboard_text(void);
+bool neomink_set_clipboard_text(const char *text);
+bool neomink_focused(NeoMinkDisplay *display);
+void neomink_begin_input(NeoMinkDisplay *display);
+bool neomink_pointer(NeoMinkDisplay *display, float *x, float *y);
+unsigned int neomink_mouse_buttons(NeoMinkDisplay *display, int state);
+bool neomink_color(NeoMinkDisplay *display, int r, int g, int b, int a);
+bool neomink_clear(NeoMinkDisplay *display);
+bool neomink_fill(NeoMinkDisplay *display, float x, float y, float w, float h);
+typedef struct SDL_Texture SDL_Texture;
+SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb);
+void neomink_texture_destroy(SDL_Texture *texture);
+bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h);
+bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale);
+bool neomink_present(NeoMinkDisplay *display);
+
+#endif

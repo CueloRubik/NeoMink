@@ -9,7 +9,7 @@ static bool watch_window(void *action, SDL_Event *event)
     if (action) {
         simulated.type = SDL_EVENT_DROP_FILE;
         simulated.drop.windowID = event->window.windowID;
-        simulated.drop.data = "/tmp/NeoFerret example/main.nfapp";
+        simulated.drop.data = "/tmp/NeoMink example/main.mink";
     } else {
         simulated.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         simulated.window.windowID = event->window.windowID;
@@ -20,7 +20,7 @@ static bool watch_window(void *action, SDL_Event *event)
 
 static void test_game_events(void)
 {
-    NeoFerretDisplay *display = neoferret_open("Input test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Input test", 320, 240);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -46,18 +46,18 @@ static void test_game_events(void)
     assert(SDL_PushEvent(&focus));
 
     const char *key = NULL;
-    assert(neoferret_next_event(display, &key) == NEOFERRET_FOCUS && !key);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_PRESS && SDL_strcmp(key, "right") == 0);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_REPEAT && SDL_strcmp(key, "right") == 0);
-    assert(neoferret_modifiers(display) == 3);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_RELEASE && SDL_strcmp(key, "right") == 0);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR && !key);
-    assert(neoferret_modifiers(display) == 0);
-    neoferret_close(display);
+    assert(neomink_next_event(display, &key) == NEOMINK_FOCUS && !key);
+    assert(neomink_next_event(display, &key) == NEOMINK_PRESS && SDL_strcmp(key, "right") == 0);
+    assert(neomink_next_event(display, &key) == NEOMINK_REPEAT && SDL_strcmp(key, "right") == 0);
+    assert(neomink_modifiers(display) == 3);
+    assert(neomink_next_event(display, &key) == NEOMINK_RELEASE && SDL_strcmp(key, "right") == 0);
+    assert(neomink_next_event(display, &key) == NEOMINK_BLUR && !key);
+    assert(neomink_modifiers(display) == 0);
+    neomink_close(display);
 }
 static void test_text_events(void)
 {
-    NeoFerretDisplay *display = neoferret_open("Text input test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Text input test", 320, 240);
     assert(display);
     SDL_Window **windows = SDL_GetWindows(NULL);
     SDL_Window *window = windows[0];
@@ -65,9 +65,9 @@ static void test_text_events(void)
     SDL_WindowID id = SDL_GetWindowID(window);
 
     assert(!SDL_TextInputActive(window));
-    assert(neoferret_text_input(display, true));
+    assert(neomink_text_input(display, true));
     assert(SDL_TextInputActive(window));
-    assert(neoferret_text_input_area(display, 30, 40, 150, 28, 14));
+    assert(neomink_text_input_area(display, 30, 40, 150, 28, 14));
     SDL_Rect area;
     int cursor;
     assert(SDL_GetTextInputArea(window, &area, &cursor));
@@ -92,41 +92,56 @@ static void test_text_events(void)
     assert(SDL_PushEvent(&focus));
     assert(SDL_PushEvent(&entry));
     const char *value;
-    assert(neoferret_next_event(display, &value) == NEOFERRET_FOCUS);
-    assert(neoferret_next_event(display, &value) == NEOFERRET_EDITING_TEXT && SDL_strcmp(value, "é") == 0);
-    assert(neoferret_next_event(display, &value) == NEOFERRET_ENTERED_TEXT && SDL_strcmp(value, "café") == 0);
-    assert(neoferret_next_event(display, &value) == NEOFERRET_BLUR);
-    assert(neoferret_next_event(display, &value) == NEOFERRET_IGNORED && !value);
-    assert(neoferret_next_event(display, &value) == NEOFERRET_FOCUS);
-    assert(neoferret_text_input(display, false));
+    assert(neomink_next_event(display, &value) == NEOMINK_FOCUS);
+    assert(neomink_next_event(display, &value) == NEOMINK_EDITING_TEXT && SDL_strcmp(value, "é") == 0);
+    assert(neomink_next_event(display, &value) == NEOMINK_ENTERED_TEXT && SDL_strcmp(value, "café") == 0);
+    assert(neomink_next_event(display, &value) == NEOMINK_BLUR);
+    assert(neomink_next_event(display, &value) == NEOMINK_IGNORED && !value);
+    assert(neomink_next_event(display, &value) == NEOMINK_FOCUS);
+    assert(neomink_text_input(display, false));
     assert(!SDL_TextInputActive(window));
-    assert(neoferret_next_event(display, &value) == NEOFERRET_IGNORED && !value);
-    neoferret_close(display);
+    assert(neomink_next_event(display, &value) == NEOMINK_IGNORED && !value);
+    neomink_close(display);
+}
+
+static void test_clipboard(void)
+{
+    NeoMinkDisplay *display = neomink_open("Clipboard test", 320, 240);
+    assert(display);
+    assert(neomink_set_clipboard_text("Café"));
+    char *value = neomink_clipboard_text();
+    assert(value && SDL_strcmp(value, "Café") == 0);
+    neomink_free_path(value);
+    assert(neomink_set_clipboard_text(""));
+    value = neomink_clipboard_text();
+    assert(value && *value == '\0');
+    neomink_free_path(value);
+    neomink_close(display);
 }
 
 static void test_text_geometry(void)
 {
-    NeoFerretDisplay *display = neoferret_open("Text geometry test", 96, 48);
+    NeoMinkDisplay *display = neomink_open("Text geometry test", 96, 48);
     assert(display);
     float start, middle, end;
     int index;
-    assert(neoferret_cursor_x("éx", 1, 0, &start));
-    assert(neoferret_cursor_x("éx", 1, 2, &middle));
-    assert(neoferret_cursor_x("éx", 1, 3, &end));
+    assert(neomink_cursor_x("éx", 1, 0, &start));
+    assert(neomink_cursor_x("éx", 1, 2, &middle));
+    assert(neomink_cursor_x("éx", 1, 3, &end));
     assert(start == 0 && middle > start && end > middle);
-    assert(neoferret_index_at("éx", 1, middle, &index) && index == 2);
-    assert(neoferret_index_at("éx", 1, -10, &index) && index == 0);
-    assert(neoferret_index_at("éx", 1, end + 10, &index) && index == 3);
-    assert(neoferret_index_at("", 1, 0, &index) && index == 0);
+    assert(neomink_index_at("éx", 1, middle, &index) && index == 2);
+    assert(neomink_index_at("éx", 1, -10, &index) && index == 0);
+    assert(neomink_index_at("éx", 1, end + 10, &index) && index == 3);
+    assert(neomink_index_at("", 1, 0, &index) && index == 0);
 
-    assert(neoferret_color(display, 0, 0, 0, 255));
-    assert(neoferret_clear(display));
-    assert(neoferret_clip(display, 20, 10, 30, 20));
-    assert(neoferret_color(display, 200, 20, 20, 255));
-    assert(neoferret_fill(display, 0, 0, 96, 48));
-    assert(neoferret_unclip(display));
-    assert(neoferret_color(display, 20, 200, 20, 255));
-    assert(neoferret_fill(display, 0, 0, 10, 10));
+    assert(neomink_color(display, 0, 0, 0, 255));
+    assert(neomink_clear(display));
+    assert(neomink_clip(display, 20, 10, 30, 20));
+    assert(neomink_color(display, 200, 20, 20, 255));
+    assert(neomink_fill(display, 0, 0, 96, 48));
+    assert(neomink_unclip(display));
+    assert(neomink_color(display, 20, 200, 20, 255));
+    assert(neomink_fill(display, 0, 0, 10, 10));
     SDL_Window **windows = SDL_GetWindows(NULL);
     SDL_Surface *pixels = SDL_RenderReadPixels(SDL_GetRenderer(windows[0]), NULL);
     SDL_free(windows);
@@ -135,20 +150,20 @@ static void test_text_geometry(void)
     assert(SDL_ReadSurfacePixel(pixels, 25, 15, &r, &g, &b, &a) && r == 200);
     assert(SDL_ReadSurfacePixel(pixels, 60, 15, &r, &g, &b, &a) && r == 0 && g == 0);
     SDL_DestroySurface(pixels);
-    neoferret_close(display);
+    neomink_close(display);
 }
 
 static void test_texture_region(void)
 {
-    NeoFerretDisplay *display = neoferret_open("Atlas test", 32, 32);
+    NeoMinkDisplay *display = neomink_open("Atlas test", 32, 32);
     assert(display);
     Uint8 rgb[] = {255, 0, 0, 0, 255, 0};
-    SDL_Texture *texture = neoferret_texture(display, 2, 1, rgb);
+    SDL_Texture *texture = neomink_texture(display, 2, 1, rgb);
     assert(texture);
     const float region[] = {1, 0, 1, 1};
-    assert(neoferret_color(display, 0, 0, 0, 255));
-    assert(neoferret_clear(display));
-    assert(neoferret_texture_draw(display, texture, region, 0, 0, 16, 16));
+    assert(neomink_color(display, 0, 0, 0, 255));
+    assert(neomink_clear(display));
+    assert(neomink_texture_draw(display, texture, region, 0, 0, 16, 16));
 
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -162,13 +177,13 @@ static void test_texture_region(void)
     assert(r == 0 && g == 0 && b == 0 && a == 255);
     SDL_DestroySurface(pixels);
     SDL_free(windows);
-    neoferret_texture_destroy(texture);
-    neoferret_close(display);
+    neomink_texture_destroy(texture);
+    neomink_close(display);
 }
 
 static void test_mouse(void)
 {
-    NeoFerretDisplay *display = neoferret_open("Mouse test", 320, 240);
+    NeoMinkDisplay *display = neomink_open("Mouse test", 320, 240);
     assert(display);
     int count = 0;
     SDL_Window **windows = SDL_GetWindows(&count);
@@ -197,52 +212,52 @@ static void test_mouse(void)
     assert(SDL_PushEvent(&motion));
     assert(SDL_PushEvent(&button));
     const char *key = NULL;
-    neoferret_begin_input(display);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_FOCUS);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
+    neomink_begin_input(display);
+    assert(neomink_next_event(display, &key) == NEOMINK_FOCUS);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
     float x, y;
-    assert(neoferret_pointer(display, &x, &y));
+    assert(neomink_pointer(display, &x, &y));
     assert(x > 159.5f && x < 160.5f && y > 89.5f && y < 90.5f);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
-    assert(neoferret_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
-    assert(neoferret_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
-    assert(neoferret_mouse_buttons(display, 2) == 0);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
+    assert(neomink_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
+    assert(neomink_mouse_buttons(display, 2) == 0);
+    assert(neomink_next_event(display, &key) == NEOMINK_NONE);
 
-    neoferret_begin_input(display);
-    assert(neoferret_mouse_buttons(display, 1) == 0);
-    assert(neoferret_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
+    neomink_begin_input(display);
+    assert(neomink_mouse_buttons(display, 1) == 0);
+    assert(neomink_mouse_buttons(display, 0) == SDL_BUTTON_LMASK);
     motion.motion.x = 20.0f;
     assert(SDL_PushEvent(&motion));
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
-    assert(!neoferret_pointer(display, &x, &y) && x == -1.0f && y == -1.0f);
-    assert(neoferret_mouse_buttons(display, 0) == 0);
-    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(!neomink_pointer(display, &x, &y) && x == -1.0f && y == -1.0f);
+    assert(neomink_mouse_buttons(display, 0) == 0);
+    assert(neomink_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
+    assert(neomink_next_event(display, &key) == NEOMINK_NONE);
 
-    neoferret_begin_input(display);
+    neomink_begin_input(display);
     assert(SDL_PushEvent(&button));
     button.type = SDL_EVENT_MOUSE_BUTTON_UP;
     assert(SDL_PushEvent(&button));
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
-    assert(neoferret_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
-    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
-    assert(neoferret_mouse_buttons(display, 0) == 0);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_NONE);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_mouse_buttons(display, 1) == SDL_BUTTON_LMASK);
+    assert(neomink_mouse_buttons(display, 2) == SDL_BUTTON_LMASK);
+    assert(neomink_mouse_buttons(display, 0) == 0);
+    assert(neomink_next_event(display, &key) == NEOMINK_NONE);
 
-    neoferret_begin_input(display);
+    neomink_begin_input(display);
     button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     button.button.button = SDL_BUTTON_RIGHT;
     focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     assert(SDL_PushEvent(&button));
     assert(SDL_PushEvent(&focus));
-    assert(neoferret_next_event(display, &key) == NEOFERRET_IGNORED);
-    assert(neoferret_next_event(display, &key) == NEOFERRET_BLUR);
-    assert(!neoferret_pointer(display, &x, &y));
-    assert(neoferret_mouse_buttons(display, 0) == 0);
-    assert(neoferret_mouse_buttons(display, 2) == SDL_BUTTON_RMASK);
-    neoferret_close(display);
+    assert(neomink_next_event(display, &key) == NEOMINK_IGNORED);
+    assert(neomink_next_event(display, &key) == NEOMINK_BLUR);
+    assert(!neomink_pointer(display, &x, &y));
+    assert(neomink_mouse_buttons(display, 0) == 0);
+    assert(neomink_mouse_buttons(display, 2) == SDL_BUTTON_RMASK);
+    neomink_close(display);
 }
 
 static bool watch_keyboard_open(void *context, SDL_Event *event)
@@ -278,27 +293,28 @@ int main(void)
     char *path = NULL;
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(neoferret_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "/tmp/NeoFerret example/main.nfapp") == 0);
-    neoferret_free_path(path);
+    assert(neomink_home(&path) == 1);
+    assert(path && SDL_strcmp(path, "/tmp/NeoMink example/main.mink") == 0);
+    neomink_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
-    assert(neoferret_home(&path) == 0);
+    assert(neomink_home(&path) == 0);
     assert(path == NULL);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_open, NULL));
-    assert(neoferret_home(&path) == 1);
+    assert(neomink_home(&path) == 1);
     assert(path && SDL_strcmp(path, "::file") == 0);
-    neoferret_free_path(path);
+    neomink_free_path(path);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_keyboard_open, NULL));
-    assert(neoferret_home(&path) == 1);
+    assert(neomink_home(&path) == 1);
     assert(path && SDL_strcmp(path, "::folder") == 0);
-    neoferret_free_path(path);
+    neomink_free_path(path);
     test_game_events();
     test_text_events();
     test_text_geometry();
+    test_clipboard();
     test_texture_region();
     test_mouse();
     return 0;

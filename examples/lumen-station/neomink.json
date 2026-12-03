@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "id": "estacion-lumen",
+  "version": "1.0.0",
+  "title": "Lumen Station",
+  "width": 720,
+  "height": 520,
+  "maintainer": "NeoMink Team <games@example.org>"
+}

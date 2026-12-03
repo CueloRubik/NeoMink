@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-binary="$PWD/build/neoferret"
+binary="$PWD/build/neomink"
 fixture="$(mktemp -d)"
 trap 'rm -r -- "$fixture"' EXIT
 
@@ -20,9 +20,9 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoFerret 0.0.16 Pre-Alfa' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.17 Pre-Alpha' "$fixture/stdout"
 run 0 --help
-grep -F 'neoferret run --trusted <carpeta>' "$fixture/stdout"
+grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
 run 3 run --trusted "$fixture"
 
@@ -34,79 +34,79 @@ proc next*(value: int): int =
   return value + 1
 NIM
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 import game/mathutil
 
 var updates = 0
 var draws = 0
 
 proc load*() =
-  doAssert neoferret.width() == 800 and neoferret.height() == 450
-  doAssert not neoferret.keyDown("Left")
-  if neoferret.mouseInside():
-    doAssert neoferret.mouseX() >= 0.0 and neoferret.mouseX() < 800.0
-    doAssert neoferret.mouseY() >= 0.0 and neoferret.mouseY() < 450.0
+  doAssert neomink.width() == 800 and neomink.height() == 450
+  doAssert not neomink.keyDown("Left")
+  if neomink.mouseInside():
+    doAssert neomink.mouseX() >= 0.0 and neomink.mouseX() < 800.0
+    doAssert neomink.mouseY() >= 0.0 and neomink.mouseY() < 450.0
   else:
-    doAssert neoferret.mouseX() == -1.0 and neoferret.mouseY() == -1.0
-  doAssert not neoferret.mouseDown("Right")
-  doAssert not neoferret.mousePressed("middle")
-  doAssert not neoferret.mouseReleased("left")
-  doAssert neoferret.len("ñ") == 2
-  doAssert neoferret.toFloat(3) == 3.0
-  doAssert neoferret.toInt(-3.8) == -3
-  doAssert neoferret.toInt(-9223372036854775808.0) == low(int)
-  doAssert neoferret.readText("maps/sector.txt") == "Prisma ñ\nsegunda línea\n"
-  neoferret.log("load")
+    doAssert neomink.mouseX() == -1.0 and neomink.mouseY() == -1.0
+  doAssert not neomink.mouseDown("Right")
+  doAssert not neomink.mousePressed("middle")
+  doAssert not neomink.mouseReleased("left")
+  doAssert neomink.len("ñ") == 2
+  doAssert neomink.toFloat(3) == 3.0
+  doAssert neomink.toInt(-3.8) == -3
+  doAssert neomink.toInt(-9223372036854775808.0) == low(int)
+  doAssert neomink.readText("maps/sector.txt") == "Prisma ñ\nsegunda línea\n"
+  neomink.log("load")
 
 proc update*(dt: float) =
   updates = mathutil.next(updates)
   if updates == 1:
     doAssert dt == 0.0
   if updates == 3:
-    neoferret.quit()
+    neomink.quit()
 
 proc draw*() =
   draws += 1
-  neoferret.clear(10, 20, 30, 255)
-  neoferret.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
-  neoferret.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
+  neomink.clear(10, 20, 30, 255)
+  neomink.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
+  neomink.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 
 proc shutdown*() =
   doAssert updates == 3 and draws == 2
-  neoferret.log("shutdown")
+  neomink.log("shutdown")
 NIM
 run 0 run --trusted "$fixture"
 diff -u <(printf 'load\nshutdown\n') "$fixture/stderr"
 
-printf '%s\n' '{ "neoferret": "0.1.0", "title": "Ventana de integración", "width": 320, "height": 240 }' > "$fixture/neoferret.json"
+printf '%s\n' '{ "neomink": "0.1.0", "title": "Ventana de integración", "width": 320, "height": 240 }' > "$fixture/neomink.json"
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 
 proc load*() =
-  doAssert neoferret.width() == 320 and neoferret.height() == 240
-  neoferret.quit()
+  doAssert neomink.width() == 320 and neomink.height() == 240
+  neomink.quit()
 
 proc update*(dt: float) =
-  neoferret.log("unexpected update")
+  neomink.log("unexpected update")
 
 proc shutdown*() =
-  neoferret.log("shutdown")
+  neomink.log("shutdown")
 NIM
 run 0 run --trusted "$fixture"
 grep -Fx 'shutdown' "$fixture/stderr"
 test "$(wc -l < "$fixture/stderr")" -eq 1
 
-printf '%s\n' '{ "neoferret": "0.1.0", "title": "Invalid", "width": 0, "height": 20 }' > "$fixture/neoferret.json"
+printf '%s\n' '{ "neomink": "0.1.0", "title": "Invalid", "width": 0, "height": 20 }' > "$fixture/neomink.json"
 run 3 run --trusted "$fixture"
-grep -F 'NF03 Las dimensiones' "$fixture/stderr"
-rm -- "$fixture/neoferret.json"
+grep -F 'NF03 Dimensions' "$fixture/stderr"
+rm -- "$fixture/neomink.json"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc update*(dt: string) =
   discard
 NIM
 run 4 run --trusted "$fixture"
-grep -F 'NF04 Firma inválida de update' "$fixture/stderr"
+grep -F 'NF04 Invalid signature for update' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc draw*() =
@@ -116,119 +116,127 @@ run 4 run --trusted "$fixture"
 grep -F 'undeclared identifier' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc draw*() =
-  neoferret.fillRect(0.0, 0.0, 12.0, 12.0, 256, 0, 0, 255)
+  neomink.fillRect(0.0, 0.0, 12.0, 12.0, 256, 0, 0, 255)
 proc shutdown*() =
-  neoferret.log("unexpected shutdown")
+  neomink.log("unexpected shutdown")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Los canales RGBA deben estar entre 0 y 255' "$fixture/stderr"
+grep -Fx 'NF05 RGBA channels must be between 0 and 255' "$fixture/stderr"
 test "$(wc -l < "$fixture/stderr")" -eq 1
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.keyDown("")
+  discard neomink.keyDown("")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Nombre de tecla inválido' "$fixture/stderr"
+grep -Fx 'NF05 Invalid key name' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.toInt(9223372036854775808.0)
+  discard neomink.toInt(9223372036854775808.0)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 neoferret.toInt recibió un valor fuera del rango de int64' "$fixture/stderr"
+grep -Fx 'NF05 neomink.toInt received a value outside the int64 range' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
 proc keyPressed*(key: int) =
   discard
 NIM
 run 4 run --trusted "$fixture"
-grep -Fx 'NF04 Firma inválida de keyPressed' "$fixture/stderr"
+grep -Fx 'NF04 Invalid signature for keyPressed' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.readText("../main.nim")
+  discard neomink.readText("../main.nim")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Ruta de recurso inválida' "$fixture/stderr"
+grep -Fx 'NF05 Invalid asset path' "$fixture/stderr"
 
 ln -s -- "$fixture/main.nim" "$fixture/assets/enlace.txt"
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.readText("enlace.txt")
+  discard neomink.readText("enlace.txt")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 No se pudo abrir el recurso de texto' "$fixture/stderr"
+grep -Fx 'NF05 Could not open the text asset' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc draw*() =
-  neoferret.fillRect(1048577.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
+  neomink.fillRect(1048577.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Rectángulo inválido' "$fixture/stderr"
+grep -Fx 'NF05 Invalid rectangle' "$fixture/stderr"
 
-cp examples/estacion-lumen/assets/piloto.bmp "$fixture/assets/sprite.bmp"
+cp examples/lumen-station/assets/pilot.bmp "$fixture/assets/sprite.bmp"
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
-var sprite = neoferret.noTexture
+import neomink
+var sprite = neomink.noTexture
 proc load*() =
-  sprite = neoferret.loadTexture("sprite.bmp")
-  doAssert sprite != neoferret.noTexture
-  doAssert neoferret.textureWidth(sprite) == 24
-  doAssert neoferret.textureHeight(sprite) == 24
+  sprite = neomink.loadTexture("sprite.bmp")
+  doAssert sprite != neomink.noTexture
+  doAssert neomink.textureWidth(sprite) == 24
+  doAssert neomink.textureHeight(sprite) == 24
 proc draw*() =
-  neoferret.drawTexture(sprite, 20.0, 15.0, 48.0, 48.0)
-  neoferret.drawTextureRegion(sprite, 12, 10, 12, 14, 80.0, 15.0, 48.0, 56.0)
-  neoferret.quit()
+  neomink.drawTexture(sprite, 20.0, 15.0, 48.0, 48.0)
+  neomink.drawTextureRegion(sprite, 12, 10, 12, 14, 80.0, 15.0, 48.0, 56.0)
+  neomink.quit()
 proc shutdown*() =
-  neoferret.freeTexture(sprite)
+  neomink.freeTexture(sprite)
 NIM
 run 0 run --trusted "$fixture"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  let sprite = neoferret.loadTexture("sprite.bmp")
+  let sprite = neomink.loadTexture("sprite.bmp")
   let copy = sprite
-  neoferret.freeTexture(sprite)
-  discard neoferret.textureWidth(copy)
+  neomink.freeTexture(sprite)
+  discard neomink.textureWidth(copy)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Textura inválida o liberada' "$fixture/stderr"
+grep -Fx 'NF05 Invalid or freed texture' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
-var sprite = neoferret.noTexture
+import neomink
+var sprite = neomink.noTexture
 proc load*() =
-  sprite = neoferret.loadTexture("sprite.bmp")
+  sprite = neomink.loadTexture("sprite.bmp")
 proc draw*() =
-  neoferret.drawTextureRegion(sprite, 12, 0, 13, 24, 0.0, 0.0, 24.0, 24.0)
+  neomink.drawTextureRegion(sprite, 12, 0, 13, 24, 0.0, 0.0, 24.0, 24.0)
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Región de textura fuera de los límites' "$fixture/stderr"
+grep -Fx 'NF05 Texture region is out of bounds' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.loadTexture("sprite.bmp")
+  discard neomink.loadTexture("sprite.bmp")
 NIM
 printf 'BM' > "$fixture/assets/sprite.bmp"
 run 5 run --trusted "$fixture"
-grep -F 'NF05 BMP inválido' "$fixture/stderr"
+grep -F 'NF05 Invalid BMP' "$fixture/stderr"
 
 cat > "$fixture/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  discard neoferret.mousePressed("extra")
+  discard neomink.mousePressed("extra")
 NIM
 run 5 run --trusted "$fixture"
-grep -Fx 'NF05 Botón de ratón inválido' "$fixture/stderr"
+grep -Fx 'NF05 Invalid mouse button' "$fixture/stderr"
 
 echo "Pruebas de integración correctas."
+
+cat > "$fixture/main.nim" <<'NIM'
+import neomink
+proc load*() =
+  discard neomink.clipboardText()
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 neomink.clipboardText called outside its supported phase' "$fixture/stderr"

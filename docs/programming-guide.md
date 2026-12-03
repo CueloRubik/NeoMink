@@ -1,0 +1,86 @@
+# NeoMink programming guide
+
+NeoMink 0.0.17 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+
+## Create and run a project
+
+```sh
+neomink new --app MyApp
+neomink run --trusted MyApp
+```
+
+A project needs `main.nim`. Put private Nim modules beside it or in subdirectories. Resource paths are relative to `assets/`. Configure a window and stable state ID in `neomink.json`. When developing in VS Code, open the folder and select **NeoMink: Run project**.
+
+```text
+MyApp/
+  main.nim
+  neomink.json
+  assets/
+  .vscode/tasks.json
+```
+
+## Write Nim code
+
+Use consistent indentation. Put a colon after controls such as `if`, `case`, `while` and `for`; indent the following block. A normal comment starts with `#`, and a block comment uses `#[ ... ]#`. Strings use double quotes, characters use single quotes, and escapes include `\n`, `\t`, `\\` and `\"`. Support for the full syntax and standard library is governed by Nim's VM.
+
+| Construct | Example |
+|---|---|
+| Immutable value | `let label = "Untitled"` |
+| Mutable value | `var selected = 0` |
+| Compile-time constant | `const rowHeight = 44` |
+| Explicit type | `var time: float = 0.0` |
+| Fixed array | `var fields: array[2, string]` |
+| Sequence | `var values = @[1, 2, 3]` |
+| Tuple | `let point = (x: 8, y: 18)` |
+| Enumeration | `type View = enum editor, preview` |
+| Procedure | `proc add(a, b: int): int = a + b` |
+| Export | `proc load*() = discard` |
+| Import | `import ui/controls` |
+| String concatenation | `"Name: " & name` |
+| Integer division and remainder | `a div b` and `a mod b` |
+| Half-open and closed ranges | `0..<count` and `1..count` |
+| Boolean logic | `focused and not dialogOpen` |
+
+Control flow uses `if` / `elif` / `else`, `case` / `of`, `for`, and `while`. A procedure can return a value with `return` or its last expression. Use `discard` to intentionally ignore a value. Export a declaration to importing modules with `*`. Operator precedence, generic types, object declarations, overloading, and macros are described in the Nim manual. Native imports and OS-dependent standard-library calls should be replaced with documented runtime services where available.
+
+## Application lifecycle
+
+The runtime discovers optional exported callbacks in `main.nim`. Use `load` for initialization, key and text callbacks for input, `update` for state transitions, and `draw` for rendering. Use `shutdown` during orderly exit. Keep mutable data in module variables or objects reachable from them.
+
+```nim
+import neomink
+
+var count: int
+
+proc keyPressed*(key: string) =
+  if key == "space": inc count
+  if key == "escape": neomink.quit()
+
+proc draw*() =
+  neomink.clear(13, 27, 29, 255)
+  neomink.drawText("Count: " & $count, 32, 38, 2, 224, 233, 226, 255)
+```
+
+## Build a form
+
+Import `neomink_ui` for `TextField`, `Button`, and `VerticalStack`. Initialize controls from `load`. Send confirmed text to `field.insert`, composition to `field.preview`, and edit keys to `field.editKey`. Use `field.clipboardKey` in response to Ctrl+C, Ctrl+X, or Ctrl+V. Use `field.syncInputArea` after moving or editing the cursor so the operating system can anchor its composition UI.
+
+```nim
+var rows = verticalStack((32, 80, 320, 160), 16)
+let titleBox = rows.takeRow(44)
+let noteBox = rows.takeRow(44)
+```
+
+A project controls which view and widget have focus. Stop text input when leaving the editor, and resume it on return. `nextFocus` supports both Tab directions. Note Desk demonstrates editing, selection, a preview view, focus, clipboard and saving together. [Note Desk source](../examples/note-desk/main.nim)
+
+## Save and distribute
+
+Applications declare `"kind": "app"` and a stable `id`. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.
+
+```sh
+neomink pack MyApp -o MyApp.mink
+neomink verify MyApp.mink
+neomink info MyApp.mink
+```
+
+See the [API and CLI reference](api-reference.md) for phases, toolchain limits, and package behavior.

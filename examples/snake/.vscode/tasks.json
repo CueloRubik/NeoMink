@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "NeoFerret: ejecutar proyecto",
+      "label": "NeoMink: Run project",
       "type": "process",
-      "command": "${env:HOME}/.local/bin/neoferret",
+      "command": "${env:HOME}/.local/bin/neomink",
       "args": ["run", "--trusted", "${workspaceFolder}"],
       "problemMatcher": []
     }

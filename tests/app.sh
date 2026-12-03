@@ -7,44 +7,44 @@ export XDG_DATA_HOME="$fixture/data"
 export SDL_VIDEODRIVER=dummy
 export SDL_RENDER_DRIVER=software
 
-./scripts/bundle-linux.sh "$fixture/NeoFerret"
-runner="$fixture/NeoFerret/NeoFerret"
+./scripts/bundle-linux.sh "$fixture/NeoMink"
+runner="$fixture/NeoMink/NeoMink"
 "$runner" new --app "$fixture/Aplicacion"
 "$runner" info "$fixture/Aplicacion" | grep -F '"kind": "app"'
 
 cat > "$fixture/Aplicacion/main.nim" <<'NIM'
-import neoferret
+import neomink
 
 var frames = 0
 proc load*() =
-  doAssert neoferret.isApplication()
-  doAssert neoferret.loadState() == ""
-  neoferret.saveState("primero")
+  doAssert neomink.isApplication()
+  doAssert neomink.loadState() == ""
+  neomink.saveState("primero")
 proc update*(dt: float) =
   if frames == 1:
-    doAssert neoferret.loadState() == "primero"
-    neoferret.quit()
+    doAssert neomink.loadState() == "primero"
+    neomink.quit()
 proc draw*() =
-  neoferret.drawText("Aplicación", 32.0, 18.0, 2, 255, 220, 180, 255)
+  neomink.drawText("Aplicación", 32.0, 18.0, 2, 255, 220, 180, 255)
   inc frames
 proc shutdown*() =
-  neoferret.saveState("avance: 12 — revisión\n")
+  neomink.saveState("avance: 12 — revisión\n")
 NIM
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion"
-state="$XDG_DATA_HOME/neoferret/state/aplicacion/state.txt"
+state="$XDG_DATA_HOME/neomink/state/aplicacion/state.txt"
 grep -F 'avance: 12 — revisión' "$state"
 test "$(stat -c %a "$state")" = 600
 
 cat > "$fixture/Aplicacion/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  doAssert neoferret.isApplication()
-  doAssert neoferret.loadState() == "avance: 12 — revisión\n"
-  neoferret.saveState("desde el paquete")
-  neoferret.quit()
+  doAssert neomink.isApplication()
+  doAssert neomink.loadState() == "avance: 12 — revisión\n"
+  neomink.saveState("desde el paquete")
+  neomink.quit()
 NIM
-"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.nfapp"
-timeout 20s "$runner" run --trusted "$fixture/Aplicacion.nfapp"
+"$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.mink"
+timeout 20s "$runner" run --trusted "$fixture/Aplicacion.mink"
 grep -Fx 'desde el paquete' "$state"
 
 mv "$state" "$fixture/guardado"
@@ -52,27 +52,27 @@ ln -s "$fixture/guardado" "$state"
 status=0
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion" 2>"$fixture/diagnostico" || status=$?
 test "$status" -eq 5
-grep -Fx 'NF05 No se pudo leer el estado de la aplicación' "$fixture/diagnostico"
+grep -Fx 'NF05 Could not read application state' "$fixture/diagnostico"
 grep -Fx 'desde el paquete' "$fixture/guardado"
 
 mkdir "$fixture/Juego"
 cat > "$fixture/Juego/main.nim" <<'NIM'
-import neoferret
+import neomink
 proc load*() =
-  doAssert not neoferret.isApplication()
-  discard neoferret.loadState()
+  doAssert not neomink.isApplication()
+  discard neomink.loadState()
 NIM
 status=0
 timeout 20s "$runner" run --trusted "$fixture/Juego" 2>"$fixture/diagnostico" || status=$?
 test "$status" -eq 5
-grep -Fx 'NF05 El estado persistente requiere un proyecto app' "$fixture/diagnostico"
+grep -Fx 'NF05 Persistent state requires an app project' "$fixture/diagnostico"
 printf '%s\n' 'Proyectos de aplicación, texto y persistencia verificados.'
 
-cp -R examples/ficha-rapida "$fixture/Formulario"
+cp -R examples/quick-card "$fixture/Formulario"
 cat >> "$fixture/Formulario/main.nim" <<'NIM'
 
 proc exerciseForm() =
-  doAssert neoferret.loadState() == ""
+  doAssert neomink.loadState() == ""
   textEditing("に")
   textEntered("Café")
   textEntered("😀")
@@ -106,19 +106,19 @@ var tested = false
 
 proc update*(dt: float) =
   if tested:
-    neoferret.quit()
+    neomink.quit()
     return
   exerciseForm()
   tick(dt)
-  doAssert neoferret.loadState() == "Café\\nRevisión final"
+  doAssert neomink.loadState() == "Café\\nRevisión final"
   tested = true
 """)
 PY
-"$runner" pack "$fixture/Formulario" -o "$fixture/Formulario.nfapp"
-timeout 30s "$runner" run --trusted "$fixture/Formulario.nfapp"
+"$runner" pack "$fixture/Formulario" -o "$fixture/Formulario.mink"
+timeout 30s "$runner" run --trusted "$fixture/Formulario.mink"
 echo "Formulario Unicode, selección con teclado y ratón, reemplazo, borrado y persistencia verificados."
 
-cp -R examples/cuaderno-avance "$fixture/Cuaderno"
+cp -R examples/progress-log "$fixture/Cuaderno"
 cat >> "$fixture/Cuaderno/main.nim" <<'NIM'
 
 proc shutdown*() =
@@ -135,13 +135,44 @@ var tested = false
 
 proc update*(dt: float) =
   if tested:
-    neoferret.quit()
+    neomink.quit()
     return
   keyPressed("space")
   tick(dt)
-  doAssert neoferret.loadState() == "1,0,0"
+  doAssert neomink.loadState() == "1,0,0"
   tested = true
 """)
 PY
-"$runner" pack "$fixture/Cuaderno" -o "$fixture/Cuaderno.nfapp"
-timeout 30s "$runner" run --trusted "$fixture/Cuaderno.nfapp"
+"$runner" pack "$fixture/Cuaderno" -o "$fixture/Cuaderno.mink"
+timeout 30s "$runner" run --trusted "$fixture/Cuaderno.mink"
+
+cp -R examples/note-desk "$fixture/Note Desk"
+python3 - "$fixture/Note Desk/main.nim" <<'PY'
+from pathlib import Path
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text().replace("proc update*(dt: float)", "proc tick(dt: float)")
+file.write_text(source + """
+var frame = 0
+proc update*(dt: float) =
+  case frame
+  of 0:
+    textEntered("New idea")
+    keyPressed("tab")
+    textEntered("Outline the next step")
+    keyPressed("enter")
+    tick(dt)
+    doAssert view == preview
+    doAssert neomink.loadState() == "New idea\\nOutline the next step"
+  of 1:
+    keyPressed("escape")
+    doAssert view == editor and selected == 0
+  else:
+    neomink.quit()
+  inc frame
+""")
+PY
+"$runner" pack "$fixture/Note Desk" -o "$fixture/Note Desk.mink"
+timeout 30s "$runner" run --trusted "$fixture/Note Desk.mink"
+echo "Verified editing, preview navigation and state in Note Desk."

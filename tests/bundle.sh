@@ -3,7 +3,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 temporary="$(mktemp -d)"
 trap 'rm -r -- "$temporary"' EXIT
-bundle="$temporary/NeoFerret con espacios"
+bundle="$temporary/NeoMink with spaces"
 ./scripts/bundle-linux.sh "$bundle"
 mkdir -p "$temporary/"{home,data,config,project/assets}
 
@@ -13,28 +13,28 @@ export XDG_CONFIG_HOME="$temporary/config"
 export SDL_VIDEODRIVER=dummy
 export SDL_RENDER_DRIVER=software
 
-"$bundle/Instalar-NeoFerret"
-launcher="$HOME/.local/bin/neoferret"
-"$launcher" --version | grep -Fx "NeoFerret 0.0.16 Pre-Alfa"
+"$bundle/Install-NeoMink"
+launcher="$HOME/.local/bin/neomink"
+"$launcher" --version | grep -Fx "NeoMink 0.0.17 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
-cmp packaging/linux/neoferret-app-008-48.png "$icons/apps/neoferret-app-008.png"
-cmp packaging/linux/neoferret-project-014-48.png "$icons/mimetypes/neoferret-project-014.png"
-grep -Fx 'Icon=neoferret-app-008' "$XDG_DATA_HOME/applications/neoferret.desktop"
+cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
+cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
+grep -Fx 'Icon=neomink-app-008' "$XDG_DATA_HOME/applications/neomink.desktop"
 if command -v desktop-file-validate >/dev/null; then
-    desktop-file-validate "$XDG_DATA_HOME/applications/neoferret.desktop"
+    desktop-file-validate "$XDG_DATA_HOME/applications/neomink.desktop"
 fi
 if command -v xdg-mime >/dev/null; then
-    xdg-mime query default application/x-neoferret-app | grep -Fx "neoferret.desktop"
+    xdg-mime query default application/x-neomink-app | grep -Fx "neomink.desktop"
 fi
 
 cat > "$temporary/project/main.nim" <<'NIM'
-import neoferret
+import neomink
 
 proc load*() =
-  doAssert neoferret.toInt(-3.75) == -3
-  doAssert neoferret.readText("mapa.txt") == "mapa\n"
-  neoferret.log("Motor incluido")
-  neoferret.quit()
+  doAssert neomink.toInt(-3.75) == -3
+  doAssert neomink.readText("mapa.txt") == "mapa\n"
+  neomink.log("Motor incluido")
+  neomink.quit()
 NIM
 printf 'mapa\n' > "$temporary/project/assets/mapa.txt"
 
@@ -44,65 +44,73 @@ from sys import argv
 from zipfile import ZipFile
 
 root = Path(argv[1])
-with ZipFile(root / "anterior.nfapp", "w") as package:
+with ZipFile(root / "anterior.mink", "w") as package:
     package.write(root / "project/main.nim", "main.nim")
     package.write(root / "project/assets/mapa.txt", "assets/mapa.txt")
-with ZipFile(root / "invalido.nfapp", "w") as package:
+with ZipFile(root / "invalido.mink", "w") as package:
     package.writestr("../main.nim", "discard")
 PY
 
-"$launcher" pack "$temporary/project" -o "$temporary/juego.nfapp"
-"$launcher" pack "$temporary/project" -o "$temporary/repetido.nfapp"
-test "$(head -c 8 "$temporary/juego.nfapp")" = NFAPP015
+"$launcher" pack "$temporary/project" -o "$temporary/juego.mink"
+"$launcher" pack "$temporary/project" -o "$temporary/repetido.mink"
+test "$(head -c 8 "$temporary/juego.mink")" = NEOMINK1
 if command -v gio >/dev/null; then
-    gio info -a standard::content-type,standard::icon "$temporary/juego.nfapp" |
-      grep -F 'standard::icon: neoferret-project-014'
+    gio info -a standard::content-type,standard::icon "$temporary/juego.mink" |
+      grep -F 'standard::icon: neomink-project-014'
 fi
-cmp "$temporary/juego.nfapp" "$temporary/repetido.nfapp"
+cmp "$temporary/juego.mink" "$temporary/repetido.mink"
 python3 - "$temporary" <<'LEGACY'
 from pathlib import Path
+from zipfile import ZipFile
 import sys
 root = Path(sys.argv[1])
-package = (root / "juego.nfapp").read_bytes()
+package = (root / "juego.mink").read_bytes()
 (root / "migracion.nfp").write_bytes(b"NEOPRJ14" + package[8:])
 (root / "migracion.nfgame").write_bytes(b"NFGAME08" + package[8:])
+(root / "legacy.nfapp").write_bytes(b"NFAPP015" + package[8:])
+with ZipFile(root / "old-project.nfapp", "w") as archive:
+    archive.writestr("neoferret.json", '{"neoferret":"0.1.0","title":"Legacy project","width":320,"height":240}')
+    archive.writestr("main.nim", "import neoferret\nproc load*() = neoferret.quit()\n")
 LEGACY
-"$launcher" verify "$temporary/migracion.nfgame" | grep -Fx "Paquete válido. Archivos: 2"
+"$launcher" verify "$temporary/migracion.nfgame" | grep -Fx "Valid package. Files: 2"
 
-"$launcher" verify "$temporary/juego.nfapp" | grep -Fx "Paquete válido. Archivos: 2"
-"$launcher" verify "$temporary/anterior.nfapp" | grep -Fx "Paquete válido. Archivos: 2"
+"$launcher" verify "$temporary/juego.mink" | grep -Fx "Valid package. Files: 2"
+"$launcher" verify "$temporary/anterior.mink" | grep -Fx "Valid package. Files: 2"
 python3 - "$temporary" <<'PY'
 from pathlib import Path
 from sys import argv
 root = Path(argv[1])
-data = (root / "juego.nfapp").read_bytes()
+data = (root / "juego.mink").read_bytes()
 assert data.count(b"mapa\n") == 1
-(root / "danado.nfapp").write_bytes(data.replace(b"mapa\n", b"MAPA\n"))
+(root / "danado.mink").write_bytes(data.replace(b"mapa\n", b"MAPA\n"))
 PY
 status=0
-"$launcher" verify "$temporary/danado.nfapp" > "$temporary/error.log" 2>&1 || status=$?
+"$launcher" verify "$temporary/danado.mink" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
 grep -F "Bad CRC-32" "$temporary/error.log"
 status=0
-"$launcher" pack "$temporary/project" -o "$temporary/juego.nfapp" > "$temporary/error.log" 2>&1 || status=$?
+"$launcher" pack "$temporary/project" -o "$temporary/juego.mink" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
-cmp "$temporary/juego.nfapp" "$temporary/repetido.nfapp"
+cmp "$temporary/juego.mink" "$temporary/repetido.mink"
 
-for project in "$temporary/migracion.nfp" "$temporary/project" "$temporary/juego.nfapp" "$temporary/anterior.nfapp"; do
+for project in "$temporary/legacy.nfapp" "$temporary/migracion.nfp" "$temporary/project" "$temporary/juego.mink" "$temporary/anterior.mink"; do
     timeout 30s "$launcher" run --trusted "$project" > "$temporary/game.log" 2>&1
     grep -Fx "Motor incluido" "$temporary/game.log"
 done
 status=0
-"$launcher" run --trusted "$temporary/invalido.nfapp" > "$temporary/error.log" 2>&1 || status=$?
+"$launcher" run --trusted "$temporary/invalido.mink" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
-grep -F "NF03 El paquete contiene una entrada no admitida." "$temporary/error.log"
+grep -F "NF03 Package contains an unsupported entry." "$temporary/error.log"
 echo "Instalación y ejecución del paquete verificadas."
 
-"$launcher" new "$temporary/Mi juego"
-"$launcher" info "$temporary/Mi juego" | grep -F '"title": "Mi juego"'
-"$launcher" pack "$temporary/Mi juego" -o "$temporary/nuevo.nfapp"
-"$launcher" info "$temporary/nuevo.nfapp" | grep -F '"title": "Mi juego"'
+"$launcher" new "$temporary/My game"
+"$launcher" info "$temporary/My game" | grep -F '"title": "My game"'
+"$launcher" pack "$temporary/My game" -o "$temporary/nuevo.mink"
+"$launcher" info "$temporary/nuevo.mink" | grep -F '"title": "My game"'
 status=0
-"$launcher" new "$temporary/Mi juego" > "$temporary/error.log" 2>&1 || status=$?
+"$launcher" new "$temporary/My game" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
-grep -F 'import neoferret' "$temporary/Mi juego/main.nim"
+grep -F 'import neomink' "$temporary/My game/main.nim"
+
+"$launcher" info "$temporary/old-project.nfapp" | grep -F '"title": "Legacy project"'
+timeout 20s "$launcher" run --trusted "$temporary/old-project.nfapp"

@@ -1,19 +1,20 @@
-# NeoFerret para VS Code
+# NeoMink for VS Code
 
-Herramientas de edición para proyectos de NeoFerret escritos en Nim. La extensión funciona desde NeoFerret 0.0.16 para todos los comandos. El resaltado y las sugerencias funcionan aunque el motor no esté instalado.
+Language tools for NeoMink projects written in Nim. The extension uses NeoMink artwork in the Extensions view, language metadata, and the editor's Run Project action.
 
-- Resaltado propio para las llamadas de la API, los callbacks y la sintaxis Nim que se usa en los juegos.
-- Autocompletado para `neoferret.`, plantillas de callbacks, nombres de teclas en `keyDown("…")` y botones de ratón y símbolos del archivo.
-- Descripciones al pasar el cursor, firmas con indicación del parámetro activo y fases de la API.
-- Esquema de símbolos y salto a declaraciones locales o exportaciones de módulos del proyecto.
-- Avisos para firmas de callbacks, declaraciones duplicadas y callbacks sin exportar en `main.nim`.
-- Fragmentos `nf-game`, `nf-texture`, `nf-region`, `nf-click`, `nf-state` y `nf-input`.
-- Comandos para ejecutar, empaquetar y verificar `.nfapp` y diagnosticar la instalación.
+- Syntax highlighting, API completion and signature help.
+- Callback snippets and diagnostics for signatures and exported callbacks.
+- Symbols, local definitions, and navigation to project imports.
+- Key, modifier, and mouse button completions.
+- Run, package, verify, and installation check commands.
 
-## Empezar
+Open the folder with `main.nim` and `neomink.json`. The extension can also detect `import neomink`. Run **NeoMink: Set language mode** for a standalone file. The clipboard APIs appear in completions and hover help.
 
-Abre la carpeta que contiene `neoferret.json` y `main.nim`. La extensión también detecta un archivo que importa `neoferret`. Para activar el modo manualmente, elige **NeoFerret: activar modo en el archivo** en la paleta. Puedes desactivar la detección con `neoferret.autoDetect`. Los archivos Nim ajenos al proyecto conservan su modo de lenguaje.
+To install from this repository:
 
-Usa el botón ▶ del editor o el comando **NeoFerret: ejecutar proyecto**. La extensión encuentra el motor en `~/.local/bin/neoferret` o en el PATH. Puedes especificar la ruta con `neoferret.executablePath`. Los comandos usan procesos de VS Code y requieren un espacio de trabajo de confianza.
+```sh
+./scripts/build-vsix.py ./NeoMink-0.0.17.vsix
+code --install-extension ./NeoMink-0.0.17.vsix
+```
 
-Los fallos Nim con ubicación se muestran en **Problemas** al ejecutar el juego desde VS Code. El análisis local se limita a construcciones locales reconocibles. La resolución de macros, las comprobaciones globales de tipos y los diagnósticos del compilador siguen a cargo del motor. [Documentación de NeoFerret](https://github.com/CueloRubik/NeoFerret/blob/main/docs/guia-programacion.md)
+The extension finds NeoMink at `~/.local/bin/neomink` or on your PATH. Set `neomink.executablePath` to use a custom binary. Running project commands requires workspace trust. Project analysis reports recognizable local constructs, and the runtime reports compiler diagnostics.

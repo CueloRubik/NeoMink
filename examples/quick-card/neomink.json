@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "kind": "app",
+  "id": "ficha-rapida",
+  "version": "1.0.0",
+  "title": "Quick Card",
+  "width": 680,
+  "height": 440
+}

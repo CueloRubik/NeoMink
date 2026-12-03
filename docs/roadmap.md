@@ -1,0 +1,18 @@
+# NeoMink roadmap
+
+NeoMink is designed for desktop software and 2D games. The medium-term target is to create and distribute substantial desktop applications. Planned platform work includes a stable interface to C modules and a reproducible Android APK pipeline.
+
+Each release should include a runtime capability, an application that uses it, documentation, and an acceptance check against the installed bundle. The current runtime executes trusted Nim projects using SDL3 and an embedded Nim 2.2.4 VM on Linux.
+
+| Milestone | Deliverable | Acceptance |
+|---|---|---|
+| 0.0.13–0.0.15 | Application identity and state, Unicode text and text input, and desktop launch integration | Create and reopen a form using a directory and a package. Recover state and check independent application IDs. |
+| 0.0.16 | Reusable fields and buttons, focus, text selection, geometry, and clipping | Reuse controls in two applications. Correct text with keyboard and mouse. |
+| 0.0.17 | NeoMink, `.mink`, English launcher, vertical layout, multiple views in Note Desk, and plain-text clipboard APIs | Install the runtime and VS Code extension. Edit and preview a note, copy and paste text through an input event, and verify packages from previous releases. |
+| Desktop controls | Multiline editing, scrolling and resizing, native file dialogs for guest apps, and keyboard accessibility | Build a utility with a file picker and a keyboard-only workflow. Exercise failure, cancellation, and restart. |
+| Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
+| Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
+| Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
+| Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
+
+The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).

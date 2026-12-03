@@ -1,0 +1,444 @@
+#include "sdl_bridge.h"
+#include "text_linux.h"
+#include <SDL3/SDL.h>
+
+struct NeoMinkDisplay {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    NeoMinkTextCache text;
+    int logical_width, logical_height;
+    bool focused, pointer_inside, text_enabled;
+    SDL_Keymod modifiers;
+    float mouse_x, mouse_y;
+    unsigned int held_buttons, pressed_buttons, released_buttons;
+};
+
+static void clear_pointer(NeoMinkDisplay *display)
+{
+    display->released_buttons |= display->held_buttons;
+    display->held_buttons = 0;
+    display->pointer_inside = false;
+}
+
+static void update_pointer(NeoMinkDisplay *display, float x, float y)
+{
+    float logical_x, logical_y;
+    if (!display->focused ||
+        !SDL_RenderCoordinatesFromWindow(display->renderer, x, y, &logical_x, &logical_y) ||
+        !(logical_x >= 0 && logical_y >= 0 &&
+          logical_x < display->logical_width && logical_y < display->logical_height)) {
+        clear_pointer(display);
+        return;
+    }
+    display->mouse_x = logical_x;
+    display->mouse_y = logical_y;
+    display->pointer_inside = true;
+}
+
+NeoMinkDisplay *neomink_open(const char *title, int width, int height)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        return NULL;
+    }
+    NeoMinkDisplay *display = SDL_calloc(1, sizeof(*display));
+    if (!display) {
+        SDL_OutOfMemory();
+        SDL_Quit();
+        return NULL;
+    }
+    if (!SDL_CreateWindowAndRenderer(title, width, height, 0,
+                                     &display->window, &display->renderer) ||
+        !SDL_SetRenderLogicalPresentation(display->renderer, width, height,
+                                          SDL_LOGICAL_PRESENTATION_LETTERBOX) ||
+        !SDL_SetRenderDrawBlendMode(display->renderer, SDL_BLENDMODE_BLEND)) {
+        char message[512];
+        SDL_strlcpy(message, SDL_GetError(), sizeof(message));
+        neomink_close(display);
+        SDL_SetError("%s", message);
+        return NULL;
+    }
+    display->logical_width = width;
+    display->logical_height = height;
+    display->focused = (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    if (SDL_GetMouseFocus() == display->window) {
+        float x, y;
+        SDL_GetMouseState(&x, &y);
+        update_pointer(display, x, y);
+    }
+    return display;
+}
+
+void neomink_close(NeoMinkDisplay *display)
+{
+    neomink_text_close(&display->text);
+    if (display->renderer) SDL_DestroyRenderer(display->renderer);
+    if (display->window) SDL_DestroyWindow(display->window);
+    SDL_free(display);
+    SDL_Quit();
+}
+
+const char *neomink_error(void)
+{
+    return SDL_GetError();
+}
+
+bool neomink_notice(const char *message, bool error)
+{
+    return SDL_ShowSimpleMessageBox(
+        error ? SDL_MESSAGEBOX_ERROR : SDL_MESSAGEBOX_INFORMATION,
+        "NeoMink", message, NULL);
+}
+
+int neomink_confirm(const char *message)
+{
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,
+         0, "Cancel"},
+        {0, 1, "Run"}
+    };
+    const SDL_MessageBoxData details = {
+        .flags = SDL_MESSAGEBOX_WARNING,
+        .title = "NeoMink",
+        .message = message,
+        .numbuttons = SDL_arraysize(buttons),
+        .buttons = buttons
+    };
+    int choice = 0;
+    if (!SDL_ShowMessageBox(&details, &choice)) return -1;
+    return choice == 1;
+}
+
+static bool is_close(const NeoMinkDisplay *display, const SDL_Event *event)
+{
+    return event->type == SDL_EVENT_QUIT ||
+           (event->type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+            event->window.windowID == SDL_GetWindowID(display->window));
+}
+
+enum { HOME_ACTION_X = 72, HOME_ACTION_Y = 201, HOME_ACTION_WIDTH = 134,
+       HOME_ACTION_HEIGHT = 42, HOME_ACTION_STEP = 150 };
+
+static bool home_button(NeoMinkDisplay *display, int index, bool selected)
+{
+    const SDL_Color active = {126, 235, 187, 255}, idle = {192, 207, 208, 255};
+    const float x = HOME_ACTION_X + index * HOME_ACTION_STEP;
+    const char *label = index == 0 ? "Open package" : "Open folder";
+    return neomink_label(display->renderer, &display->text, label, x, HOME_ACTION_Y + 9, 18,
+                         selected ? active : idle);
+}
+
+static bool draw_home(NeoMinkDisplay *display, int selection)
+{
+    const SDL_Color title = {224, 233, 226, 255}, muted = {161, 182, 181, 255};
+    return neomink_color(display, 13, 27, 29, 255) && neomink_clear(display) &&
+           neomink_label(display->renderer, &display->text, "NeoMink", 69, 63, 64, title) &&
+           neomink_label(display->renderer, &display->text, "Drop a .mink package or a project folder", 72, 151, 17, muted) &&
+           home_button(display, 0, selection == 0) &&
+           home_button(display, 1, selection == 1) &&
+           neomink_present(display);
+}
+
+static const char *home_action(NeoMinkDisplay *display, const SDL_Event *event)
+{
+    if (event->type != SDL_EVENT_MOUSE_BUTTON_UP || event->button.button != SDL_BUTTON_LEFT ||
+        event->button.windowID != SDL_GetWindowID(display->window)) return NULL;
+    float x, y;
+    if (!SDL_RenderCoordinatesFromWindow(display->renderer, event->button.x, event->button.y, &x, &y) ||
+        !(y >= HOME_ACTION_Y && y < HOME_ACTION_Y + HOME_ACTION_HEIGHT)) return NULL;
+    for (int i = 0; i < 2; i++) {
+        const int left = HOME_ACTION_X + i * HOME_ACTION_STEP;
+        if (x >= left && x < left + HOME_ACTION_WIDTH) return i == 0 ? "::file" : "::folder";
+    }
+    return NULL;
+}
+
+int neomink_home(char **path)
+{
+    *path = NULL;
+    NeoMinkDisplay *display = neomink_open("NeoMink", 560, 320);
+    if (!display) return -1;
+    SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
+    int result = -1;
+    SDL_Event event;
+    int selection = 0;
+    if (draw_home(display, selection)) {
+        while (SDL_WaitEvent(&event)) {
+            if (is_close(display, &event) ||
+                (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE)) {
+                result = 0;
+                break;
+            }
+            if (event.type == SDL_EVENT_DROP_FILE &&
+                event.drop.windowID == SDL_GetWindowID(display->window) &&
+                event.drop.data && event.drop.data[0]) {
+                *path = SDL_strdup(event.drop.data);
+                if (*path) result = 1;
+                else SDL_OutOfMemory();
+                break;
+            }
+            const char *action = home_action(display, &event);
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
+                event.key.windowID == SDL_GetWindowID(display->window)) {
+                if (event.key.scancode == SDL_SCANCODE_TAB ||
+                    event.key.scancode == SDL_SCANCODE_LEFT ||
+                    event.key.scancode == SDL_SCANCODE_RIGHT) {
+                    selection = 1 - selection;
+                    if (!draw_home(display, selection)) break;
+                } else if (event.key.scancode == SDL_SCANCODE_RETURN ||
+                           event.key.scancode == SDL_SCANCODE_SPACE) {
+                    action = selection == 0 ? "::file" : "::folder";
+                }
+            }
+            if (action) {
+                *path = SDL_strdup(action);
+                if (*path) result = 1;
+                else SDL_OutOfMemory();
+                break;
+            }
+            if (event.type == SDL_EVENT_WINDOW_EXPOSED && !draw_home(display, selection)) break;
+        }
+    }
+    char error[512];
+    SDL_strlcpy(error, SDL_GetError(), sizeof(error));
+    neomink_close(display);
+    if (result < 0) SDL_SetError("%s", error);
+    return result;
+}
+
+void neomink_free_path(char *path)
+{
+    SDL_free(path);
+}
+
+static const char *key_name(SDL_Scancode code)
+{
+    static const char *const letters[] = {
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+        "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
+    };
+    static const char *const digits[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+    if (code >= SDL_SCANCODE_A && code <= SDL_SCANCODE_Z)
+        return letters[code - SDL_SCANCODE_A];
+    if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_0)
+        return digits[code - SDL_SCANCODE_1];
+    switch (code) {
+    case SDL_SCANCODE_BACKSPACE: return "backspace";
+    case SDL_SCANCODE_DELETE: return "delete";
+    case SDL_SCANCODE_END: return "end";
+    case SDL_SCANCODE_HOME: return "home";
+    case SDL_SCANCODE_DOWN: return "down";
+    case SDL_SCANCODE_RETURN: return "enter";
+    case SDL_SCANCODE_ESCAPE: return "escape";
+    case SDL_SCANCODE_LEFT: return "left";
+    case SDL_SCANCODE_RIGHT: return "right";
+    case SDL_SCANCODE_SPACE: return "space";
+    case SDL_SCANCODE_TAB: return "tab";
+    case SDL_SCANCODE_UP: return "up";
+    default: return NULL;
+    }
+}
+
+int neomink_next_event(NeoMinkDisplay *display, const char **value)
+{
+    *value = NULL;
+    SDL_Event event;
+    if (!SDL_PollEvent(&event)) return NEOMINK_NONE;
+    if (is_close(display, &event)) return NEOMINK_CLOSE;
+    if (SDL_GetWindowFromEvent(&event) != display->window) return NEOMINK_IGNORED;
+    switch (event.type) {
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        display->focused = true;
+        return NEOMINK_FOCUS;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        display->focused = false;
+        display->modifiers = SDL_KMOD_NONE;
+        clear_pointer(display);
+        return NEOMINK_BLUR;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        clear_pointer(display);
+        return NEOMINK_IGNORED;
+    case SDL_EVENT_MOUSE_MOTION:
+        update_pointer(display, event.motion.x, event.motion.y);
+        return NEOMINK_IGNORED;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        update_pointer(display, event.button.x, event.button.y);
+        if (event.button.button < SDL_BUTTON_LEFT || event.button.button > SDL_BUTTON_RIGHT)
+            return NEOMINK_IGNORED;
+        unsigned int mask = SDL_BUTTON_MASK(event.button.button);
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && display->pointer_inside &&
+            !(display->held_buttons & mask)) {
+            display->held_buttons |= mask;
+            display->pressed_buttons |= mask;
+        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && (display->held_buttons & mask)) {
+            display->held_buttons &= ~mask;
+            display->released_buttons |= mask;
+        }
+        return NEOMINK_IGNORED;
+    }
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_TEXT_EDITING:
+        if (!display->focused || !display->text_enabled) return NEOMINK_IGNORED;
+        if (event.type == SDL_EVENT_TEXT_INPUT) {
+            *value = event.text.text;
+            return NEOMINK_ENTERED_TEXT;
+        }
+        *value = event.edit.text;
+        return NEOMINK_EDITING_TEXT;
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        if (!display->focused) return NEOMINK_IGNORED;
+        display->modifiers = event.key.mod;
+        *value = key_name(event.key.scancode);
+        if (!*value) return NEOMINK_IGNORED;
+        if (event.type == SDL_EVENT_KEY_UP) return NEOMINK_RELEASE;
+        return event.key.repeat ? NEOMINK_REPEAT : NEOMINK_PRESS;
+    default: return NEOMINK_IGNORED;
+    }
+}
+
+bool neomink_text_input(NeoMinkDisplay *display, bool enabled)
+{
+    if (enabled == display->text_enabled) return true;
+    if (!(enabled ? SDL_StartTextInput(display->window) : SDL_StopTextInput(display->window)))
+        return false;
+    display->text_enabled = enabled;
+    return true;
+}
+
+bool neomink_text_input_area(NeoMinkDisplay *display, int x, int y, int w, int h, int cursor)
+{
+    float left, top, right, bottom, caret, caret_y;
+    if (!SDL_RenderCoordinatesToWindow(display->renderer, x, y, &left, &top) ||
+        !SDL_RenderCoordinatesToWindow(display->renderer, x + w, y + h, &right, &bottom) ||
+        !SDL_RenderCoordinatesToWindow(display->renderer, x + cursor, y, &caret, &caret_y))
+        return false;
+    SDL_Rect area = {(int)left, (int)top, (int)right - (int)left, (int)bottom - (int)top};
+    return SDL_SetTextInputArea(display->window, &area, (int)caret - area.x);
+}
+
+unsigned int neomink_modifiers(NeoMinkDisplay *display)
+{
+    unsigned int result = 0;
+    if (display->modifiers & SDL_KMOD_SHIFT) result |= 1;
+    if (display->modifiers & SDL_KMOD_CTRL) result |= 2;
+    if (display->modifiers & SDL_KMOD_ALT) result |= 4;
+    return result;
+}
+
+bool neomink_clip(NeoMinkDisplay *display, int x, int y, int w, int h)
+{
+    SDL_Rect rect = {x, y, w, h};
+    return SDL_SetRenderClipRect(display->renderer, &rect);
+}
+
+bool neomink_unclip(NeoMinkDisplay *display)
+{
+    return SDL_SetRenderClipRect(display->renderer, NULL);
+}
+
+bool neomink_cursor_x(const char *text, int scale, int index, float *x)
+{
+    return neomink_text_cursor(text, scale * 12, index, x);
+}
+
+bool neomink_index_at(const char *text, int scale, float x, int *index)
+{
+    return neomink_text_index(text, scale * 12, x, index);
+}
+
+char *neomink_clipboard_text(void)
+{
+    return SDL_GetClipboardText();
+}
+
+bool neomink_set_clipboard_text(const char *text)
+{
+    return SDL_SetClipboardText(text);
+}
+
+bool neomink_focused(NeoMinkDisplay *display)
+{
+    return (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+}
+
+void neomink_begin_input(NeoMinkDisplay *display)
+{
+    display->pressed_buttons = 0;
+    display->released_buttons = 0;
+}
+
+bool neomink_pointer(NeoMinkDisplay *display, float *x, float *y)
+{
+    *x = display->pointer_inside ? display->mouse_x : -1.0f;
+    *y = display->pointer_inside ? display->mouse_y : -1.0f;
+    return display->pointer_inside;
+}
+
+unsigned int neomink_mouse_buttons(NeoMinkDisplay *display, int state)
+{
+    switch (state) {
+    case 0: return display->held_buttons;
+    case 1: return display->pressed_buttons;
+    case 2: return display->released_buttons;
+    default: return 0;
+    }
+}
+
+bool neomink_color(NeoMinkDisplay *display, int r, int g, int b, int a)
+{
+    return SDL_SetRenderDrawColor(display->renderer, (Uint8)r, (Uint8)g,
+                                  (Uint8)b, (Uint8)a);
+}
+
+bool neomink_clear(NeoMinkDisplay *display)
+{
+    return SDL_RenderClear(display->renderer);
+}
+
+bool neomink_fill(NeoMinkDisplay *display, float x, float y, float w, float h)
+{
+    SDL_FRect rect = {x, y, w, h};
+    return SDL_RenderFillRect(display->renderer, &rect);
+}
+
+bool neomink_present(NeoMinkDisplay *display)
+{
+    return SDL_RenderPresent(display->renderer);
+}
+
+SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb)
+{
+    SDL_Surface *surface = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGB24, rgb, w * 3);
+    if (!surface) return NULL;
+    SDL_Texture *texture = SDL_CreateTextureFromSurface(display->renderer, surface);
+    SDL_DestroySurface(surface);
+    if (texture && !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST)) {
+        SDL_DestroyTexture(texture);
+        return NULL;
+    }
+    return texture;
+}
+
+void neomink_texture_destroy(SDL_Texture *texture)
+{
+    SDL_DestroyTexture(texture);
+}
+
+bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h)
+{
+    SDL_FRect destination = {x, y, w, h};
+    SDL_FRect region;
+    if (source) {
+        region = (SDL_FRect){source[0], source[1], source[2], source[3]};
+    }
+    return SDL_RenderTexture(display->renderer, texture, source ? &region : NULL, &destination);
+}
+
+bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale)
+{
+    SDL_Color color;
+    if (!SDL_GetRenderDrawColor(display->renderer, &color.r, &color.g, &color.b, &color.a))
+        return false;
+    return neomink_label(display->renderer, &display->text, text, x, y, scale * 12, color);
+}

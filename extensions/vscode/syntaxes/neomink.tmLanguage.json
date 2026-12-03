@@ -1,0 +1,155 @@
+{
+  "name": "NeoMink",
+  "scopeName": "source.neomink",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#syntax"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.neomink",
+          "begin": "#\\[",
+          "end": "\\]#",
+          "patterns": [
+            {
+              "include": "#comments-nested"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.number-sign.neomink",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "comments-nested": {
+      "patterns": [
+        {
+          "name": "comment.block.neomink",
+          "begin": "#\\[",
+          "end": "\\]#",
+          "patterns": [
+            {
+              "include": "#comments-nested"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.neomink",
+          "begin": "\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "string.quoted.double.neomink",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.neomink",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.neomink",
+          "match": "'(?:\\\\.|[^'\\\\])'"
+        }
+      ]
+    },
+    "syntax": {
+      "patterns": [
+        {
+          "match": "\\b(neomink)(\\s*\\.\\s*)(log|quit|width|height|keyDown|modifierDown|textCursorX|textIndexAt|setDrawClip|resetDrawClip|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|setTextInput|setTextInputArea|clipboardText|setClipboardText|drawText|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|drawTextureRegion)\\b",
+          "captures": {
+            "1": {
+              "name": "support.module.neomink"
+            },
+            "2": {
+              "name": "punctuation.accessor.neomink"
+            },
+            "3": {
+              "name": "support.function.neomink"
+            }
+          }
+        },
+        {
+          "match": "\\b(neomink)(\\s*\\.\\s*)(noTexture|Texture)\\b",
+          "captures": {
+            "1": {
+              "name": "support.module.neomink"
+            },
+            "3": {
+              "name": "support.type.neomink"
+            }
+          }
+        },
+        {
+          "match": "^([ \\t]*)(proc|func|iterator|template|macro)\\s+(load|draw|update|shutdown|keyPressed|keyReleased|keyRepeated|textEntered|textEditing)(\\*)?\\b",
+          "captures": {
+            "2": {
+              "name": "storage.type.function.neomink"
+            },
+            "3": {
+              "name": "entity.name.function.callback.neomink"
+            },
+            "4": {
+              "name": "storage.modifier.neomink"
+            }
+          }
+        },
+        {
+          "match": "\\b(proc|func|iterator|template|macro)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.neomink"
+            },
+            "2": {
+              "name": "entity.name.function.neomink"
+            }
+          }
+        },
+        {
+          "name": "keyword.control.neomink",
+          "match": "\\b(if|elif|else|case|of|while|for|in|notin|return|break|continue|discard|when|try|except|finally|raise|defer|block|yield)\\b"
+        },
+        {
+          "name": "keyword.control.import.neomink",
+          "match": "\\b(import|include|from|export|as)\\b"
+        },
+        {
+          "name": "storage.type.neomink",
+          "match": "\\b(var|let|const|type|object|enum|tuple|distinct|ref|ptr|static)\\b"
+        },
+        {
+          "name": "support.type.primitive.neomink",
+          "match": "\\b(int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|float|float32|float64|bool|string|char|array|seq|set|Texture|void)\\b"
+        },
+        {
+          "name": "constant.language.neomink",
+          "match": "\\b(true|false|nil|noTexture)\\b"
+        },
+        {
+          "name": "constant.numeric.neomink",
+          "match": "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.(?!\\.)\\d[\\d_]*)?(?:[eE][+-]?\\d[\\d_]*)?)(?:'[iuf]\\d*)?"
+        },
+        {
+          "name": "keyword.operator.neomink",
+          "match": "\\b(and|or|not|xor|div|mod|shl|shr|is|isnot)\\b|\\.\\.<|\\.\\.|[-+*/&=<>&!|^%~]+"
+        }
+      ]
+    }
+  }
+}

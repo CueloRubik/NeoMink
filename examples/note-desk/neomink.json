@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "kind": "app",
+  "id": "note-desk",
+  "version": "1.0.0",
+  "title": "Note Desk",
+  "width": 672,
+  "height": 406
+}

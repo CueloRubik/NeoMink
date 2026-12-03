@@ -4,7 +4,7 @@ const path = require("node:path");
 const {api, callbacks, keys, modifiers, mouseButtons, signature} = require("./catalog");
 const {canonical, codeOnly, declarations, imports, isGameSource, callbackIssues, callContext} = require("./model");
 
-const LANGUAGE = "neoferret";
+const LANGUAGE = "neomink";
 const MAX_SOURCE = 256 * 1024;
 const selector = {language: LANGUAGE, scheme: "file"};
 const callable = new Map(Object.keys(api).map(name => [canonical(name), name]));
@@ -26,7 +26,7 @@ async function projectRoot(uri) {
   let folder = path.dirname(uri.fsPath);
   while (true) {
     const root = vscode.Uri.file(folder);
-    if (await exists(vscode.Uri.joinPath(root,"neoferret.json"))) return root;
+    if (await exists(vscode.Uri.joinPath(root,"neomink.json"))) return root;
     const parent = path.dirname(folder);
     if (folder === project || parent === folder) return undefined;
     folder = parent;
@@ -37,7 +37,7 @@ function docs(name, entry) {
   const value = new vscode.MarkdownString();
   value.appendCodeblock(signature(name,entry), LANGUAGE);
   value.appendText(entry[3]);
-  value.appendMarkdown("\n\n**Fase:** ");
+  value.appendMarkdown("\n\n**Phase:** ");
   value.appendText(entry[2]);
   return value;
 }
@@ -57,12 +57,12 @@ function apiCompletion() {
     });
     snippet.appendText(")");
     item.insertText = snippet;
-    item.command = {command:"editor.action.triggerParameterHints",title:"Mostrar parámetros"};
+    item.command = {command:"editor.action.triggerParameterHints",title:"Show parameters"};
     return item;
   });
   for (const [name,kind] of [["Texture",vscode.CompletionItemKind.Class],["noTexture",vscode.CompletionItemKind.Constant]]) {
     const item = new vscode.CompletionItem(name,kind);
-    item.detail = name === "Texture" ? "Identificador de una textura" : "Texture sin recurso asociado";
+    item.detail = name === "Texture" ? "Texture handle" : "Empty texture handle";
     items.push(item);
   }
   return items;
@@ -70,7 +70,7 @@ function apiCompletion() {
 
 function activate(context) {
   const diagnostics = vscode.languages.createDiagnosticCollection(LANGUAGE);
-  const output = vscode.window.createOutputChannel("NeoFerret");
+  const output = vscode.window.createOutputChannel("NeoMink");
   context.subscriptions.push(diagnostics,output);
   const pending = new Map();
 
@@ -82,7 +82,7 @@ function activate(context) {
     diagnostics.set(doc.uri,callbackIssues(sourceText(doc)).map(issue => {
       const entry = new vscode.Diagnostic(rangeFor(doc,issue.index,issue.name.length),issue.message,
         issue.warning ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error);
-      entry.source = "NeoFerret";
+      entry.source = "NeoMink";
       return entry;
     }));
   }
@@ -128,8 +128,8 @@ function activate(context) {
         if (offset > MAX_SOURCE) return [];
         const raw = sourceText(doc).slice(0,offset);
         const masked = codeOnly(raw);
-        if (/\bneoferret\s*\.\s*[\w_]*$/i.test(masked) && /\S$/.test(raw)) return apiCompletion();
-        const fragment = /\bneoferret\s*\.\s*(keyDown|modifierDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
+        if (/\bneomink\s*\.\s*[\w_]*$/i.test(masked) && /\S$/.test(raw)) return apiCompletion();
+        const fragment = /\bneomink\s*\.\s*(keyDown|modifierDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
         const active = fragment && callContext(masked)?.name.toLowerCase();
         if (fragment && active === fragment[1].toLowerCase() && masked.trimEnd().endsWith("(")) {
           const options = active === "keydown" ? keys : active === "modifierdown" ? modifiers : mouseButtons;
@@ -160,13 +160,13 @@ function activate(context) {
         if (!word) return;
         const token = doc.getText(word);
         const prefix = doc.lineAt(pos.line).text.slice(0,word.start.character);
-        if (/\bneoferret\s*\.\s*$/.test(prefix)) {
+        if (/\bneomink\s*\.\s*$/.test(prefix)) {
           const name = callable.get(canonical(token));
           if (name) return new vscode.Hover(docs(name,api[name]),word);
           if (token === "Texture" || token === "noTexture") {
             return new vscode.Hover(token === "Texture"
-              ? "Identificador de textura. Cárgala con loadTexture y libérala con freeTexture."
-              : "Identificador reservado para una variable sin textura.",word);
+              ? "Texture handle. Load it with loadTexture and release it with freeTexture."
+              : "Reserved handle for a variable without a texture.",word);
           }
         }
         if (/^\s*proc\s+$/.test(prefix) && callbacks[token]) {
@@ -209,34 +209,34 @@ function activate(context) {
     vscode.languages.registerDefinitionProvider(selector,{provideDefinition})
   );
 
-  const command = (name,fn) => context.subscriptions.push(vscode.commands.registerCommand(`neoferret.${name}`,async () => {
+  const command = (name,fn) => context.subscriptions.push(vscode.commands.registerCommand(`neomink.${name}`,async () => {
     try { await fn(); }
-    catch (error) { vscode.window.showErrorMessage(`NeoFerret: ${error.message}`); }
+    catch (error) { vscode.window.showErrorMessage(`NeoMink: ${error.message}`); }
   }));
   command("selectLanguage", async () => {
     const doc = vscode.window.activeTextEditor?.document;
     if (doc?.fileName.endsWith(".nim")) check(await vscode.languages.setTextDocumentLanguage(doc,LANGUAGE));
-    else vscode.window.showInformationMessage("Abre un archivo .nim para usar el modo NeoFerret.");
+    else vscode.window.showInformationMessage("Open a .nim file to use NeoMink mode.");
   });
   command("runProject",async () => {
     const root = await activeRoot();
-    if (root) await startTask("Ejecutar proyecto",["run","--trusted",root.fsPath],root);
+    if (root) await startTask("Run project",["run","--trusted",root.fsPath],root);
   });
   command("packProject",async () => {
     const root = await activeRoot();
     if (!root || !allowed()) return;
     const target = await vscode.window.showSaveDialog({
-      defaultUri:vscode.Uri.file(path.join(path.dirname(root.fsPath),path.basename(root.fsPath)+".nfapp")),
-      filters:{"Paquete NeoFerret":["nfapp"]}
+      defaultUri:vscode.Uri.file(path.join(path.dirname(root.fsPath),path.basename(root.fsPath)+".mink")),
+      filters:{"NeoMink package":["mink"]}
     });
-    if (target) await startTask("Empaquetar proyecto",["pack",root.fsPath,"-o",target.fsPath],root);
+    if (target) await startTask("Package project",["pack",root.fsPath,"-o",target.fsPath],root);
   });
   command("verifyPackage",async () => {
     if (!allowed()) return;
-    const target = await vscode.window.showOpenDialog({canSelectMany:false,filters:{"Paquete NeoFerret":["nfapp"]}});
-    if (target?.length) await startTask("Verificar paquete",["verify",target[0].fsPath]);
+    const target = await vscode.window.showOpenDialog({canSelectMany:false,filters:{"NeoMink package":["mink"]}});
+    if (target?.length) await startTask("Verify package",["verify",target[0].fsPath]);
   });
-  command("doctor",async () => startTask("Diagnosticar instalación",["doctor"]));
+  command("doctor",async () => startTask("Check installation",["doctor"]));
 }
 
 async function provideDefinition(doc,pos) {
@@ -250,7 +250,7 @@ async function provideDefinition(doc,pos) {
   const onImport = imported.find(item => item.index <= offset && offset < item.index + item.path.length &&
     doc.positionAt(item.index).line === pos.line && /^\s*import\b/.test(doc.lineAt(pos.line).text));
   const item = onImport || (qualified && imported.find(candidate => canonical(candidate.alias) === canonical(qualified)));
-  if (item && item.path !== "neoferret" && !item.path.startsWith("std/") &&
+  if (item && item.path !== "neomink" && !item.path.startsWith("std/") &&
       item.path.split("/").every(component => /^\w+$/.test(component))) {
     const root = await projectRoot(doc.uri);
     const locations = [vscode.Uri.file(path.dirname(doc.uri.fsPath)),root].filter(Boolean);
@@ -276,7 +276,7 @@ async function provideDefinition(doc,pos) {
 
 function allowed() {
   if (vscode.workspace.isTrusted) return true;
-  vscode.window.showWarningMessage("NeoFerret ejecuta herramientas solo en espacios de trabajo de confianza.");
+  vscode.window.showWarningMessage("NeoMink commands require a trusted workspace.");
   return false;
 }
 
@@ -292,16 +292,16 @@ async function activeRoot() {
     const entry = vscode.Uri.joinPath(folder,"main.nim");
     if (await exists(entry)) {
       const stat = await vscode.workspace.fs.stat(entry);
-      if (await exists(vscode.Uri.joinPath(folder,"neoferret.json")) ||
+      if (await exists(vscode.Uri.joinPath(folder,"neomink.json")) ||
           (stat.size <= MAX_SOURCE && isGameSource(Buffer.from(await vscode.workspace.fs.readFile(entry)).toString("utf8")))) {
         root = folder;
       }
     }
   }
   if (root && !await exists(vscode.Uri.joinPath(root,"main.nim"))) root = undefined;
-  if (!root) { vscode.window.showInformationMessage("Abre un proyecto NeoFerret con main.nim."); return; }
+  if (!root) { vscode.window.showInformationMessage("Open a NeoMink project containing main.nim."); return; }
   if (doc?.isDirty && !await doc.save()) {
-    vscode.window.showWarningMessage("Guarda el archivo activo antes de continuar.");
+    vscode.window.showWarningMessage("Save the active file before continuing.");
     return;
   }
   return root;
@@ -312,12 +312,12 @@ async function startTask(label,args,root) {
   const folder = root && vscode.workspace.getWorkspaceFolder(root);
   const configured = vscode.workspace.getConfiguration(LANGUAGE,root).get("executablePath","");
   const installed = process.platform === "linux" && process.env.HOME
-    ? vscode.Uri.file(path.join(process.env.HOME,".local/bin/neoferret")) : undefined;
+    ? vscode.Uri.file(path.join(process.env.HOME,".local/bin/neomink")) : undefined;
   let executable = configured;
-  if (!executable) executable = installed && await exists(installed) ? installed.fsPath : "neoferret";
+  if (!executable) executable = installed && await exists(installed) ? installed.fsPath : "neomink";
   const options = root ? {cwd:root.fsPath} : {};
-  const task = new vscode.Task({type:"neoferret",operation:args[0]},folder || vscode.TaskScope.Workspace,
-    label,"NeoFerret",new vscode.ProcessExecution(executable,args,options),args[0] === "run" ? ["$neoferret"] : []);
+  const task = new vscode.Task({type:"neomink",operation:args[0]},folder || vscode.TaskScope.Workspace,
+    label,"NeoMink",new vscode.ProcessExecution(executable,args,options),args[0] === "run" ? ["$neomink"] : []);
   task.presentationOptions = {reveal:vscode.TaskRevealKind.Always};
   await vscode.tasks.executeTask(task);
 }

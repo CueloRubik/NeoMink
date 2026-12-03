@@ -1,9 +1,9 @@
 {
-  "name": "neoferret",
-  "displayName": "NeoFerret",
+  "name": "neomink",
+  "displayName": "NeoMink",
   "publisher": "CueloRubik",
-  "description": "Herramientas de edición para juegos NeoFerret en Nim.",
-  "version": "0.0.16",
+  "description": "Language tools for NeoMink projects written in Nim.",
+  "version": "0.0.17",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -16,15 +16,15 @@
   "activationEvents": [
     "onStartupFinished",
     "onLanguage:nim",
-    "onLanguage:neoferret",
-    "workspaceContains:neoferret.json"
+    "onLanguage:neomink",
+    "workspaceContains:neomink.json"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "El resaltado y el análisis local funcionan. Ejecutar el motor requiere confianza.",
+      "description": "Syntax highlighting and local analysis are available. Running NeoMink requires a trusted workspace.",
       "restrictedConfigurations": [
-        "neoferret.executablePath"
+        "neomink.executablePath"
       ]
     },
     "virtualWorkspaces": false
@@ -32,61 +32,68 @@
   "contributes": {
     "languages": [
       {
-        "id": "neoferret",
+        "id": "neomink",
         "aliases": [
-          "NeoFerret"
+          "NeoMink"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icon.png",
+          "dark": "./icon.png"
+        }
       }
     ],
     "grammars": [
       {
-        "language": "neoferret",
-        "scopeName": "source.neoferret",
-        "path": "./syntaxes/neoferret.tmLanguage.json"
+        "language": "neomink",
+        "scopeName": "source.neomink",
+        "path": "./syntaxes/neomink.tmLanguage.json"
       }
     ],
     "snippets": [
       {
-        "language": "neoferret",
-        "path": "./snippets/neoferret.json"
+        "language": "neomink",
+        "path": "./snippets/neomink.json"
       }
     ],
     "commands": [
       {
-        "command": "neoferret.selectLanguage",
-        "title": "NeoFerret: activar modo en el archivo"
+        "command": "neomink.selectLanguage",
+        "title": "NeoMink: Set language mode"
       },
       {
-        "command": "neoferret.runProject",
-        "title": "NeoFerret: ejecutar proyecto",
-        "icon": "$(play)"
+        "command": "neomink.runProject",
+        "title": "NeoMink: Run project",
+        "icon": {
+          "light": "./icon.png",
+          "dark": "./icon.png"
+        }
       },
       {
-        "command": "neoferret.packProject",
-        "title": "NeoFerret: empaquetar proyecto"
+        "command": "neomink.packProject",
+        "title": "NeoMink: Package project"
       },
       {
-        "command": "neoferret.verifyPackage",
-        "title": "NeoFerret: verificar paquete"
+        "command": "neomink.verifyPackage",
+        "title": "NeoMink: Verify package"
       },
       {
-        "command": "neoferret.doctor",
-        "title": "NeoFerret: diagnosticar instalación"
+        "command": "neomink.doctor",
+        "title": "NeoMink: Check installation"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "neoferret.runProject",
-          "when": "editorLangId == neoferret && isWorkspaceTrusted",
+          "command": "neomink.runProject",
+          "when": "editorLangId == neomink && isWorkspaceTrusted",
           "group": "navigation@20"
         }
       ]
     },
     "taskDefinitions": [
       {
-        "type": "neoferret",
+        "type": "neomink",
         "required": [
           "operation"
         ],
@@ -98,26 +105,26 @@
       }
     ],
     "configuration": {
-      "title": "NeoFerret",
+      "title": "NeoMink",
       "properties": {
-        "neoferret.autoDetect": {
+        "neomink.autoDetect": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Activa el modo NeoFerret para archivos .nim de un proyecto reconocido."
+          "description": "Use NeoMink mode for Nim files in a recognized project."
         },
-        "neoferret.executablePath": {
+        "neomink.executablePath": {
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Ruta del ejecutable. Si se omite, usa ~/.local/bin/neoferret o el PATH."
+          "description": "Path to the executable. Defaults to ~/.local/bin/neomink or the PATH."
         }
       }
     },
     "problemMatchers": [
       {
-        "name": "neoferret",
-        "owner": "neoferret-runtime",
+        "name": "neomink",
+        "owner": "neomink-runtime",
         "fileLocation": "absolute",
         "pattern": {
           "regexp": "^NF(?:03|04|05|06) (.*\\.nim)\\((\\d+),\\s*(\\d+)\\)\\s*(.+)$",
@@ -129,7 +136,7 @@
       }
     ],
     "configurationDefaults": {
-      "[neoferret]": {
+      "[neomink]": {
         "editor.tabSize": 2,
         "editor.insertSpaces": true
       }

@@ -1,0 +1,145 @@
+# NeoMink 0.0.17 API reference
+
+## Lifecycle
+
+Export the callbacks you need from `main.nim`. The runtime checks their signatures before opening a window.
+
+```nim
+proc load*() = discard
+proc keyPressed*(key: string) = discard
+proc keyRepeated*(key: string) = discard
+proc keyReleased*(key: string) = discard
+proc textEntered*(text: string) = discard
+proc textEditing*(text: string) = discard
+proc update*(dt: float) = discard
+proc draw*() = discard
+proc shutdown*() = discard
+```
+
+The host evaluates the main module, opens the window, and calls `load`. Each frame handles up to 256 SDL events, updates state, clears the target to black, draws and presents. It targets 60 frames per second. The first `dt` is zero, subsequent values are elapsed seconds capped at 0.25. Input arrives in event order. Losing focus releases held keys in alphabetical order. `quit` lets the current callback finish and skips later phases. Normal exits call `shutdown`. Fatal errors release host resources and skip guest shutdown.
+
+## Runtime module
+
+**All** includes all callbacks and shutdown. **Active** includes load, input, update and draw. **Input** means a key or text callback. Auxiliary procedures run in the calling callback's phase.
+
+| Signature | Phase | Behavior |
+|---|---|---|
+| `type Texture = distinct int` | Value | Opaque texture identity that can be copied and compared. |
+| `noTexture: Texture` | Value | Empty handle for initialization. |
+| `a == b: bool` for two textures | All | Compares handles by identity. |
+| `neomink.log(message: string)` | All | Writes to stderr. Accepts up to 8192 bytes. |
+| `neomink.quit()` | Active | Requests a normal shutdown after the current callback. |
+| `neomink.width(): int` | All | Logical window width. |
+| `neomink.height(): int` | All | Logical window height. |
+| `neomink.keyDown(key: string): bool` | Active | Returns whether the physical key is held. |
+| `neomink.modifierDown(name: string): bool` | Active | Returns Shift, Ctrl, or Alt from the last focused keyboard event. |
+| `neomink.textCursorX(text: string, index: int, scale: int): float` | Active | Returns the logical cursor position at a UTF-8 boundary. |
+| `neomink.textIndexAt(text: string, x: float, scale: int): int` | Active | Returns the closest UTF-8 byte offset at the given X position. |
+| `neomink.setDrawClip(x: int, y: int, w: int, h: int)` | draw | Clips subsequent drawing to the given rectangle. |
+| `neomink.resetDrawClip()` | draw | Removes the drawing clip. |
+| `neomink.mouseInside(): bool` | Active | Returns whether the pointer is inside the focused logical area. |
+| `neomink.mouseX(): float` | Active | Logical X coordinate, or -1.0 outside the project area. |
+| `neomink.mouseY(): float` | Active | Logical Y coordinate, or -1.0 outside the project area. |
+| `neomink.mouseDown(button: string): bool` | Active | Returns whether left, middle, or right is held. |
+| `neomink.mousePressed(button: string): bool` | Active | Returns whether the button was pressed this frame. |
+| `neomink.mouseReleased(button: string): bool` | Active | Returns whether the button was released this frame. |
+| `neomink.isApplication(): bool` | All | Returns whether the manifest declares kind: app. |
+| `neomink.loadState(): string` | load, update | Reads up to 64 KiB of application state. |
+| `neomink.saveState(text: string)` | load, update, shutdown | Saves UTF-8 state for the application ID. |
+| `neomink.setTextInput(enabled: bool)` | load, input, update | Enables or disables system text input. |
+| `neomink.setTextInputArea(x: int, y: int, w: int, h: int, cursor: int)` | load, input, update | Positions the input method candidate area in logical coordinates. |
+| `neomink.clipboardText(): string` | input | Reads up to 64 KiB of plain text from the clipboard. |
+| `neomink.setClipboardText(text: string): bool` | input | Writes UTF-8 plain text to the clipboard and returns whether it succeeded. |
+| `neomink.drawText(text: string, x: float, y: float, scale: int, r: int, g: int, b: int, a: int)` | draw | Draws one Unicode line at an integer scale from 1 to 8. |
+| `neomink.len(text: string): int` | All | Returns the UTF-8 byte count. |
+| `neomink.toFloat(value: int): float` | All | Converts an integer to a float. |
+| `neomink.toInt(value: float): int` | All | Truncates toward zero and checks the int64 range. |
+| `neomink.clear(r: int, g: int, b: int, a: int)` | draw | Clears the background with channels from 0 to 255. |
+| `neomink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
+| `neomink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
+| `neomink.loadTexture(path: string): Texture` | load, update | Loads a 24- or 32-bit BI_RGB BMP from assets/. |
+| `neomink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
+| `neomink.textureWidth(texture: Texture): int` | Active | Original width in pixels. |
+| `neomink.textureHeight(texture: Texture): int` | Active | Original height in pixels. |
+| `neomink.drawTexture(texture: Texture, x: float, y: float, w: float, h: float)` | draw | Draws and scales the entire texture. |
+| `neomink.drawTextureRegion(texture: Texture, sx: int, sy: int, sw: int, sh: int, x: float, y: float, w: float, h: float)` | draw | Draws a source rectangle that fits inside the texture. |
+
+### Input and clipboard
+
+Keys are physical SDL scancodes. NeoMink names `a` through `z`, `0` through `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `delete`, `home`, `end`, and the four arrow keys. The API accepts names in either case. `keyPressed` and `keyReleased` describe transitions, and `keyRepeated` reports OS repeats while the key is held. Modifiers `shift`, `ctrl`, and `alt` are sampled with keyboard events.
+
+Pointer coordinates are logical and letterbox-aware, with `-1.0` outside the window's active area. Button names are `left`, `middle`, and `right`. Press and release can both be true in the same frame. Focus loss or leaving the logical area releases held mouse buttons.
+
+Text input is opt-in. Turn it on with `setTextInput(true)` for an active editor. `textEntered` delivers committed UTF-8 and `textEditing` delivers provisional input, including an empty string when composition ends. `setTextInputArea` takes an in-window logical rectangle with positive dimensions. Its last argument is the horizontal caret offset relative to the rectangle, from 0 to its width.
+
+Use `clipboardText()` and `setClipboardText(text)` from an input callback, for instance after Ctrl+V or Ctrl+C. These methods work with plain UTF-8 without NUL and a maximum of 64 KiB. The read returns an empty string for absent, unavailable, oversized or invalid text. The write returns false if the input is invalid or the platform rejects it. An unsupported phase raises a diagnostic. A text field leaves its selection unchanged when a paste exceeds its limit or contains a line break.
+
+### Rendering
+
+Coordinates start at the upper left. Colors range from 0 to 255 per channel. Rectangles accept finite coordinates and dimensions in ±1,048,576, with nonnegative widths and heights. A zero-sided rectangle draws nothing. Clip rectangles use integer logical coordinates, positive dimensions, and fit inside the window. Each frame starts unclipped. The target-wide clear operation fills the entire target.
+
+Pango draws single UTF-8 lines with up to 2048 bytes and without ASCII control characters. Scale is an integer from 1 to 8. `textCursorX` accepts a byte index on a code point boundary, including zero and the total byte length. `textIndexAt` maps back from logical X relative to the line origin. Both use the same font as `drawText`.
+
+BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
+
+### Resources and state
+
+Pass asset paths relative to `assets/`. Paths are ASCII segments, with no absolute paths, backslashes, or dot segments. Text assets are UTF-8 without BOM or NUL and at most 1 MiB. Project state is UTF-8 without NUL, at most 64 KiB, and is atomically replaced under the manifest's application ID. On Linux the state root is `$XDG_DATA_HOME/neomink/state`, or `~/.local/share/neomink/state` by default. A missing state file reads as an empty string.
+
+## UI module
+
+Import `neomink_ui`. Initialize controls in `load` so the window and text geometry are available.
+
+| Symbol | Use |
+|---|---|
+| `Bounds`, `Color` | An integer rectangle tuple and an RGB tuple. |
+| `verticalStack(box, gap)`, `stack.takeRow(height)` | Allocate equal-width rows top to bottom with a fixed gap. A row must be positive and fit in the supplied bounds. |
+| `initButton(box, caption)` | Measure a reusable button. Query `clicked` in update and call `drawButton(button, focused, primary)` during draw. |
+| `initTextField(box, value, limit)` | Create a one-line editor with a limit clamped to 1–128 UTF-8 bytes and an initial value. Fetch its value with `field.text()`. |
+| `field.insert(value)`, `field.editKey(key, shift, control)` | Replace the selection or use keyboard editing. Both report whether the field changed. |
+| `field.selectedText()`, `field.clipboardKey(key)` | Read the current selection or handle a clipboard shortcut. Call the shortcut helper in a keyboard callback. |
+| `field.preview(value)`, `field.composing()`, `field.endInteraction()` | Update IME composition, test whether it's active, or clear composition and pointer interaction on a view change. |
+| `field.startPointer(x)`, `field.movePointer(x)`, `field.stopPointer()` | Place the caret or select by dragging. `field.syncInputArea()` updates the candidate position. |
+| `field.drawField(focused)`, `field.drawComposition(x, y)` | Draw an editor with scrolling and clipping, or its current composition preview. |
+| `nextFocus(current, count, backwards)` | Wrap an index around a row of focusable controls. |
+| `area(box, color)`, `label(text, x, y, scale, color)` | Draw a solid area or a text label. |
+
+Field navigation and deletion work by Unicode code point. Selection painting assumes a single left-to-right run. See [Note Desk](../examples/note-desk/main.nim) for putting editing and preview views together.
+
+## Project and package formats
+
+The root contains `main.nim` and may contain a `neomink.json` manifest, modules and `assets/`. A manifest has a 16 KiB limit. Example:
+
+```json
+{
+  "neomink": "0.1.0",
+  "kind": "app",
+  "id": "my-notes",
+  "version": "1.0.0",
+  "title": "My Notes",
+  "width": 640,
+  "height": 360
+}
+```
+
+The required fields in a present manifest are the schema key, title, width, and height. If present, `kind` is `app` or `game`. An app must use a 1–64 character lowercase ASCII ID made of letters, digits and hyphens, with an alphanumeric first and last character. Titles are 1–120 UTF-8 bytes with no ASCII controls. Each window dimension is 1–4096. A manifestless project opens as an 800×450 game.
+
+`pack` emits a deterministic `.mink` package. It starts with `NEOMINK1` and stores a ZIP with sorted entries and fixed timestamps. Files are stored without compression and `.git` and `.vscode` folders are omitted. Packages have at most 4096 entries, 64 MiB per file and 256 MiB in total on disk and expanded. Verification checks entry paths, limits and CRCs. Execution prepares a private temporary folder. Old package signatures and the older project manifest and import names remain readable for compatibility.
+
+## Installed commands
+
+| Command | Effect |
+|---|---|
+| `neomink` | Opens the launcher. |
+| `neomink <folder-or-package>` | Asks for confirmation in the graphical session and opens the project. |
+| `neomink run --trusted <folder-or-package>` | Runs a trusted project without the graphical confirmation. |
+| `neomink new [--app] <folder>` | Creates a new project. |
+| `neomink pack <folder> [-o <file.mink>]` | Creates a new package outside the project. Existing destinations are protected. |
+| `neomink verify <file.mink>` | Validates format and resources without running code. |
+| `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
+| `neomink doctor [--json]` | Checks the runtime installation. |
+| `neomink --version`, `neomink --help` | Reports the version or command usage. |
+
+Exit codes are 0 for success, 2 for command usage, 3 for a project or package error, 4 for compilation or callback signatures, 5 for guest/API errors, and 6 for platform and runtime setup errors. Located Nim diagnostics use `path(line, column)` and are recognized by the VS Code problem matcher.
+
+See the [extension instructions](../extensions/vscode/README.md), [programming guide](programming-guide.md), and [roadmap](roadmap.md).

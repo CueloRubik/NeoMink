@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "id": "circuito-prisma",
+  "version": "1.0.0",
+  "title": "Prism Circuit",
+  "width": 720,
+  "height": 520,
+  "maintainer": "NeoMink Team <neomink@example.org>"
+}

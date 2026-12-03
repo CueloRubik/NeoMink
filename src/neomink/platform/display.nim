@@ -1,0 +1,147 @@
+import std/os
+
+const bridgeDir = currentSourcePath().parentDir
+{.compile: "sdl_bridge.c".}
+{.compile: "text_linux.c".}
+{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0".}
+{.passC: "-I" & bridgeDir.quoteShell.}
+
+type
+  DisplayError* = object of CatchableError
+  Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
+  NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
+  MouseState* = enum
+    mouseHeld, mouseBegan, mouseEnded
+  Rgba* = array[4, cint]
+  EventKind* = enum
+    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText, repeated
+  InputEvent* = tuple[kind: EventKind, value: string]
+
+{.push cdecl, header: "sdl_bridge.h".}
+proc openNative(title: cstring; width, height: cint): ptr Display {.importc: "neomink_open".}
+proc close*(display: ptr Display) {.importc: "neomink_close".}
+proc errorText(): cstring {.importc: "neomink_error".}
+proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
+proc confirmNative(message: cstring): cint {.importc: "neomink_confirm".}
+proc homeNative(path: ptr cstring): cint {.importc: "neomink_home".}
+proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
+proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
+proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neomink_text_input".}
+proc inputAreaNative(display: ptr Display; x, y, w, h, cursor: cint): bool {.importc: "neomink_text_input_area".}
+proc modifiers*(display: ptr Display): cuint {.importc: "neomink_modifiers".}
+proc clipNative(display: ptr Display; x, y, w, h: cint): bool {.importc: "neomink_clip".}
+proc unclipNative(display: ptr Display): bool {.importc: "neomink_unclip".}
+proc cursorNative(text: cstring; scale, index: cint; x: ptr cfloat): bool {.importc: "neomink_cursor_x".}
+proc indexNative(text: cstring; scale: cint; x: cfloat; index: ptr cint): bool {.importc: "neomink_index_at".}
+proc clipboardNative(): cstring {.importc: "neomink_clipboard_text".}
+proc setClipboardNative(text: cstring): bool {.importc: "neomink_set_clipboard_text".}
+proc hasFocus*(display: ptr Display): bool {.importc: "neomink_focused".}
+proc setColor(display: ptr Display; r, g, b, a: cint): bool {.importc: "neomink_color".}
+proc clearNative(display: ptr Display): bool {.importc: "neomink_clear".}
+proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "neomink_fill".}
+proc presentNative(display: ptr Display): bool {.importc: "neomink_present".}
+proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neomink_texture".}
+proc destroy*(texture: ptr NativeTexture) {.importc: "neomink_texture_destroy".}
+proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neomink_texture_draw".}
+proc beginInput*(display: ptr Display) {.importc: "neomink_begin_input".}
+proc getPointer(display: ptr Display; x, y: ptr cfloat): bool {.importc: "neomink_pointer".}
+proc getMouseButtons(display: ptr Display; state: cint): cuint {.importc: "neomink_mouse_buttons".}
+proc drawTextNative(display: ptr Display; text: cstring; x, y: cfloat; scale: cint): bool
+  {.importc: "neomink_text".}
+{.pop.}
+
+proc require(ok: bool) =
+  if not ok:
+    raise newException(DisplayError, $errorText())
+
+proc openDisplay*(title: string; width, height: int): ptr Display =
+  result = openNative(title.cstring, width.cint, height.cint)
+  require(result != nil)
+
+proc showNotice*(message: string; error = false) =
+  require showNativeNotice(message.cstring, error)
+
+proc confirmRun*(message: string): bool =
+  let choice = confirmNative(message.cstring)
+  require(choice >= 0)
+  choice == 1
+
+proc chooseProject*(): string =
+  var path: cstring
+  let status = homeNative(addr path)
+  require(status >= 0)
+  if status == 1:
+    defer: freeNativePath(path)
+    result = $path
+
+proc nextEvent*(display: ptr Display): InputEvent =
+  var value: cstring
+  result.kind = EventKind(nextNative(display, addr value))
+  if value != nil:
+    result.value = $value
+
+proc setTextInput*(display: ptr Display; enabled: bool) =
+  require textInputNative(display, enabled)
+
+proc setTextInputArea*(display: ptr Display; x, y, w, h, cursor: cint) =
+  require inputAreaNative(display, x, y, w, h, cursor)
+
+proc setClip*(display: ptr Display; x, y, w, h: int) =
+  require clipNative(display, cint(x), cint(y), cint(w), cint(h))
+
+proc resetClip*(display: ptr Display) =
+  require unclipNative(display)
+
+proc textCursorX*(text: string; scale, index: int): float =
+  var x: cfloat
+  require cursorNative(text.cstring, cint(scale), cint(index), addr x)
+  float(x)
+
+proc textIndexAt*(text: string; scale: int; x: float): int =
+  var index: cint
+  require indexNative(text.cstring, cint(scale), cfloat(x), addr index)
+  int(index)
+
+proc clipboardText*(limit: int): string =
+  let native = clipboardNative()
+  if native == nil: return ""
+  defer: freeNativePath(native)
+  var size = 0
+  while size < limit and native[size] != '\0':
+    inc size
+  if native[size] == '\0':
+    result = $native
+
+proc setClipboardText*(text: string): bool =
+  setClipboardNative(text.cstring)
+
+proc clear*(display: ptr Display; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require clearNative(display)
+
+proc fill*(display: ptr Display; rect: array[4, cfloat]; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require fillNative(display, rect[0], rect[1], rect[2], rect[3])
+
+proc present*(display: ptr Display) =
+  require presentNative(display)
+
+proc uploadTexture*(display: ptr Display; width, height: int; rgb: string): ptr NativeTexture =
+  result = createTexture(display, cint(width), cint(height), unsafeAddr rgb[0])
+  require(result != nil)
+
+proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]; source: ptr cfloat = nil) =
+  require drawNative(display, texture, source, rect[0], rect[1], rect[2], rect[3])
+
+proc pointer*(display: ptr Display): tuple[inside: bool, x, y: float] =
+  var x, y: cfloat
+  result.inside = getPointer(display, addr x, addr y)
+  result.x = float(x)
+  result.y = float(y)
+
+proc mouseButton*(display: ptr Display; state: MouseState; button: int): bool =
+  (getMouseButtons(display, cint(ord(state))) and (1.cuint shl button)) != 0
+
+proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))

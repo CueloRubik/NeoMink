@@ -8,10 +8,10 @@ from xml.sax.saxutils import quoteattr
 root = Path(__file__).resolve().parents[1] / "extensions" / "vscode"
 package = json.loads((root / "package.json").read_text(encoding="utf-8"))
 if len(sys.argv) != 2:
-    raise SystemExit("Uso: build-vsix.py <archivo.vsix>")
+    raise SystemExit("Usage: build-vsix.py <file.vsix>")
 target = Path(sys.argv[1])
 if target.suffix != ".vsix":
-    raise SystemExit("La salida debe terminar en .vsix")
+    raise SystemExit("Output must end in .vsix")
 
 identity = " ".join(f"{key}={quoteattr(package[field])}" for key, field in (
     ("Id", "name"), ("Version", "version"), ("Publisher", "publisher")))
@@ -19,9 +19,9 @@ engine = quoteattr(package["engines"]["vscode"])
 manifest = f'''<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity {identity} Language="es"/>
-    <DisplayName>NeoFerret</DisplayName>
-    <Description>Herramientas de edición para juegos NeoFerret.</Description>
+    <Identity {identity} Language="en"/>
+    <DisplayName>NeoMink</DisplayName>
+    <Description>Language tools for NeoMink projects.</Description>
     <Icon>extension/icon.png</Icon>
     <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value={engine}/></Properties>
   </Metadata>
@@ -45,7 +45,7 @@ types = '''<?xml version="1.0" encoding="utf-8"?>
 '''
 
 files = ["package.json", "README.md", "icon.png", "catalog.js", "model.js", "extension.js",
-         "language-configuration.json", "syntaxes/neoferret.tmLanguage.json", "snippets/neoferret.json"]
+         "language-configuration.json", "syntaxes/neomink.tmLanguage.json", "snippets/neomink.json"]
 
 def add(archive, name, content):
     item = zipfile.ZipInfo(name)

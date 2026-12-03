@@ -1,0 +1,21 @@
+#ifndef NEOMINK_TEXT_LINUX_H
+#define NEOMINK_TEXT_LINUX_H
+#include <SDL3/SDL.h>
+
+enum { NEOMINK_TEXT_SLOTS = 32 };
+typedef struct {
+    SDL_Texture *texture;
+    char *text;
+    int pixels, width, height, left, top;
+} NeoMinkTextEntry;
+typedef struct {
+    NeoMinkTextEntry entries[NEOMINK_TEXT_SLOTS];
+    unsigned int next;
+} NeoMinkTextCache;
+
+bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
+                     const char *text, float x, float y, int pixels, SDL_Color color);
+bool neomink_text_cursor(const char *text, int pixels, int index, float *x);
+bool neomink_text_index(const char *text, int pixels, float x, int *index);
+void neomink_text_close(NeoMinkTextCache *cache);
+#endif

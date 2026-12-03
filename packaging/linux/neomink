@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from zipfile import BadZipFile
+from zlib import error as CompressionError
+
+sys.dont_write_bytecode = True
+from neomink_package import pack, read_package, entries_for, parse_manifest, MANIFEST_NAMES
+
+ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
+PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
+
+
+def home():
+    while True:
+        selected = subprocess.run([ENGINE, "--welcome"], stdout=subprocess.PIPE, check=False)
+        if selected.returncode or not selected.stdout:
+            return selected.returncode
+        selection = os.fsdecode(selected.stdout)
+        if selection in ("::file", "::folder"):
+            selection = choose_path(selection == "::folder")
+        if selection:
+            launch(Path(selection), graphical=True)
+
+
+def choose_path(folder):
+    dialog = shutil.which("zenity")
+    if not dialog:
+        report("The file picker requires Zenity. You can drop a project on the window.", graphical=True)
+        return ""
+    options = ["--directory"] if folder else ["--file-filter=NeoMink projects | *.mink", "--file-filter=All files | *"]
+    result = subprocess.run([dialog, "--file-selection", "--title=Open NeoMink project", *options],
+                            capture_output=True, check=False)
+    if result.returncode not in (0, 1):
+        report("Could not open the file picker. You can drop a project on the window.", graphical=True)
+    return os.fsdecode(result.stdout.rstrip(b"\n")) if result.returncode == 0 else ""
+
+
+def pack_command(args):
+    if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "-o"):
+        print("Usage: neomink pack <folder> [-o <file.mink>]", file=sys.stderr)
+        return 2
+    root = Path(args[0])
+    try:
+        if len(args) == 3:
+            output = Path(args[2])
+        else:
+            project = root.resolve()
+            current = Path.cwd()
+            destination = project.parent if current.is_relative_to(project) else current
+            output = destination / (project.name + ".mink")
+        pack(root, output)
+    except (OSError, ValueError, RuntimeError) as error:
+        return report(str(error), graphical=False)
+    print(output)
+    return 0
+
+
+def verify_command(args):
+    if len(args) != 1:
+        print("Usage: neomink verify <file.mink>", file=sys.stderr)
+        return 2
+    try:
+        count = read_package(Path(args[0]))
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical=False)
+    print(f"Valid package. Files: {count}")
+    return 0
+
+
+STARTER = """import neomink
+
+var x = 28.0
+
+proc update*(dt: float) =
+  if neomink.keyDown("left"):
+    x = max(0.0, x - 180.0 * dt)
+  if neomink.keyDown("right"):
+    x = min(neomink.toFloat(neomink.width()) - 32.0, x + 180.0 * dt)
+  if neomink.keyDown("escape"):
+    neomink.quit()
+
+proc draw*() =
+  neomink.clear(28, 25, 46, 255)
+  neomink.fillRect(x, 160.0, 32.0, 32.0, 178, 135, 238, 255)
+"""
+
+
+APP_STARTER = """import neomink
+
+var count = 0
+
+proc load*() =
+  for ch in neomink.loadState():
+    if ch >= '0' and ch <= '9' and count < 1000:
+      count = count * 10 + ord(ch) - ord('0')
+
+proc update*(dt: float) =
+  if neomink.mousePressed("left") and count < 1000:
+    inc count
+    neomink.saveState($count)
+  if neomink.keyDown("escape"):
+    neomink.quit()
+
+proc draw*() =
+  neomink.clear(245, 247, 252, 255)
+  neomink.drawText("Persistent counter", 32.0, 40.0, 3, 31, 39, 58, 255)
+  neomink.drawText($count, 32.0, 110.0, 4, 77, 65, 161, 255)
+  neomink.drawText("Click to add one. Press Esc to close.", 32.0, 215.0, 1, 82, 94, 117, 255)
+"""
+
+
+def new_command(args):
+    application = len(args) == 2 and args[0] == "--app"
+    if not application and (len(args) != 1 or args[0].startswith("--")):
+        print("Usage: neomink new [--app] <new-folder>", file=sys.stderr)
+        return 2
+    target = Path(args[-1]).absolute()
+    project_id = re.sub(r"[^a-z0-9]+", "-", target.name.lower()).strip("-")[:48].rstrip("-") or "project"
+    title = " ".join(target.name.split()).encode("utf-8")[:120].decode("utf-8", "ignore").strip()
+    manifest = {"neomink": "0.1.0", "id": project_id, "version": "0.1.0",
+                "title": title or "New project",
+                "width": 640, "height": 360, "maintainer": "NeoMink Team <games@example.org>"}
+    if application:
+        manifest["kind"] = "app"
+    try:
+        target.mkdir()
+        try:
+            (target / "main.nim").write_text(APP_STARTER if application else STARTER, encoding="utf-8")
+            (target / "neomink.json").write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError:
+            shutil.rmtree(target)
+            raise
+    except OSError as error:
+        return report(str(error), graphical=False)
+    print(target)
+    return 0
+
+
+def info_command(args):
+    if len(args) != 1:
+        print("Usage: neomink info <folder|file.mink>", file=sys.stderr)
+        return 2
+    source = Path(args[0])
+    try:
+        kind = describe(source)
+        if kind == "folder":
+            entries = entries_for(source)
+            manifest = None
+            manifests = {name: path for name, path, _ in entries if name in MANIFEST_NAMES}
+            for name in MANIFEST_NAMES:
+                if name in manifests:
+                    with manifests[name].open("rb") as stream:
+                        manifest = parse_manifest(stream.read(16_385))
+                    break
+            result = {"files": len(entries), "manifest": manifest}
+        else:
+            result = read_package(source, inspect=True)
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical=False)
+    print(json.dumps({"kind": kind, **result}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def doctor_command(args):
+    if args not in ([], ["--json"]):
+        print("Usage: neomink doctor [--json]", file=sys.stderr)
+        return 2
+    checks = {
+        "engine": ENGINE.is_file() and os.access(ENGINE, os.X_OK),
+        "nimRuntime": (ENGINE.parent / "runtime/nim/system.nim").is_file(),
+        "guestApi": (ENGINE.parent / "runtime/guest/neomink.nim").is_file(),
+        "sdl3": (ENGINE.parent / "lib/libSDL3.so.0").is_file(),
+    }
+    version = None
+    detail = None
+    if checks["engine"]:
+        try:
+            result = subprocess.run([ENGINE, "--version"], capture_output=True, text=True,
+                                    timeout=5, check=False)
+            checks["engine"] = result.returncode == 0
+            version = result.stdout.strip() if checks["engine"] else None
+            detail = result.stderr.strip() or None
+        except (OSError, subprocess.TimeoutExpired) as error:
+            checks["engine"] = False
+            detail = str(error)
+    ok = all(checks.values())
+    if args:
+        print(json.dumps({"ok": ok, "version": version, "checks": checks, "detail": detail},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(version or "NeoMink")
+        for name, available in checks.items():
+            print(f"{name}: {'ok' if available else 'missing or unavailable'}")
+        if detail:
+            print(detail)
+    return 0 if ok else 6
+
+
+def describe(source):
+    if source.is_dir() and (source / "main.nim").is_file():
+        return "folder"
+    if source.is_file() and source.suffix in (".mink", ".nfapp", ".nfp", ".nfgame"):
+        return "package"
+    raise ValueError("Open a folder containing main.nim or a .mink package.")
+
+
+def report(message, graphical):
+    print(f"NF03 {message}", file=sys.stderr)
+    if graphical:
+        subprocess.run([ENGINE, "--notice-error", message], check=False)
+    return 3
+
+
+def run_folder(folder, graphical):
+    command = [ENGINE, "run", "--trusted", folder]
+    if not graphical:
+        result = subprocess.run(command, check=False)
+    else:
+        with tempfile.TemporaryFile() as diagnostics:
+            result = subprocess.run(command, stderr=diagnostics, check=False)
+            if result.returncode:
+                size = diagnostics.tell()
+                diagnostics.seek(max(0, size - 4096))
+                message = diagnostics.read().decode("utf-8", "replace").strip()
+                subprocess.run(
+                    [ENGINE, "--notice-error", message.replace("\0", "�") or "The project closed with an error."],
+                    check=False,
+                )
+    return result.returncode if result.returncode >= 0 else 128 - result.returncode
+
+
+def launch(source, graphical=False):
+    source = source.absolute()
+    try:
+        kind = describe(source)
+        if graphical:
+            consent = subprocess.run(
+                [ENGINE, "--confirm-run",
+                 f"Run “{source.name}”?\n\nOnly open projects you trust."],
+                check=False,
+            )
+            if consent.returncode != 0:
+                return consent.returncode
+        if kind == "folder":
+            return run_folder(source, graphical)
+        with tempfile.TemporaryDirectory(prefix="neomink-") as folder:
+            read_package(source, Path(folder))
+            return run_folder(folder, graphical)
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical)
+
+
+def main(args):
+    os.environ["SDL_APP_ID"] = "neomink"
+    libraries = str(ENGINE.parent / "lib")
+    inherited = os.environ.get("LD_LIBRARY_PATH")
+    os.environ["LD_LIBRARY_PATH"] = os.pathsep.join((libraries, inherited)) if inherited else libraries
+    if not args or args == ["--welcome"]:
+        return home()
+    if args == ["--help"]:
+        print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
+              "\n     neomink pack <folder> [-o <file.mink>]"
+              "\n     neomink verify <file.mink>"
+              "\n     neomink info <folder|file.mink>"
+              "\n     neomink new [--app] <new-folder>"
+              "\n     neomink doctor [--json]")
+        return 0
+    if args[0] == "doctor":
+        return doctor_command(args[1:])
+    if args[0] == "new":
+        return new_command(args[1:])
+    if args[0] == "info":
+        return info_command(args[1:])
+    if args[0] == "pack":
+        return pack_command(args[1:])
+    if args[0] == "verify":
+        return verify_command(args[1:])
+    if len(args) == 3 and args[:2] == ["run", "--trusted"]:
+        return launch(Path(args[2]))
+    if len(args) == 1 and not args[0].startswith("-"):
+        return launch(Path(args[0]), graphical=True)
+    os.execv(ENGINE, [str(ENGINE), *args])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

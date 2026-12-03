@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "id": "snake-brasa",
+  "version": "1.0.0",
+  "title": "Ember Snake",
+  "width": 640,
+  "height": 544,
+  "maintainer": "NeoMink Team <neomink@example.org>"
+}

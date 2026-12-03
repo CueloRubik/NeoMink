@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-neomink-app">
+    <comment>NeoMink package</comment>
+    <icon name="neomink-project-014"/>
+    <generic-icon name="neomink-project-014"/>
+    <magic priority="80">
+      <match type="string" value="NEOMINK1" offset="0"/>
+    </magic>
+    <glob pattern="*.mink" weight="80"/>
+  </mime-type>
+</mime-info>

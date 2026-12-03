@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "id": "faro-cristal",
+  "version": "1.0.0",
+  "title": "Crystal Beacon",
+  "width": 624,
+  "height": 520,
+  "maintainer": "NeoMink Team <games@example.org>"
+}

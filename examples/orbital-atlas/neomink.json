@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "id": "atlas-orbital",
+  "version": "1.0.0",
+  "title": "Orbital Atlas",
+  "width": 480,
+  "height": 320,
+  "maintainer": "NeoMink Team <games@example.org>"
+}
