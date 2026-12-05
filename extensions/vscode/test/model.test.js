@@ -8,7 +8,9 @@ const {codeOnly,declarations,imports,isGameSource,callbackIssues,callContext} = 
 test("distinguishes NeoMink imports from normal Nim code and comments",() => {
   a.equal(isGameSource("import os\n"),false);
   a.equal(isGameSource('#[\nimport neomink\n]#\nlet a = """\nimport neomink\n"""'),false);
-  a.equal(isGameSource("import neomink, game/rules"),true);
+  a.equal(isGameSource("import mink, game/rules"),true);
+  a.equal(isGameSource("import neomink"),true);
+  a.equal(isGameSource("import neoferret"),true);
 });
 test("preserves offsets and finds grouped imports",() => {
   const raw = "#[外#[ string ]#]#\nproc draw*() =\n  discard\n";
@@ -27,10 +29,11 @@ test("detects incompatible and duplicate callbacks and missing exports",() => {
 });
 test("counts current call separators and masks incomplete strings",() => {
   a.deepEqual(callContext(codeOnly('neomink.fillRect(f(1, 2), foo[3], ')),{char:"(",name:"fillRect",parameter:2});
+  a.deepEqual(callContext(codeOnly('mink.loadTexture("')), {char:"(",name:"loadTexture",parameter:0});
   a.equal(codeOnly('neomink.keyDown("le').trimEnd(),'neomink.keyDown(');
 });
 test("the catalog covers the guest API",() => {
-  const guest = fs.readFileSync(require("node:path").join(__dirname,"../../../guest/neomink.nim"),"utf8");
+  const guest = fs.readFileSync(require("node:path").join(__dirname,"../../../guest/mink.nim"),"utf8");
   const exported = [...guest.matchAll(/^proc (\w+)\*/gm)].map(x=>x[1]).sort();
   a.deepEqual(Object.keys(api).sort(),exported);
 });

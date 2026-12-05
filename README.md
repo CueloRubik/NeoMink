@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.24 Pre-Alpha** adds WAV sound effects with independent playback and volume, demonstrated in [Sound Desk](examples/sound-desk/). Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.25 Pre-Alpha** introduces `mink` as the canonical project API module. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -36,6 +36,7 @@ The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and thir
 
 ## Documentation
 
+- [0.0.25 release notes](docs/releases/0.0.25.md)
 - [0.0.24 release notes](docs/releases/0.0.24.md)
 
 - [Programming guide](docs/programming-guide.md) and [API reference](docs/api-reference.md)
@@ -43,4 +44,4 @@ The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and thir
 - [Draft 0.1 profile](docs/neomink-0.1.0.md) and [VM implementation notes](docs/vm-feasibility.md)
 - [VS Code extension](extensions/vscode/README.md)
 
-Existing project folders and packages from earlier versions can still run. New projects use `import neomink`, `neomink.json` and `.mink` for packaging. Verified package contents can be inspected without executing their code. Run code only from projects you trust.
+Existing project folders and packages from earlier versions can still run. New projects use `import mink`, `neomink.json` and `.mink` for packaging. Verified package contents can be inspected without executing their code. Run code only from projects you trust.

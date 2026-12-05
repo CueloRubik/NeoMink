@@ -16,6 +16,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.22 | Keyboard focus for Note Desk file actions and Page Up/Page Down input | Use Tab, Enter and Space to access file dialogs, and navigate the preview by page. |
 | 0.0.23 | PNG textures with alpha, alongside BMP | Render a transparent PNG over contrasting backgrounds and exercise malformed PNG handling. |
 | 0.0.24 | WAV sound effects, independent playback handles, per-voice volume, and Sound Desk | Load and overlap samples, change or stop an individual voice, and verify WAV validation and packaged execution on Linux. |
+| 0.0.25 | Canonical `mink` and `mink_ui` modules, compatibility aliases, and separate VM API registration | Check both namespaces in one packaged project and generate a new project with `import mink`. |
 | Media formats (next) | JPEG (.jpg and .jpeg) and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
@@ -25,3 +26,11 @@ Each release should include a runtime capability, an application that uses it, d
 The current texture loader reads PNG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).
+
+## Maintenance reviews
+
+Review the runtime structure and public API after roughly three feature versions or before a new platform or breaking API change, whichever comes first.
+
+- Review the guest interface, host bindings, examples and editor catalog together. Keep names, types, defaults and callback phases consistent.
+- Check older imports and packages, failure handling, cleanup and the recommended syntax in new templates. Prioritize regressions found during the review.
+- Consolidate repeated logic and separate responsibilities where it reduces coupling. Each release should complete one coherent change with compatibility checks, release notes and a recorded verification status.

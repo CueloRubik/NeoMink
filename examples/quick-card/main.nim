@@ -1,4 +1,4 @@
-import neomink, neomink_ui
+import mink, mink_ui
 
 const
   fieldNames = ["Title", "Short note"]
@@ -18,16 +18,16 @@ proc chooseControl(index: int) =
   if selected == index: return
   if selected < fields.len:
     fields[selected].endInteraction()
-    neomink.setTextInput(false)
+    mink.setTextInput(false)
   selected = index
   if selected < fields.len:
-    neomink.setTextInput(true)
+    mink.setTextInput(true)
     fields[selected].syncInputArea()
 
 proc load*() =
   var previous: array[2, string]
   var index = 0
-  for ch in neomink.loadState():
+  for ch in mink.loadState():
     if ch == '\n':
       if index == 1: break
       index = 1
@@ -36,7 +36,7 @@ proc load*() =
   for item in 0..1:
     fields[item] = initTextField(boxes[item], previous[item])
   saveButton = initButton(saveBounds, "Save")
-  neomink.setTextInput(true)
+  mink.setTextInput(true)
   fields[0].syncInputArea()
 
 proc textEntered*(text: string) =
@@ -49,17 +49,17 @@ proc textEditing*(text: string) =
 
 proc editSelection(key: string) =
   if selected < fields.len:
-    let shift = neomink.modifierDown("shift")
-    let control = neomink.modifierDown("ctrl")
+    let shift = mink.modifierDown("shift")
+    let control = mink.modifierDown("ctrl")
     if fields[selected].editKey(key, shift, control): saved = false
     fields[selected].syncInputArea()
 
 proc keyPressed*(key: string) =
   case key
   of "escape":
-    if selected >= fields.len or not fields[selected].composing(): neomink.quit()
+    if selected >= fields.len or not fields[selected].composing(): mink.quit()
   of "tab":
-    chooseControl(nextFocus(selected, fields.len + 1, neomink.modifierDown("shift")))
+    chooseControl(nextFocus(selected, fields.len + 1, mink.modifierDown("shift")))
   of "enter":
     if selected >= fields.len or not fields[selected].composing(): saveRequested = true
   of "space":
@@ -71,8 +71,8 @@ proc keyRepeated*(key: string) =
     editSelection(key)
 
 proc update*(dt: float) =
-  let x = neomink.mouseX()
-  if neomink.mousePressed("left"):
+  let x = mink.mouseX()
+  if mink.mousePressed("left"):
     for index in 0..1:
       if boxes[index].clicked():
         chooseControl(index)
@@ -82,17 +82,17 @@ proc update*(dt: float) =
       chooseControl(fields.len)
       saveRequested = true
   if selected < fields.len:
-    if neomink.mouseDown("left"):
+    if mink.mouseDown("left"):
       if fields[selected].movePointer(x): fields[selected].syncInputArea()
     else:
       fields[selected].stopPointer()
   if saveRequested:
     saveRequested = false
-    neomink.saveState(fields[0].text() & "\n" & fields[1].text())
+    mink.saveState(fields[0].text() & "\n" & fields[1].text())
     saved = true
 
 proc draw*() =
-  neomink.clear(paper.r, paper.g, paper.b, 255)
+  mink.clear(paper.r, paper.g, paper.b, 255)
   area((24, 23, 632, 392), white)
   label("Quick Card", 52, 40, 3, ink)
   label("Capture an idea to revisit later.", 53, 88, 1, muted)

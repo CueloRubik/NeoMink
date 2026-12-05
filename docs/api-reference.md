@@ -1,4 +1,4 @@
-# NeoMink 0.0.24 API reference
+# NeoMink 0.0.25 API reference
 
 ## Lifecycle
 
@@ -22,7 +22,9 @@ The host evaluates the main module, opens the window, and calls `load`. Each fra
 
 ## Runtime module
 
-`neomink.mouseWheelX(): float` and `neomink.mouseWheelY(): float` return the accumulated scroll deltas for the current frame in `update` and `draw`. Positive values mean right and up respectively after SDL direction normalization. Fractional deltas are preserved. Reading the same delta twice in a frame returns the same value. A frame without wheel input returns zero. Input is accepted over the logical surface of the focused project window.
+Import `mink` and qualify calls as `mink.loadTexture(...)`. The compatibility modules `neomink` and `neoferret` re-export the same API and types.
+
+`mink.mouseWheelX(): float` and `mink.mouseWheelY(): float` return the accumulated scroll deltas for the current frame in `update` and `draw`. Positive values mean right and up respectively after SDL direction normalization. Fractional deltas are preserved. Reading the same delta twice in a frame returns the same value. A frame without wheel input returns zero. Input is accepted over the logical surface of the focused project window.
 
 **All** includes all callbacks and shutdown. **Active** includes load, input, update and draw. **Input** means a key or text callback. Auxiliary procedures run in the calling callback's phase.
 
@@ -31,42 +33,42 @@ The host evaluates the main module, opens the window, and calls `load`. Each fra
 | `type Texture = distinct int` | Value | Opaque texture identity that can be copied and compared. |
 | `noTexture: Texture` | Value | Empty handle for initialization. |
 | `a == b: bool` for two textures | All | Compares handles by identity. |
-| `neomink.log(message: string)` | All | Writes to stderr. Accepts up to 8192 bytes. |
-| `neomink.quit()` | Active | Requests a normal shutdown after the current callback. |
-| `neomink.width(): int` | All | Logical window width. |
-| `neomink.height(): int` | All | Logical window height. |
-| `neomink.keyDown(key: string): bool` | Active | Returns whether the physical key is held. |
-| `neomink.modifierDown(name: string): bool` | Active | Returns Shift, Ctrl, or Alt from the last focused keyboard event. |
-| `neomink.textCursorX(text: string, index: int, scale: int): float` | Active | Returns the logical cursor position at a UTF-8 boundary. |
-| `neomink.textIndexAt(text: string, x: float, scale: int): int` | Active | Returns the closest UTF-8 byte offset at the given X position. |
-| `neomink.setDrawClip(x: int, y: int, w: int, h: int)` | draw | Clips subsequent drawing to the given rectangle. |
-| `neomink.resetDrawClip()` | draw | Removes the drawing clip. |
-| `neomink.mouseInside(): bool` | Active | Returns whether the pointer is inside the focused logical area. |
-| `neomink.mouseX(): float` | Active | Logical X coordinate, or -1.0 outside the project area. |
-| `neomink.mouseY(): float` | Active | Logical Y coordinate, or -1.0 outside the project area. |
-| `neomink.mouseDown(button: string): bool` | Active | Returns whether left, middle, or right is held. |
-| `neomink.mousePressed(button: string): bool` | Active | Returns whether the button was pressed this frame. |
-| `neomink.mouseReleased(button: string): bool` | Active | Returns whether the button was released this frame. |
-| `neomink.isApplication(): bool` | All | Returns whether the manifest declares kind: app. |
-| `neomink.loadState(): string` | load, update | Reads up to 64 KiB of application state. |
-| `neomink.saveState(text: string)` | load, update, shutdown | Saves UTF-8 state for the application ID. |
-| `neomink.setTextInput(enabled: bool)` | load, input, update | Enables or disables system text input. |
-| `neomink.setTextInputArea(x: int, y: int, w: int, h: int, cursor: int)` | load, input, update | Positions the input method candidate area in logical coordinates. |
-| `neomink.clipboardText(): string` | input | Reads up to 64 KiB of plain text from the clipboard. |
-| `neomink.setClipboardText(text: string): bool` | input | Writes UTF-8 plain text to the clipboard and returns whether it succeeded. |
-| `neomink.drawText(text: string, x: float, y: float, scale: int, r: int, g: int, b: int, a: int)` | draw | Draws one Unicode line at an integer scale from 1 to 8. |
-| `neomink.len(text: string): int` | All | Returns the UTF-8 byte count. |
-| `neomink.toFloat(value: int): float` | All | Converts an integer to a float. |
-| `neomink.toInt(value: float): int` | All | Truncates toward zero and checks the int64 range. |
-| `neomink.clear(r: int, g: int, b: int, a: int)` | draw | Clears the background with channels from 0 to 255. |
-| `neomink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
-| `neomink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
-| `neomink.loadTexture(path: string): Texture` | load, update | Loads PNG or 24- or 32-bit BI_RGB BMP from assets/. |
-| `neomink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
-| `neomink.textureWidth(texture: Texture): int` | Active | Original width in pixels. |
-| `neomink.textureHeight(texture: Texture): int` | Active | Original height in pixels. |
-| `neomink.drawTexture(texture: Texture, x: float, y: float, w: float, h: float)` | draw | Draws and scales the entire texture. |
-| `neomink.drawTextureRegion(texture: Texture, sx: int, sy: int, sw: int, sh: int, x: float, y: float, w: float, h: float)` | draw | Draws a source rectangle that fits inside the texture. |
+| `mink.log(message: string)` | All | Writes to stderr. Accepts up to 8192 bytes. |
+| `mink.quit()` | Active | Requests a normal shutdown after the current callback. |
+| `mink.width(): int` | All | Logical window width. |
+| `mink.height(): int` | All | Logical window height. |
+| `mink.keyDown(key: string): bool` | Active | Returns whether the physical key is held. |
+| `mink.modifierDown(name: string): bool` | Active | Returns Shift, Ctrl, or Alt from the last focused keyboard event. |
+| `mink.textCursorX(text: string, index: int, scale: int): float` | Active | Returns the logical cursor position at a UTF-8 boundary. |
+| `mink.textIndexAt(text: string, x: float, scale: int): int` | Active | Returns the closest UTF-8 byte offset at the given X position. |
+| `mink.setDrawClip(x: int, y: int, w: int, h: int)` | draw | Clips subsequent drawing to the given rectangle. |
+| `mink.resetDrawClip()` | draw | Removes the drawing clip. |
+| `mink.mouseInside(): bool` | Active | Returns whether the pointer is inside the focused logical area. |
+| `mink.mouseX(): float` | Active | Logical X coordinate, or -1.0 outside the project area. |
+| `mink.mouseY(): float` | Active | Logical Y coordinate, or -1.0 outside the project area. |
+| `mink.mouseDown(button: string): bool` | Active | Returns whether left, middle, or right is held. |
+| `mink.mousePressed(button: string): bool` | Active | Returns whether the button was pressed this frame. |
+| `mink.mouseReleased(button: string): bool` | Active | Returns whether the button was released this frame. |
+| `mink.isApplication(): bool` | All | Returns whether the manifest declares kind: app. |
+| `mink.loadState(): string` | load, update | Reads up to 64 KiB of application state. |
+| `mink.saveState(text: string)` | load, update, shutdown | Saves UTF-8 state for the application ID. |
+| `mink.setTextInput(enabled: bool)` | load, input, update | Enables or disables system text input. |
+| `mink.setTextInputArea(x: int, y: int, w: int, h: int, cursor: int)` | load, input, update | Positions the input method candidate area in logical coordinates. |
+| `mink.clipboardText(): string` | input | Reads up to 64 KiB of plain text from the clipboard. |
+| `mink.setClipboardText(text: string): bool` | input | Writes UTF-8 plain text to the clipboard and returns whether it succeeded. |
+| `mink.drawText(text: string, x: float, y: float, scale: int, r: int, g: int, b: int, a: int)` | draw | Draws one Unicode line at an integer scale from 1 to 8. |
+| `mink.len(text: string): int` | All | Returns the UTF-8 byte count. |
+| `mink.toFloat(value: int): float` | All | Converts an integer to a float. |
+| `mink.toInt(value: float): int` | All | Truncates toward zero and checks the int64 range. |
+| `mink.clear(r: int, g: int, b: int, a: int)` | draw | Clears the background with channels from 0 to 255. |
+| `mink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
+| `mink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
+| `mink.loadTexture(path: string): Texture` | load, update | Loads PNG or 24- or 32-bit BI_RGB BMP from assets/. |
+| `mink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
+| `mink.textureWidth(texture: Texture): int` | Active | Original width in pixels. |
+| `mink.textureHeight(texture: Texture): int` | Active | Original height in pixels. |
+| `mink.drawTexture(texture: Texture, x: float, y: float, w: float, h: float)` | draw | Draws and scales the entire texture. |
+| `mink.drawTextureRegion(texture: Texture, sx: int, sy: int, sw: int, sh: int, x: float, y: float, w: float, h: float)` | draw | Draws a source rectangle that fits inside the texture. |
 
 ### Input and clipboard
 
@@ -88,11 +90,11 @@ PNG textures decode to 8-bit RGBA and preserve transparency. Both formats are li
 
 ### Native text-file dialog
 
-`neomink.openTextDialog(): TextDialogResult` runs from `update` in application projects on Linux. It opens Zenity and waits for the user's selection. The result reports `textOpened`, `textCancelled` or `textUnavailable`. A successful result contains up to 64 KiB of UTF-8 text, with an optional BOM removed. Empty files are valid. The guest receives the contents of the selected regular file. Read errors, unavailable Zenity and invalid text report `textUnavailable`. The dialog does not grant access to other files.
+`mink.openTextDialog(): TextDialogResult` runs from `update` in application projects on Linux. It opens Zenity and waits for the user's selection. The result reports `textOpened`, `textCancelled` or `textUnavailable`. A successful result contains up to 64 KiB of UTF-8 text, with an optional BOM removed. Empty files are valid. The guest receives the contents of the selected regular file. Read errors, unavailable Zenity and invalid text report `textUnavailable`. The dialog does not grant access to other files.
 
 ### Native text export
 
-`neomink.saveTextDialog(text): TextSaveStatus` runs from `update` in Linux application projects. Zenity lets the user choose a new file. The runtime accepts up to 64 KiB of UTF-8 without NUL and returns `textSaved`, `textSaveCancelled`, `textSaveUnavailable` or `textDestinationExists`. Export publishes the complete file in one step and requires a filesystem that supports hard links. Existing destinations are preserved.
+`mink.saveTextDialog(text): TextSaveStatus` runs from `update` in Linux application projects. Zenity lets the user choose a new file. The runtime accepts up to 64 KiB of UTF-8 without NUL and returns `textSaved`, `textSaveCancelled`, `textSaveUnavailable` or `textDestinationExists`. Export publishes the complete file in one step and requires a filesystem that supports hard links. Existing destinations are preserved.
 
 ### Multiline text control
 
@@ -121,7 +123,9 @@ Pass asset paths relative to `assets/`. Paths are ASCII segments, with no absolu
 
 ## UI module
 
-Import `neomink_ui`. Initialize controls in `load` so the window and text geometry are available.
+Import `mink_ui` for the built-in controls. The previous `neomink_ui` and `neoferret_ui` imports remain available.
+
+Import `mink_ui`. Initialize controls in `load` so the window and text geometry are available.
 
 | Symbol | Use |
 |---|---|

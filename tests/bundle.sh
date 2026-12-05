@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.24 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.25 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -28,17 +28,17 @@ if command -v xdg-mime >/dev/null; then
 fi
 
 cat > "$temporary/project/main.nim" <<'NIM'
-import neomink
+import mink
 
 proc load*() =
-  doAssert neomink.toInt(-3.75) == -3
-  doAssert neomink.readText("mapa.txt") == "mapa\n"
-  neomink.log("Motor incluido")
+  doAssert mink.toInt(-3.75) == -3
+  doAssert mink.readText("mapa.txt") == "mapa\n"
+  mink.log("Motor incluido")
 
 proc update*(dt: float) =
-  doAssert neomink.mouseWheelX() == 0.0
-  doAssert neomink.mouseWheelY() == 0.0
-  neomink.quit()
+  doAssert mink.mouseWheelX() == 0.0
+  doAssert mink.mouseWheelY() == 0.0
+  mink.quit()
 NIM
 printf 'mapa\n' > "$temporary/project/assets/mapa.txt"
 
@@ -114,7 +114,7 @@ echo "Instalación y ejecución del paquete verificadas."
 status=0
 "$launcher" new "$temporary/My game" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
-grep -F 'import neomink' "$temporary/My game/main.nim"
+grep -Fx 'import mink' "$temporary/My game/main.nim"
 
 "$launcher" info "$temporary/old-project.nfapp" | grep -F '"title": "Legacy project"'
 timeout 20s "$launcher" run --trusted "$temporary/old-project.nfapp"
@@ -127,9 +127,9 @@ cat >> "$temporary/PNG Gallery/main.nim" <<'NIM'
 
 var frame = 0
 proc update*(dt: float) =
-  doAssert neomink.textureWidth(mark) == 48
-  doAssert neomink.textureHeight(mark) == 48
-  if frame == 1: neomink.quit()
+  doAssert mink.textureWidth(mark) == 48
+  doAssert mink.textureHeight(mark) == 48
+  if frame == 1: mink.quit()
   inc frame
 NIM
 "$launcher" pack "$temporary/PNG Gallery" -o "$temporary/gallery.mink"
@@ -141,19 +141,38 @@ cat >> "$temporary/Sound Desk/main.nim" <<'NIM'
 var checked = false
 proc update*(dt: float) =
   if checked:
-    neomink.quit()
+    mink.quit()
     return
-  let a = neomink.playSound(clips[0], 0.2)
-  let b = neomink.playSound(clips[1], 0.2)
-  doAssert a != neomink.noVoice and b != neomink.noVoice and a != b
-  doAssert neomink.setVoiceVolume(b, 0.3)
-  neomink.stopVoice(a)
-  doAssert not neomink.voicePlaying(a)
-  doAssert not neomink.setVoiceVolume(a, 0.3)
-  neomink.freeSound(clips[1])
-  neomink.stopVoice(b)
-  doAssert not neomink.voicePlaying(b)
+  let a = mink.playSound(clips[0], 0.2)
+  let b = mink.playSound(clips[1], 0.2)
+  doAssert a != mink.noVoice and b != mink.noVoice and a != b
+  doAssert mink.setVoiceVolume(b, 0.3)
+  mink.stopVoice(a)
+  doAssert not mink.voicePlaying(a)
+  doAssert not mink.setVoiceVolume(a, 0.3)
+  mink.freeSound(clips[1])
+  mink.stopVoice(b)
+  doAssert not mink.voicePlaying(b)
   checked = true
 NIM
 "$launcher" pack "$temporary/Sound Desk" -o "$temporary/sound-desk.mink"
 SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/sound-desk.mink"
+
+mkdir "$temporary/Namespace check"
+cat > "$temporary/Namespace check/main.nim" <<'NIM'
+import mink, neomink, neoferret
+import mink_ui, neomink_ui, neoferret_ui
+
+proc load*() =
+  let canonical: mink.Texture = neomink.noTexture
+  let compatible: neoferret.Texture = canonical
+  let box: mink_ui.Bounds = (0, 0, 80, 40)
+  let legacyBox: neomink_ui.Bounds = box
+  let oldBox: neoferret_ui.Bounds = legacyBox
+  doAssert int(compatible) == int(mink.noTexture) and oldBox.w == box.w
+  doAssert mink.width() == neomink.width()
+  doAssert mink.height() == neoferret.height()
+  mink.quit()
+NIM
+"$launcher" pack "$temporary/Namespace check" -o "$temporary/namespaces.mink"
+timeout 30s "$launcher" run --trusted "$temporary/namespaces.mink"

@@ -1,4 +1,4 @@
-import neomink
+import mink
 
 const
   columns = 24
@@ -53,7 +53,7 @@ proc reset() =
 
 proc lose() =
   ended = true
-  neomink.log("Game over. Press R to restart.")
+  mink.log("Game over. Press R to restart.")
 
 proc step() =
   heading = pending
@@ -83,11 +83,11 @@ proc turn(direction: Cell) =
 
 proc load*() =
   reset()
-  neomink.log("Ember Snake is ready. Arrows move, P pauses, R restarts, and Esc exits.")
+  mink.log("Ember Snake is ready. Arrows move, P pauses, R restarts, and Esc exits.")
 
 proc keyPressed*(key: string) =
   case key
-  of "escape": neomink.quit()
+  of "escape": mink.quit()
   of "r": reset()
   of "p":
     if not ended:
@@ -106,17 +106,17 @@ proc update*(dt: float) =
   if paused or ended:
     return
   elapsed += dt
-  let period = max(0.07, 0.23 - neomink.toFloat(score) * 0.012)
+  let period = max(0.07, 0.23 - mink.toFloat(score) * 0.012)
   while elapsed >= period and not ended:
     elapsed -= period
     step()
 
 proc rect(x, y, w, h: float; color: Color; alpha = 255) =
-  neomink.fillRect(x, y, w, h, color.r, color.g, color.b, alpha)
+  mink.fillRect(x, y, w, h, color.r, color.g, color.b, alpha)
 
 proc drawCell(cell: Cell; inset: float; color: Color) =
-  rect(32.0 + tile * neomink.toFloat(cell.x) + inset,
-       84.0 + tile * neomink.toFloat(cell.y) + inset,
+  rect(32.0 + tile * mink.toFloat(cell.x) + inset,
+       84.0 + tile * mink.toFloat(cell.y) + inset,
        tile - inset * 2.0, tile - inset * 2.0, color)
 
 proc digit(value: int; x, y: float; color: Color) =
@@ -135,7 +135,7 @@ proc counter(value: int; x: float; color: Color) =
   digit(value mod 10, x + 48.0, 26.0, color)
 
 proc draw*() =
-  neomink.clear(19, 26, 34, 255)
+  mink.clear(19, 26, 34, 255)
   counter(score, 44.0, (255, 183, 101))
   counter(record, 530.0, (135, 187, 164))
   rect(286.0, 38.0, 68.0, 9.0, (236, 126, 68))

@@ -3,7 +3,7 @@
   "displayName": "NeoMink",
   "publisher": "CueloRubik",
   "description": "Language tools for NeoMink projects written in Nim.",
-  "version": "0.0.17",
+  "version": "0.0.25",
   "engines": {
     "vscode": "^1.85.0"
   },

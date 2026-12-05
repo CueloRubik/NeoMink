@@ -31,11 +31,21 @@ const api = {
   clear: [["r: int", "g: int", "b: int", "a: int"], "", "draw", "Clears the background with channels from 0 to 255."],
   fillRect: [["x: float","y: float","w: float","h: float","r: int","g: int","b: int","a: int"], "", "draw", "Draws an alpha-blended rectangle."],
   readText: [["path: string"], "string", "Active", "Reads a UTF-8 resource from assets/, up to 1 MiB."],
-  loadTexture: [["path: string"], "Texture", "load, update", "Loads a 24- or 32-bit BI_RGB BMP from assets/."],
+  loadTexture: [["path: string"], "Texture", "load, update", "Loads PNG or BI_RGB BMP from assets/."],
   freeTexture: [["texture: Texture"], "", "load, update, shutdown", "Frees the texture and invalidates all copies of its handle."],
   textureWidth: [["texture: Texture"], "int", "Active", "Original width in pixels."],
   textureHeight: [["texture: Texture"], "int", "Active", "Original height in pixels."],
   drawTexture: [["texture: Texture","x: float","y: float","w: float","h: float"], "", "draw", "Draws and scales the entire texture."],
+  mouseWheelX: [[], "float", "update, draw", "Returns horizontal scrolling for this frame."],
+  mouseWheelY: [[], "float", "update, draw", "Returns vertical scrolling for this frame."],
+  openTextDialog: [[], "TextDialogResult", "update", "Opens a text file chosen by the user."],
+  saveTextDialog: [["text: string"], "TextSaveStatus", "update", "Exports UTF-8 text to a new file chosen by the user."],
+  loadSound: [["path: string"], "Sound", "load, update", "Loads a PCM WAV from assets/."],
+  freeSound: [["sound: Sound"], "", "load, update, shutdown", "Frees a sound clip."],
+  playSound: [["sound: Sound", "volume = 1.0"], "Voice", "load, input, update", "Starts one playback or returns noVoice."],
+  stopVoice: [["voice: Voice"], "", "load, input, update, shutdown", "Stops one playback."],
+  voicePlaying: [["voice: Voice"], "bool", "Active, shutdown", "Checks whether a voice still has audio queued."],
+  setVoiceVolume: [["voice: Voice", "volume: float"], "bool", "load, input, update", "Changes the gain of an active voice."],
   drawTextureRegion: [["texture: Texture","sx: int","sy: int","sw: int","sh: int","x: float","y: float","w: float","h: float"], "", "draw", "Draws a source rectangle that fits inside the texture."],
 };
 
@@ -51,9 +61,9 @@ const callbacks = {
   shutdown: ["", "Releases resources during a normal shutdown."],
 };
 
-const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","delete","home","end","left","right","up","down"];
+const keys = [..."abcdefghijklmnopqrstuvwxyz0123456789","space","enter","escape","tab","backspace","delete","home","end","pageup","pagedown","left","right","up","down"];
 const modifiers = ["shift","ctrl","alt"];
 const mouseButtons = ["left","middle","right"];
-const signature = (name, item) => `neomink.${name}(${item[0].join(", ")})${item[1] ? ": " + item[1] : ""}`;
+const signature = (name, item) => `mink.${name}(${item[0].join(", ")})${item[1] ? ": " + item[1] : ""}`;
 
 module.exports = {api, callbacks, keys, modifiers, mouseButtons, signature};

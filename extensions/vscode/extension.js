@@ -128,8 +128,8 @@ function activate(context) {
         if (offset > MAX_SOURCE) return [];
         const raw = sourceText(doc).slice(0,offset);
         const masked = codeOnly(raw);
-        if (/\bneomink\s*\.\s*[\w_]*$/i.test(masked) && /\S$/.test(raw)) return apiCompletion();
-        const fragment = /\bneomink\s*\.\s*(keyDown|modifierDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
+        if (/\b(?:mink|neomink|neoferret)\s*\.\s*[\w_]*$/i.test(masked) && /\S$/.test(raw)) return apiCompletion();
+        const fragment = /\b(?:mink|neomink|neoferret)\s*\.\s*(keyDown|modifierDown|mouseDown|mousePressed|mouseReleased)\s*\(\s*"([a-z0-9_]*)$/i.exec(raw);
         const active = fragment && callContext(masked)?.name.toLowerCase();
         if (fragment && active === fragment[1].toLowerCase() && masked.trimEnd().endsWith("(")) {
           const options = active === "keydown" ? keys : active === "modifierdown" ? modifiers : mouseButtons;
@@ -160,7 +160,7 @@ function activate(context) {
         if (!word) return;
         const token = doc.getText(word);
         const prefix = doc.lineAt(pos.line).text.slice(0,word.start.character);
-        if (/\bneomink\s*\.\s*$/.test(prefix)) {
+        if (/\b(?:mink|neomink|neoferret)\s*\.\s*$/.test(prefix)) {
           const name = callable.get(canonical(token));
           if (name) return new vscode.Hover(docs(name,api[name]),word);
           if (token === "Texture" || token === "noTexture") {

@@ -1,4 +1,4 @@
-import neomink, neomink_ui
+import mink, mink_ui
 
 const
   viewport: Bounds = (28, 94, 504, 264)
@@ -37,31 +37,31 @@ proc keyPressed*(key: string) =
   of "down": scroll(36.0)
   of "home": offset = 0.0
   of "end": offset = maxOffset
-  of "escape": neomink.quit()
+  of "escape": mink.quit()
   else: discard
 
 proc keyRepeated*(key: string) =
   if key in ["up", "down"]: keyPressed(key)
 
 proc update*(dt: float) =
-  if viewport.contains(neomink.mouseX(), neomink.mouseY()):
-    scroll(-neomink.mouseWheelY() * 36.0)
+  if viewport.contains(mink.mouseX(), mink.mouseY()):
+    scroll(-mink.mouseWheelY() * 36.0)
 
 proc draw*() =
-  neomink.clear(paper.r, paper.g, paper.b, 255)
+  mink.clear(paper.r, paper.g, paper.b, 255)
   label("Field Log", 28, 26, 3, ink)
   area(viewport, (235, 231, 213))
-  neomink.setDrawClip(viewport.x, viewport.y, viewport.w, viewport.h)
-  let top = neomink.toInt(offset)
+  mink.setDrawClip(viewport.x, viewport.y, viewport.w, viewport.h)
+  let top = mink.toInt(offset)
   for index in top div rowHeight ..< entries.len:
     let y = viewport.y + index * rowHeight - top
     if y >= viewport.y + viewport.h: break
     if index mod 2 == 0:
       area((viewport.x, y, viewport.w - 12, rowHeight), (241, 237, 220))
     label(entries[index], viewport.x + 14, y + 9, 1, ink)
-  neomink.resetDrawClip()
+  mink.resetDrawClip()
   let thumb = viewport.h * viewport.h div (entries.len * rowHeight)
-  let travel = neomink.toFloat(viewport.h - thumb)
-  let y = viewport.y + neomink.toInt(offset / maxOffset * travel)
+  let travel = mink.toFloat(viewport.h - thumb)
+  let y = viewport.y + mink.toInt(offset / maxOffset * travel)
   area((viewport.x + viewport.w - 7, y, 5, thumb), fern)
   label("Wheel or arrow keys  /  Home and End", 28, 380, 1, fern)

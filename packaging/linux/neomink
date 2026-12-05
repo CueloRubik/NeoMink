@@ -74,45 +74,45 @@ def verify_command(args):
     return 0
 
 
-STARTER = """import neomink
+STARTER = """import mink
 
 var x = 28.0
 
 proc update*(dt: float) =
-  if neomink.keyDown("left"):
+  if mink.keyDown("left"):
     x = max(0.0, x - 180.0 * dt)
-  if neomink.keyDown("right"):
-    x = min(neomink.toFloat(neomink.width()) - 32.0, x + 180.0 * dt)
-  if neomink.keyDown("escape"):
-    neomink.quit()
+  if mink.keyDown("right"):
+    x = min(mink.toFloat(mink.width()) - 32.0, x + 180.0 * dt)
+  if mink.keyDown("escape"):
+    mink.quit()
 
 proc draw*() =
-  neomink.clear(28, 25, 46, 255)
-  neomink.fillRect(x, 160.0, 32.0, 32.0, 178, 135, 238, 255)
+  mink.clear(28, 25, 46, 255)
+  mink.fillRect(x, 160.0, 32.0, 32.0, 178, 135, 238, 255)
 """
 
 
-APP_STARTER = """import neomink
+APP_STARTER = """import mink
 
 var count = 0
 
 proc load*() =
-  for ch in neomink.loadState():
+  for ch in mink.loadState():
     if ch >= '0' and ch <= '9' and count < 1000:
       count = count * 10 + ord(ch) - ord('0')
 
 proc update*(dt: float) =
-  if neomink.mousePressed("left") and count < 1000:
+  if mink.mousePressed("left") and count < 1000:
     inc count
-    neomink.saveState($count)
-  if neomink.keyDown("escape"):
-    neomink.quit()
+    mink.saveState($count)
+  if mink.keyDown("escape"):
+    mink.quit()
 
 proc draw*() =
-  neomink.clear(245, 247, 252, 255)
-  neomink.drawText("Persistent counter", 32.0, 40.0, 3, 31, 39, 58, 255)
-  neomink.drawText($count, 32.0, 110.0, 4, 77, 65, 161, 255)
-  neomink.drawText("Click to add one. Press Esc to close.", 32.0, 215.0, 1, 82, 94, 117, 255)
+  mink.clear(245, 247, 252, 255)
+  mink.drawText("Persistent counter", 32.0, 40.0, 3, 31, 39, 58, 255)
+  mink.drawText($count, 32.0, 110.0, 4, 77, 65, 161, 255)
+  mink.drawText("Click to add one. Press Esc to close.", 32.0, 215.0, 1, 82, 94, 117, 255)
 """
 
 
@@ -176,7 +176,7 @@ def doctor_command(args):
     checks = {
         "engine": ENGINE.is_file() and os.access(ENGINE, os.X_OK),
         "nimRuntime": (ENGINE.parent / "runtime/nim/system.nim").is_file(),
-        "guestApi": (ENGINE.parent / "runtime/guest/neomink.nim").is_file(),
+        "guestApi": (ENGINE.parent / "runtime/guest/mink.nim").is_file(),
         "sdl3": (ENGINE.parent / "lib/libSDL3.so.0").is_file(),
     }
     version = None

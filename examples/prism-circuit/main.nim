@@ -1,4 +1,4 @@
-import neomink
+import mink
 import game/[board, render, rules]
 
 var
@@ -9,10 +9,10 @@ var
 proc load*() =
   const files = ["sector1.txt", "sector2.txt", "sector3.txt"]
   for index in 0..<sectors:
-    maps[index] = neomink.readText(files[index])
+    maps[index] = mink.readText(files[index])
     discard decodeBoard(maps[index])
   gameState.reset(maps[0])
-  neomink.log("Prism Circuit is ready. Move with the arrow keys. P pauses, R restarts, and Esc exits.")
+  mink.log("Prism Circuit is ready. Move with the arrow keys. P pauses, R restarts, and Esc exits.")
 
 proc direction(key: string): Cell =
   case key
@@ -24,7 +24,7 @@ proc direction(key: string): Cell =
 
 proc keyPressed*(key: string) =
   case key
-  of "escape": neomink.quit()
+  of "escape": mink.quit()
   of "p": gameState.togglePause()
   of "r":
     gameState.reset(maps[0])
@@ -42,7 +42,7 @@ proc update*(dt: float) =
     moveClock -= dt
     return
   for key in ["left", "right", "up", "down"]:
-    if neomink.keyDown(key):
+    if mink.keyDown(key):
       gameState.move(direction(key), maps)
       moveClock = 0.14
       break

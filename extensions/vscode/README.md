@@ -8,7 +8,7 @@ Language tools for NeoMink projects written in Nim. The extension uses NeoMink a
 - Key, modifier, and mouse button completions.
 - Run, package, verify, and installation check commands.
 
-Open the folder with `main.nim` and `neomink.json`. The extension can also detect `import neomink`. Run **NeoMink: Set language mode** for a standalone file. The clipboard APIs appear in completions and hover help.
+Open the folder with `main.nim` and `neomink.json`. The extension detects `import mink` and also recognizes the legacy imports `neomink` and `neoferret`. Run **NeoMink: Set language mode** for a standalone file. Completions and hover help cover textures, audio, file dialogs and input.
 
 To install from this repository:
 

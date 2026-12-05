@@ -1,10 +1,14 @@
 # NeoMink programming guide
 
-NeoMink 0.0.24 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `neomink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.25 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
 Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.
+
+## Naming and migration
+
+Use `import mink` for the runtime and `import mink_ui` for controls. To migrate an existing project, change the import and qualifiers to `mink`. The migration is optional. The `neomink` executable, `neomink.json` manifest and `.mink` package extension keep their names.
 
 ## Sound effects
 
@@ -12,7 +16,7 @@ Put a 16-bit PCM WAV in `assets/`. Load it once with `loadSound`, then call `pla
 
 ## PNG textures
 
-Put a PNG in `assets/` and call `neomink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds.
+Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds.
 
 ## Keyboard navigation
 
@@ -24,11 +28,11 @@ In Note Desk, press Ctrl+O to select a UTF-8 text file with Zenity. A successful
 
 ## Multiline notes
 
-[Note Desk](../examples/note-desk/) uses `neomink_ui.TextArea` for the body. Enter splits a line, Up and Down move between lines, and Backspace or Delete at the boundary joins lines. Ctrl+Enter or the Save & preview button saves the note. Preview supports scrolling with the wheel and keyboard.
+[Note Desk](../examples/note-desk/) uses `mink_ui.TextArea` for the body. Enter splits a line, Up and Down move between lines, and Backspace or Delete at the boundary joins lines. Ctrl+Enter or the Save & preview button saves the note. Preview supports scrolling with the wheel and keyboard.
 
 ## Scrolling
 
-Read `neomink.mouseWheelY()` in `update`, multiply by the distance per scroll unit, and clamp the offset to the content bounds. Keep the offset as a `float` to preserve touchpad input. [Field Log](../examples/field-log/) also supports arrow keys, Home and End.
+Read `mink.mouseWheelY()` in `update`, multiply by the distance per scroll unit, and clamp the offset to the content bounds. Keep the offset as a `float` to preserve touchpad input. [Field Log](../examples/field-log/) also supports arrow keys, Home and End.
 
 ## Create and run a project
 
@@ -76,22 +80,22 @@ Control flow uses `if` / `elif` / `else`, `case` / `of`, `for`, and `while`. A p
 The runtime discovers optional exported callbacks in `main.nim`. Use `load` for initialization, key and text callbacks for input, `update` for state transitions, and `draw` for rendering. Use `shutdown` during orderly exit. Keep mutable data in module variables or objects reachable from them.
 
 ```nim
-import neomink
+import mink
 
 var count: int
 
 proc keyPressed*(key: string) =
   if key == "space": inc count
-  if key == "escape": neomink.quit()
+  if key == "escape": mink.quit()
 
 proc draw*() =
-  neomink.clear(13, 27, 29, 255)
-  neomink.drawText("Count: " & $count, 32, 38, 2, 224, 233, 226, 255)
+  mink.clear(13, 27, 29, 255)
+  mink.drawText("Count: " & $count, 32, 38, 2, 224, 233, 226, 255)
 ```
 
 ## Build a form
 
-Import `neomink_ui` for `TextField`, `Button`, and `VerticalStack`. Initialize controls from `load`. Send confirmed text to `field.insert`, composition to `field.preview`, and edit keys to `field.editKey`. Use `field.clipboardKey` in response to Ctrl+C, Ctrl+X, or Ctrl+V. Use `field.syncInputArea` after moving or editing the cursor so the operating system can anchor its composition UI.
+Import `mink_ui` for `TextField`, `Button`, and `VerticalStack`. Initialize controls from `load`. Send confirmed text to `field.insert`, composition to `field.preview`, and edit keys to `field.editKey`. Use `field.clipboardKey` in response to Ctrl+C, Ctrl+X, or Ctrl+V. Use `field.syncInputArea` after moving or editing the cursor so the operating system can anchor its composition UI.
 
 ```nim
 var rows = verticalStack((32, 80, 320, 160), 16)

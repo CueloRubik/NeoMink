@@ -1,4 +1,4 @@
-import neomink
+import mink
 import ./[board, rules]
 
 const
@@ -9,11 +9,11 @@ const
 type Color = tuple[r, g, b: int]
 
 proc rectangle(x, y, width, height: float; color: Color; alpha = 255) =
-  neomink.fillRect(x, y, width, height, color.r, color.g, color.b, alpha)
+  mink.fillRect(x, y, width, height, color.r, color.g, color.b, alpha)
 
 proc sprite(cell: Cell; inset: float; color: Color) =
-  rectangle(originX + neomink.toFloat(cell.x) * tile + inset,
-            originY + neomink.toFloat(cell.y) * tile + inset,
+  rectangle(originX + mink.toFloat(cell.x) * tile + inset,
+            originY + mink.toFloat(cell.y) * tile + inset,
             tile - inset * 2.0, tile - inset * 2.0, color)
 
 proc glyph(ch: char): string =
@@ -47,19 +47,19 @@ proc label(text: string; x, y, scale: float; color: Color) =
     let pixels = glyph(ch)
     for index, pixel in pixels:
       if pixel == '1':
-        rectangle(origin + neomink.toFloat(index mod 3) * scale,
-                  y + neomink.toFloat(index div 3) * scale, scale, scale, color)
+        rectangle(origin + mink.toFloat(index mod 3) * scale,
+                  y + mink.toFloat(index div 3) * scale, scale, scale, color)
     origin += scale * 4.0
 
 proc drawGame*(game: Game) =
-  neomink.clear(10, 17, 31, 255)
+  mink.clear(10, 17, 31, 255)
   label("PRISM CIRCUIT", 40.0, 23.0, 4.0, (114, 238, 210))
   let sectorNames = ["SECTOR 1", "SECTOR 2", "SECTOR 3"]
   label(sectorNames[game.sector - 1], 42.0, 57.0, 2.0, (166, 184, 216))
   label("VIDAS", 539.0, 26.0, 2.0, (166, 184, 216))
   for index in 0..<startingLives:
     let color = if index < game.lives: (114, 238, 210) else: (42, 52, 74)
-    rectangle(595.0 + neomink.toFloat(index) * 25.0, 20.0, 19.0, 19.0, color)
+    rectangle(595.0 + mink.toFloat(index) * 25.0, 20.0, 19.0, 19.0, color)
 
   for y in 0..<rows:
     for x in 0..<columns:

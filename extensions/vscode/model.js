@@ -69,7 +69,7 @@ function imports(source) {
   return items;
 }
 function isGameSource(source) {
-  return imports(source).some(item => item.path === "neomink");
+  return imports(source).some(item => ["mink", "neomink", "neoferret"].includes(item.path));
 }
 function callbackIssues(source) {
   const code = codeOnly(source);
@@ -107,7 +107,7 @@ function callContext(prefix) {
   for (let i = 0; i < prefix.length; i++) {
     const char = prefix[i];
     if ("([{".includes(char)) {
-      const name = char === "(" ? /\bneomink\s*\.\s*(\w+)\s*$/.exec(prefix.slice(0,i))?.[1] : undefined;
+      const name = char === "(" ? /\b(?:mink|neomink|neoferret)\s*\.\s*(\w+)\s*$/.exec(prefix.slice(0,i))?.[1] : undefined;
       stack.push({char, name, parameter: 0});
     } else if (")]}".includes(char)) stack.pop();
     else if (char === "," && stack.length) stack.at(-1).parameter++;

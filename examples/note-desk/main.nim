@@ -1,4 +1,4 @@
-import neomink, neomink_ui
+import mink, mink_ui
 
 type
   View = enum editor, preview
@@ -38,7 +38,7 @@ proc chooseControl(index: Control) =
   title.endInteraction()
   note.endInteraction()
   selected = index
-  neomink.setTextInput(selected in {titleField, noteField})
+  mink.setTextInput(selected in {titleField, noteField})
   syncInput()
 
 proc switchView(next: View) =
@@ -47,25 +47,25 @@ proc switchView(next: View) =
   if view == preview:
     title.endInteraction()
     note.endInteraction()
-    neomink.setTextInput(false)
+    mink.setTextInput(false)
     firstPreview = 0
     wheelRemainder = 0
     lines = splitTextLines(note.text())
     savePending = true
   else:
     selected = titleField
-    neomink.setTextInput(true)
+    mink.setTextInput(true)
     syncInput()
 
 proc load*() =
-  let stored = splitTextLines(neomink.loadState(), 2)
+  let stored = splitTextLines(mink.loadState(), 2)
   title = initTextField(titleBox, stored[0], limit = 128)
   note = initTextArea(noteBox, if stored.len > 1: stored[1] else: "")
   openPreview = initButton((48, 385, 174, 42), "Save & preview")
   importButton = initButton((234, 385, 174, 42), "Import text")
   exportButton = initButton((420, 385, 174, 42), "Export text")
   editNote = initButton((48, 385, 174, 42), "Back to edit")
-  neomink.setTextInput(true)
+  mink.setTextInput(true)
   syncInput()
 
 proc textEntered*(text: string) =
@@ -108,10 +108,10 @@ proc keyPressed*(key: string) =
 
   let composing = (selected == titleField and title.composing()) or (selected == noteField and note.composing())
   if composing: return
-  let shift = neomink.modifierDown("shift")
-  let ctrl = neomink.modifierDown("ctrl")
+  let shift = mink.modifierDown("shift")
+  let ctrl = mink.modifierDown("ctrl")
   case key
-  of "escape": neomink.quit()
+  of "escape": mink.quit()
   of "o":
     if ctrl: activate(importAction)
   of "s":
@@ -141,13 +141,13 @@ proc update*(dt: float) =
   let pending = fileAction
   fileAction = noFileAction
   if pending == exportText:
-    case neomink.saveTextDialog(note.text())
+    case mink.saveTextDialog(note.text())
     of textSaved: fileMessage = "Exported the note body"
     of textSaveCancelled: fileMessage = ""
     of textSaveUnavailable: fileMessage = "Could not export the note"
     of textDestinationExists: fileMessage = "Choose a new filename to export"
   elif pending == importText:
-    let picked = neomink.openTextDialog()
+    let picked = mink.openTextDialog()
     case picked.status
     of textOpened:
       let imported = splitTextLines(picked.text)
@@ -166,16 +166,16 @@ proc update*(dt: float) =
     of textCancelled: fileMessage = ""
     of textUnavailable: fileMessage = "Could not open the text file"
   if view == editor and pending == noFileAction:
-    let x = neomink.mouseX()
+    let x = mink.mouseX()
     if titleBox.clicked():
       chooseControl(titleField)
       title.startPointer(x)
       syncInput()
     elif noteBox.clicked():
       chooseControl(noteField)
-      note.startPointer(x, neomink.mouseY())
+      note.startPointer(x, mink.mouseY())
       syncInput()
-    if neomink.mouseDown("left"):
+    if mink.mouseDown("left"):
       if selected == titleField and title.movePointer(x): syncInput()
       if selected == noteField and note.movePointer(x): syncInput()
     else:
@@ -191,18 +191,18 @@ proc update*(dt: float) =
   elif view == preview and editNote.clicked():
     switchView(editor)
   elif view == preview:
-    wheelRemainder -= neomink.mouseWheelY()
-    let wholeRows = neomink.toInt(wheelRemainder)
-    wheelRemainder -= neomink.toFloat(wholeRows)
+    wheelRemainder -= mink.mouseWheelY()
+    let wholeRows = mink.toInt(wheelRemainder)
+    wheelRemainder -= mink.toFloat(wholeRows)
     scrollPreview(wholeRows)
 
   if savePending:
-    neomink.saveState(title.text() & "\n" & note.text())
+    mink.saveState(title.text() & "\n" & note.text())
     savePending = false
     saved = true
 
 proc draw*() =
-  neomink.clear(window.r, window.g, window.b, 255)
+  mink.clear(window.r, window.g, window.b, 255)
   if view == editor:
     label("Note Desk", 48, 26, 3, foreground)
     label("Title", 48, 76, 1, secondary)
@@ -222,11 +222,11 @@ proc draw*() =
     drawButton(exportButton, focused = selected == exportAction)
   else:
     label("Preview", 48, 26, 3, foreground)
-    neomink.setDrawClip(48, 96, 576, 246)
+    mink.setDrawClip(48, 96, 576, 246)
     label(title.text(), 48, 96, 2, foreground)
     for index in firstPreview..<min(lines.len, firstPreview + previewRows):
       label(lines[index], 48, 137 + (index - firstPreview) * 22, 1, foreground)
-    neomink.resetDrawClip()
+    mink.resetDrawClip()
     if saved: label("Saved on this device", 48, 350, 1, mint)
     label("Page Up / Page Down to scroll", 240, 398, 1, secondary)
     drawButton(editNote, focused = true)

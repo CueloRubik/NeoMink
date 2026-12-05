@@ -13,22 +13,22 @@ runner="$fixture/NeoMink/NeoMink"
 "$runner" info "$fixture/Aplicacion" | grep -F '"kind": "app"'
 
 cat > "$fixture/Aplicacion/main.nim" <<'NIM'
-import neomink
+import mink
 
 var frames = 0
 proc load*() =
-  doAssert neomink.isApplication()
-  doAssert neomink.loadState() == ""
-  neomink.saveState("primero")
+  doAssert mink.isApplication()
+  doAssert mink.loadState() == ""
+  mink.saveState("primero")
 proc update*(dt: float) =
   if frames == 1:
-    doAssert neomink.loadState() == "primero"
-    neomink.quit()
+    doAssert mink.loadState() == "primero"
+    mink.quit()
 proc draw*() =
-  neomink.drawText("Aplicación", 32.0, 18.0, 2, 255, 220, 180, 255)
+  mink.drawText("Aplicación", 32.0, 18.0, 2, 255, 220, 180, 255)
   inc frames
 proc shutdown*() =
-  neomink.saveState("avance: 12 — revisión\n")
+  mink.saveState("avance: 12 — revisión\n")
 NIM
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion"
 state="$XDG_DATA_HOME/neomink/state/aplicacion/state.txt"
@@ -36,12 +36,12 @@ grep -F 'avance: 12 — revisión' "$state"
 test "$(stat -c %a "$state")" = 600
 
 cat > "$fixture/Aplicacion/main.nim" <<'NIM'
-import neomink
+import mink
 proc load*() =
-  doAssert neomink.isApplication()
-  doAssert neomink.loadState() == "avance: 12 — revisión\n"
-  neomink.saveState("desde el paquete")
-  neomink.quit()
+  doAssert mink.isApplication()
+  doAssert mink.loadState() == "avance: 12 — revisión\n"
+  mink.saveState("desde el paquete")
+  mink.quit()
 NIM
 "$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.mink"
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion.mink"
@@ -57,10 +57,10 @@ grep -Fx 'desde el paquete' "$fixture/guardado"
 
 mkdir "$fixture/Juego"
 cat > "$fixture/Juego/main.nim" <<'NIM'
-import neomink
+import mink
 proc load*() =
-  doAssert not neomink.isApplication()
-  discard neomink.loadState()
+  doAssert not mink.isApplication()
+  discard mink.loadState()
 NIM
 status=0
 timeout 20s "$runner" run --trusted "$fixture/Juego" 2>"$fixture/diagnostico" || status=$?
@@ -72,7 +72,7 @@ cp -R examples/quick-card "$fixture/Formulario"
 cat >> "$fixture/Formulario/main.nim" <<'NIM'
 
 proc exerciseForm() =
-  doAssert neomink.loadState() == ""
+  doAssert mink.loadState() == ""
   textEditing("に")
   textEntered("Café")
   textEntered("😀")
@@ -106,11 +106,11 @@ var tested = false
 
 proc update*(dt: float) =
   if tested:
-    neomink.quit()
+    mink.quit()
     return
   exerciseForm()
   tick(dt)
-  doAssert neomink.loadState() == "Café\\nRevisión final"
+  doAssert mink.loadState() == "Café\\nRevisión final"
   tested = true
 """)
 PY
@@ -135,11 +135,11 @@ var tested = false
 
 proc update*(dt: float) =
   if tested:
-    neomink.quit()
+    mink.quit()
     return
   keyPressed("space")
   tick(dt)
-  doAssert neomink.loadState() == "1,0,0"
+  doAssert mink.loadState() == "1,0,0"
   tested = true
 """)
 PY
@@ -160,8 +160,8 @@ proc update*(dt: float) =
   of 0:
     if title.text() == "New idea":
       doAssert note.text() == "Café\\nTwo\\nThree"
-      neomink.log("Reopened multiline note")
-      neomink.quit()
+      mink.log("Reopened multiline note")
+      mink.quit()
       return
     textEntered("New idea")
     keyPressed("tab")
@@ -183,12 +183,12 @@ proc update*(dt: float) =
     keyPressed("enter")
     tick(dt)
     doAssert view == preview
-    doAssert neomink.loadState() == "New idea\\nCafé\\nTwo\\nThree"
+    doAssert mink.loadState() == "New idea\\nCafé\\nTwo\\nThree"
   of 1:
     keyPressed("escape")
     doAssert view == editor and selected == titleField
   else:
-    neomink.quit()
+    mink.quit()
   inc frame
 """)
 PY
@@ -209,9 +209,9 @@ var tested = false
 
 proc update*(dt: float) =
   if tested:
-    neomink.quit()
+    mink.quit()
     return
-  doAssert neomink.width() == 560 and neomink.height() == 420
+  doAssert mink.width() == 560 and mink.height() == 420
   tick(dt)
   doAssert offset == 0.0
   keyPressed("up")
@@ -247,20 +247,20 @@ esac
 SH
 chmod +x "$fixture/dialog-bin/zenity"
 cat > "$fixture/Picker/main.nim" <<'NIM'
-import neomink
+import mink
 
 proc update*(dt: float) =
-  let picked = neomink.openTextDialog()
+  let picked = mink.openTextDialog()
   case picked.status
   of textOpened:
     if picked.text == "Café\nSecond line\n":
-      neomink.log("opened Unicode text")
+      mink.log("opened Unicode text")
     else:
       doAssert picked.text == ""
-      neomink.log("opened empty text")
-  of textCancelled: neomink.log("cancelled")
-  of textUnavailable: neomink.log("unavailable")
-  neomink.quit()
+      mink.log("opened empty text")
+  of textCancelled: mink.log("cancelled")
+  of textUnavailable: mink.log("unavailable")
+  mink.quit()
 NIM
 "$runner" pack "$fixture/Picker" -o "$fixture/Picker.mink"
 printf '\357\273\277Café\nSecond line\n' > "$fixture/Dialog test/selected.txt"
@@ -281,16 +281,16 @@ check_picker "$fixture/oversized.txt" unavailable
 check_picker "$fixture/pipe" unavailable
 
 cat > "$fixture/Picker/main.nim" <<'NIM'
-import neomink
+import mink
 
 proc update*(dt: float) =
-  doAssert neomink.saveTextDialog("bad\0text") == textSaveUnavailable
-  case neomink.saveTextDialog("Café\nSecond line\n")
-  of textSaved: neomink.log("exported")
-  of textSaveCancelled: neomink.log("cancelled")
-  of textSaveUnavailable: neomink.log("unavailable")
-  of textDestinationExists: neomink.log("exists")
-  neomink.quit()
+  doAssert mink.saveTextDialog("bad\0text") == textSaveUnavailable
+  case mink.saveTextDialog("Café\nSecond line\n")
+  of textSaved: mink.log("exported")
+  of textSaveCancelled: mink.log("cancelled")
+  of textSaveUnavailable: mink.log("unavailable")
+  of textDestinationExists: mink.log("exists")
+  mink.quit()
 NIM
 "$runner" pack "$fixture/Picker" -o "$fixture/Export.mink"
 check_export() {
@@ -357,7 +357,7 @@ proc update*(dt: float) =
     keyPressed("escape")
     doAssert view == editor and selected == titleField
   else:
-    neomink.quit()
+    mink.quit()
   inc frame
 """)
 PY

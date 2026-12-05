@@ -1,4 +1,4 @@
-import neomink, neomink_ui
+import mink, mink_ui
 
 const
   files = ["wood.wav", "chime.wav", "bell.wav"]
@@ -15,15 +15,15 @@ var
 
 proc load*() =
   for i in 0..<clips.len:
-    clips[i] = neomink.loadSound(files[i])
+    clips[i] = mink.loadSound(files[i])
 
-proc volume(): float = neomink.toFloat(level) / 10.0
+proc volume(): float = mink.toFloat(level) / 10.0
 
 proc play(pad: int) =
   for slot in 0..<voices.len:
-    if not neomink.voicePlaying(voices[slot].id):
-      let voice = neomink.playSound(clips[pad], volume())
-      unavailable = voice == neomink.noVoice
+    if not mink.voicePlaying(voices[slot].id):
+      let voice = mink.playSound(clips[pad], volume())
+      unavailable = voice == mink.noVoice
       voices[slot] = (voice, pad)
       break
 
@@ -35,19 +35,19 @@ proc keyPressed*(key: string) =
   of "up", "down":
     level = clamp(level + (if key == "up": 1 else: -1), 0, 10)
     for voice in voices:
-      discard neomink.setVoiceVolume(voice.id, volume())
+      discard mink.setVoiceVolume(voice.id, volume())
   of "space":
     for voice in voices:
-      neomink.stopVoice(voice.id)
-  of "escape": neomink.quit()
+      mink.stopVoice(voice.id)
+  of "escape": mink.quit()
   else: discard
 
 proc draw*() =
-  neomink.clear(paper.r, paper.g, paper.b, 255)
+  mink.clear(paper.r, paper.g, paper.b, 255)
   label("Sound Desk", 32, 28, 3, ink)
   var playing: array[3, bool]
   for voice in voices:
-    if neomink.voicePlaying(voice.id): playing[voice.pad] = true
+    if mink.voicePlaying(voice.id): playing[voice.pad] = true
   for i in 0..<clips.len:
     let x = 32 + i * 168
     area((x, 108, 160, 74), if playing[i]: active else: (222, 216, 200))

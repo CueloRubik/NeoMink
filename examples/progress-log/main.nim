@@ -1,4 +1,4 @@
-import neomink, neomink_ui
+import mink, mink_ui
 
 const
   names = ["Planning", "Implementation", "Review"]
@@ -18,7 +18,7 @@ proc rowButton(index, x: int): Bounds =
   (x, 179 + index * 92, 50, 44)
 
 proc restore() =
-  let data = neomink.loadState()
+  let data = mink.loadState()
   var counters: array[3, int]
   var item = 0
   var digits = 0
@@ -35,16 +35,16 @@ proc restore() =
     totals = counters
 
 proc load*() =
-  doAssert neomink.isApplication()
+  doAssert mink.isApplication()
   restore()
   for index in 0..<3:
     minusButtons[index] = initButton(rowButton(index, 540), "−")
     plusButtons[index] = initButton(rowButton(index, 602), "+")
-  neomink.log("Progress Log is ready. Choose a row with Up or Down. Press Space to add one.")
+  mink.log("Progress Log is ready. Choose a row with Up or Down. Press Space to add one.")
 
 proc keyPressed*(key: string) =
   case key
-  of "escape": neomink.quit()
+  of "escape": mink.quit()
   of "up": selection = (selection + 2) mod 3
   of "down": selection = (selection + 1) mod 3
   of "space", "right": inc pendingDelta
@@ -56,11 +56,11 @@ proc within(x, y, left, top, w, h: float): bool =
 
 proc update*(dt: float) =
   statusTime = max(0.0, statusTime - dt)
-  if neomink.mousePressed("left") and neomink.mouseInside():
-    let x = neomink.mouseX()
-    let y = neomink.mouseY()
+  if mink.mousePressed("left") and mink.mouseInside():
+    let x = mink.mouseX()
+    let y = mink.mouseY()
     for index in 0..<3:
-      let top = rowTop + neomink.toFloat(index) * rowPitch
+      let top = rowTop + mink.toFloat(index) * rowPitch
       if within(x, y, 40.0, top, 640.0, 76.0):
         selection = index
         if plusButtons[index].clicked():
@@ -74,17 +74,17 @@ proc update*(dt: float) =
     pendingDelta = 0
     if updated != totals[selection]:
       totals[selection] = updated
-      neomink.saveState($totals[0] & "," & $totals[1] & "," & $totals[2])
+      mink.saveState($totals[0] & "," & $totals[1] & "," & $totals[2])
       statusTime = 1.6
 
 proc rect(x, y, w, h: float; c: Color) =
-  neomink.fillRect(x, y, w, h, c.r, c.g, c.b, 255)
+  mink.fillRect(x, y, w, h, c.r, c.g, c.b, 255)
 
 proc label(text: string; x, y: float; scale: int; c: Color) =
-  neomink.drawText(text, x, y, scale, c.r, c.g, c.b, 255)
+  mink.drawText(text, x, y, scale, c.r, c.g, c.b, 255)
 
 proc draw*() =
-  neomink.clear(245, 247, 251, 255)
+  mink.clear(245, 247, 251, 255)
   label("Progress Log", 40.0, 26.0, 3, (31, 39, 58))
   label("Track sessions by project stage", 42.0, 79.0, 1, (82, 94, 117))
   label("STAGE", 56.0, 132.0, 1, (82, 94, 117))
@@ -92,12 +92,12 @@ proc draw*() =
   label("TOTAL", 451.0, 132.0, 1, (82, 94, 117))
 
   for index in 0..<3:
-    let y = rowTop + neomink.toFloat(index) * rowPitch
+    let y = rowTop + mink.toFloat(index) * rowPitch
     rect(40.0, y, 640.0, 76.0, if index == selection: (235, 234, 249) else: (255, 255, 255))
     rect(40.0, y, 3.0, 76.0, accents[index])
     label(names[index], 56.0, y + 21.0, 2, (31, 39, 58))
     rect(322.0, y + 35.0, 109.0, 5.0, (199, 205, 221))
-    rect(322.0, y + 35.0, 109.0 * neomink.toFloat(min(target, totals[index])) / 12.0,
+    rect(322.0, y + 35.0, 109.0 * mink.toFloat(min(target, totals[index])) / 12.0,
          5.0, accents[index])
     label($totals[index], 458.0, y + 21.0, 2, (31, 39, 58))
     drawButton(minusButtons[index])

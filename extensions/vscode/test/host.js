@@ -20,16 +20,16 @@ async function run() {
   await fs.writeFile(path.join(project,"neomink.json"),'{"neomink":"0.1.0"}');
   await fs.writeFile(path.join(project,"movement.nim"),"proc nextX*(): float = 3.0\n");
   await fs.writeFile(path.join(project,"main.nim"),[
-    "import neomink",
+    "import mink",
     "import movement",
     "proc load() = discard",
     "proc update*(dt: int) = discard",
     "proc draw*() =",
     "  let x = movement.nextX()",
-    "  neomink.clear(1, 2, 3, 255)",
-    "  neomink.",
-    '  discard neomink.keyDown("le',
-    '  discard neomink.mousePressed("ri',
+    "  mink.clear(1, 2, 3, 255)",
+    "  mink.",
+    '  discard mink.keyDown("le',
+    '  discard mink.mousePressed("ri',
     ""
   ].join("\n"));
   await fs.writeFile(path.join(root,"plain.nim"),"let example = 3\n");
@@ -44,17 +44,17 @@ async function run() {
 
   const pos = (line,column)=>new vscode.Position(line,column);
   const get = (which,where)=>vscode.commands.executeCommand(`vscode.execute${which}Provider`,uri,where);
-  const hint = await get("Hover",pos(6,14));
-  assert.ok(hint.some(item=>item.contents.some(value=>(typeof value==="string" ? value : value.value).includes("neomink.clear"))),JSON.stringify(hint));
-  const list = await get("CompletionItem",pos(7,12));
+  const hint = await get("Hover",pos(6, doc.lineAt(6).text.indexOf("clear") + 1));
+  assert.ok(hint.some(item=>item.contents.some(value=>(typeof value==="string" ? value : value.value).includes("mink.clear"))),JSON.stringify(hint));
+  const list = await get("CompletionItem",pos(7, doc.lineAt(7).text.length));
   assert.ok(list.items.some(item=>item.label==="drawTextureRegion"));
   const keyList = await get("CompletionItem",pos(8,doc.lineAt(8).text.length));
   assert.ok(keyList.items.some(item=>item.label==="left"));
   const buttons = await get("CompletionItem",pos(9,doc.lineAt(9).text.length));
   assert.ok(buttons.items.some(item=>item.label==="right"));
   assert.ok(!buttons.items.some(item=>item.label==="escape"));
-  const signatures = await get("SignatureHelp",pos(6,22));
-  assert.ok(signatures.signatures[0].label.includes("neomink.clear"));
+  const signatures = await get("SignatureHelp",pos(6, doc.lineAt(6).text.indexOf("(") + 1));
+  assert.ok(signatures.signatures[0].label.includes("mink.clear"));
   assert.ok(signatures.activeParameter>0);
   const definitions = await get("Definition",pos(5,20));
   assert.ok(definitions.some(item=>(item.uri||item.targetUri).fsPath.endsWith("movement.nim")));
@@ -72,7 +72,7 @@ async function run() {
     const playable = path.join(root,"playable");
     await fs.mkdir(playable);
     await fs.writeFile(path.join(playable,"neomink.json"),'{"neomink":"0.1.0","title":"Juego de prueba","width":320,"height":240}');
-    await fs.writeFile(path.join(playable,"main.nim"),"import neomink\nproc load*() =\n  neomink.quit()\n");
+    await fs.writeFile(path.join(playable,"main.nim"),"import mink\nproc load*() =\n  mink.quit()\n");
     await vscode.window.showTextDocument(vscode.Uri.file(path.join(playable,"main.nim")));
     const code = new Promise(resolve => {
       const subscription = vscode.tasks.onDidEndTaskProcess(event => {
