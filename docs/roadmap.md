@@ -29,6 +29,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.35 | SVG rasterization at a requested resolution and Vector Plate | Render one vector source at two sizes, preserving alpha, and exercise limits and invalid input. |
 | 0.0.36 | Project preflight for directory and package layout, CRC and runtime manifest rules | Validate projects without loading guest code, including malformed manifests and damaged packages. |
 | 0.0.37 | Portable Linux ZIP export using an installed runtime | Export through the normal launcher, verify deterministic output, and open the project from the extracted bundle. |
+| 0.0.38 | Installed version selection, stable desktop launcher, and manual rollback | Switch to an earlier installation and back while preserving version directories and application state. |
 | Media formats (next) | Investigate audio streaming and font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |

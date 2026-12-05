@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.37 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.38 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -533,7 +533,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.37 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.38 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -552,3 +552,45 @@ test -x "$temporary/Portable Project/Run-NeoMink"
 "$temporary/Portable Project/NeoMink" check "$temporary/Portable Project/project/project.mink"
 timeout 30s "$temporary/Portable Project/NeoMink" run --trusted \
     "$temporary/Portable Project/project/project.mink"
+
+root="$XDG_DATA_HOME/neomink"
+legacy="$root/0.0.37"
+mkdir -p "$legacy/motor" "$root/0.0.99"
+cat > "$legacy/NeoMink" <<'SH'
+#!/bin/sh
+printf '%s\n' 'NeoMink 0.0.37 Pre-Alpha'
+SH
+chmod +x "$legacy/NeoMink"
+cp "$legacy/NeoMink" "$legacy/motor/neomink"
+
+# Simulate an installation from before the stable dispatcher existed.
+ln -sfn "$legacy/NeoMink" "$launcher"
+"$bundle/Install-NeoMink"
+test "$(readlink "$launcher")" = "$root/dispatch"
+grep -Fx "Exec=\"$launcher\" %f" "$XDG_DATA_HOME/applications/neomink.desktop"
+
+mkdir -p "$root/state/upgrade-check"
+printf '%s\n' 'keep my project state' > "$root/state/upgrade-check/state.txt"
+"$launcher" use 0.0.37
+"$launcher" --version | grep -Fx "NeoMink 0.0.37 Pre-Alpha"
+"$launcher" versions --json > "$temporary/versions.json"
+python3 - "$temporary/versions.json" <<'PY'
+from json import loads
+from pathlib import Path
+from sys import argv
+
+report = loads(Path(argv[1]).read_text())
+assert report["active"] == "0.0.37"
+assert [entry["version"] for entry in report["versions"]] == ["0.0.38", "0.0.37"]
+assert [entry["active"] for entry in report["versions"]] == [False, True]
+PY
+for version in '../0.0.38' '0.0.99'; do
+    status=0
+    "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
+    test "$status" -eq 3
+    test "$(readlink "$root/current")" = "$legacy/NeoMink"
+done
+"$launcher" use 0.0.38
+"$launcher" --version | grep -Fx "NeoMink 0.0.38 Pre-Alpha"
+grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
+test -x "$legacy/NeoMink"

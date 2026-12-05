@@ -3,7 +3,11 @@ from pathlib import Path
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
+
+sys.dont_write_bytecode = True
+from neomink_dispatch import CURRENT, DISPATCHER, activate, managed_link, replace_link, valid_version
 
 SOURCE = Path(__file__).resolve().parent
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
@@ -28,9 +32,27 @@ def put(source, destination):
 
 
 def install():
-    version = subprocess.check_output([SOURCE / "NeoMink", "--version"], text=True).split()[1]
-    destination = DATA / "neomink" / version
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    version_message = subprocess.check_output([SOURCE / "NeoMink", "--version"], text=True).split()
+    if len(version_message) < 2 or not valid_version(version_message[1]):
+        raise ValueError("The bundle reported an invalid version.")
+    version = version_message[1]
+    root = (DATA / "neomink").resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    link = BIN / "neomink"
+    managed_link(link, root, accept_dispatcher=True)
+    managed_link(root / CURRENT, root)
+    dispatcher = root / DISPATCHER
+    if dispatcher.is_symlink():
+        raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
+    if dispatcher.exists():
+        if not dispatcher.is_file():
+            raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
+        with dispatcher.open("rb") as stream:
+            if b"# NeoMink managed launcher" not in stream.read(128):
+                raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
+    destination = root / version
+    if destination.is_symlink():
+        raise ValueError(f"Installation directory is a symbolic link: {destination}")
     if destination.exists():
         for name in ("NeoMink", "neomink_package.py", "neomink_export.py", "motor", "Linux"):
             installed = destination / name
@@ -46,16 +68,9 @@ def install():
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             staged.rename(destination)
-    launcher = destination / "NeoMink"
-    link = BIN / "neomink"
-    BIN.mkdir(parents=True, exist_ok=True)
-    if link.exists() or link.is_symlink():
-        if not link.is_symlink() or DATA / "neomink" not in link.resolve().parents:
-            raise RuntimeError(f"A different executable already exists at {link}")
-    with tempfile.TemporaryDirectory(dir=BIN) as temp:
-        staged_link = Path(temp) / "neomink"
-        staged_link.symlink_to(launcher)
-        os.replace(staged_link, link)
+    put(SOURCE / "neomink_dispatch.py", dispatcher)
+    activate(root, version)
+    replace_link(link, dispatcher)
 
     put(SOURCE / "Linux/neomink.xml", DATA / "mime/packages/neomink.xml")
     for size in (32, 48, 64, 128, 256):
@@ -72,7 +87,7 @@ def install():
         entry = Path(temp) / APP_ID
         entry.write_text(
             "[Desktop Entry]\nType=Application\nName=NeoMink\n"
-            f"Exec={desktop_exec(launcher)} %f\nIcon=neomink-app-008\nTerminal=false\n"
+            f"Exec={desktop_exec(link)} %f\nIcon=neomink-app-008\nTerminal=false\n"
             "StartupWMClass=neomink\n"
             f"Categories=Development;\nMimeType={MIME};\n",
             encoding="utf-8",
@@ -94,5 +109,5 @@ def install():
 if __name__ == "__main__":
     try:
         install()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"NeoMink: {error}")

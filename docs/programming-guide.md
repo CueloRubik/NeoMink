@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.37 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.38 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -29,6 +29,10 @@ Load a file relative to `assets/` with `mink.readBytes`. Use `mink_assets` for b
 ## Sound effects
 
 Put a 16-bit PCM WAV, MP3, Ogg Vorbis (`.ogg` or `.oga`) or native FLAC clip in `assets/`. Load it once with `loadSound`, then call `playSound` in a key callback or in `update`. Each call returns a separate voice so an effect can overlap itself. Use `stopVoice` to stop that particular playback. [Sound Desk](../examples/sound-desk/) contains three clips and demonstrates gain adjustment and pause/resume. Press P to pause the current voices or resume them together. Edit `assets/clips.json` to assign another clip to a pad.
+
+## Managing installed versions
+
+After installing NeoMink, run `neomink versions` to see the active runtime and previous installations. Run `neomink use 0.0.37`, for example, to switch to that version if it is installed. The change applies to future terminal launches and to the installed desktop entry. Running projects keep their current runtime. A portable export continues to use the runtime contained in its own archive.
 
 ## Exporting a portable Linux project
 

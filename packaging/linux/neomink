@@ -472,7 +472,9 @@ def main(args):
               "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink new [--app] <new-folder>"
-              "\n     neomink doctor [--json]")
+              "\n     neomink doctor [--json]"
+              "\n     neomink versions [--json] (installed launcher)"
+              "\n     neomink use <installed-version> (installed launcher)")
         return 0
     if args[0] == "doctor":
         return doctor_command(args[1:])

@@ -1,4 +1,4 @@
-# NeoMink 0.0.37 API reference
+# NeoMink 0.0.38 API reference
 
 ## Lifecycle
 
@@ -223,6 +223,8 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
 | `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
 | `neomink doctor [--json]` | Checks the runtime installation. |
+| `neomink versions [--json]` | Lists the versions present in the managed installation and identifies the active version. |
+| `neomink use <installed-version>` | Switches future launches to an installed version while preserving other installations. |
 | `neomink --version`, `neomink --help` | Reports the version or command usage. |
 
 Exit codes are 0 for success, 2 for command usage, 3 for a project or package error, 4 for compilation or callback signatures, 5 for guest/API errors, and 6 for platform and runtime setup errors. Located Nim diagnostics use `path(line, column)` and are recognized by the VS Code problem matcher.
