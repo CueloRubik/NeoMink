@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.36 Pre-Alpha** adds a preflight command for unpacked projects and packages. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.37 Pre-Alpha** adds portable ZIP export for Linux projects. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -15,6 +15,7 @@ neomink check MyApp
 neomink run --trusted MyApp
 neomink pack MyApp -o MyApp.mink
 neomink verify MyApp.mink
+neomink export MyApp.mink -o MyApp-Linux.zip
 ```
 
 Use `~/.local/bin/neomink` if the command is outside your PATH. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
@@ -38,6 +39,7 @@ The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and thir
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.37 release notes](docs/releases/0.0.37.md)
 - [0.0.36 release notes](docs/releases/0.0.36.md)
 - [0.0.35 release notes](docs/releases/0.0.35.md)
 - [0.0.34 release notes](docs/releases/0.0.34.md)

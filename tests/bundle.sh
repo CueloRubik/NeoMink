@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.36 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.37 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -497,3 +497,58 @@ assert legacy["manifestName"] == "neoferret.json"
 assert default["manifestName"] is None and default["project"]["width"] == 800
 assert damaged["checks"]["packageIntegrity"] is False and "CRC" in damaged["diagnostic"]
 PY
+
+"$launcher" export "$temporary/project" -o "$temporary/Project-Linux.zip"
+"$launcher" export "$temporary/project" -o "$temporary/Project-repeat.zip"
+cmp "$temporary/Project-Linux.zip" "$temporary/Project-repeat.zip"
+status=0
+"$launcher" export "$temporary/project" -o "$temporary/Project-Linux.zip" \
+    > "$temporary/export-error.log" 2>&1 || status=$?
+test "$status" -eq 3
+grep -F 'Export destination already exists.' "$temporary/export-error.log"
+cmp "$temporary/Project-Linux.zip" "$temporary/Project-repeat.zip"
+
+status=0
+"$launcher" export "$temporary/danado.mink" -o "$temporary/damaged-export.zip" \
+    > "$temporary/export-error.log" 2>&1 || status=$?
+test "$status" -eq 3
+test ! -e "$temporary/damaged-export.zip"
+grep -F 'Bad CRC-32' "$temporary/export-error.log"
+
+status=0
+"$launcher" export "$temporary/project" -o "$temporary/project/inside.zip" \
+    > "$temporary/export-error.log" 2>&1 || status=$?
+test "$status" -eq 3
+test ! -e "$temporary/project/inside.zip"
+
+"$launcher" export "$temporary/old-project.nfapp" -o "$temporary/Legacy-Linux.zip"
+python3 - "$temporary" <<'PY'
+from hashlib import sha256
+from json import loads
+from pathlib import Path
+from sys import argv
+from zipfile import ZipFile
+
+root = Path(argv[1])
+with ZipFile(root / "Project-Linux.zip") as archive:
+    assert archive.testzip() is None
+    data = loads(archive.read("export.json"))
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.37 Pre-Alpha"
+    assert data["project"]["width"] == 800
+    assert data["package"] == "project/project.mink"
+    assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
+    assert {"Run-NeoMink", "motor/neomink", "motor/licenses/Nim.txt",
+            "motor/licenses/SDL3.txt", "Linux/neomink-app-008-128.png"} <= set(archive.namelist())
+    destination = root / "Portable Project"
+    archive.extractall(destination)
+    for member in archive.infolist():
+        (destination / member.filename).chmod((member.external_attr >> 16) & 0o777)
+with ZipFile(root / "Legacy-Linux.zip") as archive:
+    data = loads(archive.read("export.json"))
+    assert data["package"] == "project/project.nfapp"
+    assert data["project"]["title"] == "Legacy project"
+PY
+test -x "$temporary/Portable Project/Run-NeoMink"
+"$temporary/Portable Project/NeoMink" check "$temporary/Portable Project/project/project.mink"
+timeout 30s "$temporary/Portable Project/NeoMink" run --trusted \
+    "$temporary/Portable Project/project/project.mink"

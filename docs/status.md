@@ -40,9 +40,11 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 
 | **0.0.36** | Comando de diagnóstico previo para carpetas y paquetes, con salida JSON y validación del manifiesto compartida con el runtime. | Borrador. Compilación y prueba del comando pendientes. [Notas](releases/0.0.36.md) |
 
+| **0.0.37** | ZIP portátil para Linux con el proyecto, el runtime, licencias y un lanzador. | Borrador. Exportación y ejecución del ZIP pendientes. [Notas](releases/0.0.37.md) |
+
 ## Qué falta verificar
 
-1. Compilar la rama de la 0.0.36 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los trece borradores, incluidos el inicio nuevo y los formatos WebP, SVG, Ogg Vorbis y FLAC.
+1. Compilar la rama de la 0.0.37 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los catorce borradores, incluidos el inicio nuevo y los formatos WebP, SVG, Ogg Vorbis y FLAC.
 2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
 3. Verificar WAV, MP3, Ogg Vorbis y FLAC con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
 4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.

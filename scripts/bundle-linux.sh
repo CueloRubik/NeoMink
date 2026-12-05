@@ -18,7 +18,7 @@ mkdir -p -- "$target/motor/runtime/nim" "$target/motor/runtime/guest" \
     "$target/motor/lib" "$target/Linux" "$target/motor/licenses"
 install -m 755 build/neomink "$target/motor/neomink"
 install -m 755 packaging/linux/neomink "$target/NeoMink"
-install -m 644 packaging/linux/neomink_package.py "$target/neomink_package.py"
+install -m 644 packaging/linux/neomink_package.py packaging/linux/neomink_export.py "$target/"
 install -m 755 packaging/linux/installer.py "$target/Install-NeoMink"
 cp -a -- "$nim/lib/." "$target/motor/runtime/nim/"
 cp -a -- guest/. "$target/motor/runtime/guest/"

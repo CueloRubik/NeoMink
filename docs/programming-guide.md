@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.36 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.37 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -29,6 +29,10 @@ Load a file relative to `assets/` with `mink.readBytes`. Use `mink_assets` for b
 ## Sound effects
 
 Put a 16-bit PCM WAV, MP3, Ogg Vorbis (`.ogg` or `.oga`) or native FLAC clip in `assets/`. Load it once with `loadSound`, then call `playSound` in a key callback or in `update`. Each call returns a separate voice so an effect can overlap itself. Use `stopVoice` to stop that particular playback. [Sound Desk](../examples/sound-desk/) contains three clips and demonstrates gain adjustment and pause/resume. Press P to pause the current voices or resume them together. Edit `assets/clips.json` to assign another clip to a pad.
+
+## Exporting a portable Linux project
+
+Use `neomink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It uses the same trusted-project prompt as the desktop launcher. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
 
 ## Checking a project
 

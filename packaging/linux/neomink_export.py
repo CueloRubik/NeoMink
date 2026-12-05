@@ -1,0 +1,134 @@
+from contextlib import contextmanager
+from pathlib import Path
+from hashlib import sha256
+import json
+import os
+import stat
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
+
+MIB = 1024 * 1024
+ARCHIVE_LIMIT = 512 * MIB
+PROJECT_LIMIT = 256 * MIB
+RUNTIME_ENTRY_LIMIT = 8192
+BUNDLE_FILES = ("NeoMink", "neomink_package.py", "neomink_export.py")
+BUNDLE_DIRS = ("motor", "Linux")
+
+PORTABLE_README = """NeoMink portable project
+
+Extract the complete archive, then open Run-NeoMink or run ./Run-NeoMink.
+If your extractor drops executable permissions, run:
+    chmod +x Run-NeoMink NeoMink motor/neomink
+
+The launcher asks before executing the project. Use projects you trust.
+This export targets Linux with the same CPU architecture as the bundled runtime.
+It still requires the host libraries listed in the NeoMink build documentation.
+The original project's saved data is not copied. Apps use their usual NeoMink
+application state directory on this machine.
+
+To inspect the package:
+    ./NeoMink check project/<package-file>
+"""
+
+
+@contextmanager
+def regular_file(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f"Expected a regular file: {path.name}")
+        yield stream, info
+
+
+def copy_package(source, target):
+    with regular_file(source) as (stream, info):
+        if info.st_size > PROJECT_LIMIT:
+            raise ValueError("Package exceeds 256 MiB.")
+        with target.open("xb") as output:
+            transfer(stream, output, info.st_size)
+
+
+def transfer(source, output, size):
+    remaining = size
+    while remaining:
+        block = source.read(min(MIB, remaining))
+        if not block:
+            raise ValueError("A file changed size during export.")
+        output.write(block)
+        remaining -= len(block)
+    if source.read(1):
+        raise ValueError("A file changed size during export.")
+
+
+def bundle_entries(bundle):
+    paths = [bundle / name for name in BUNDLE_FILES]
+    visited = len(paths)
+    for directory in BUNDLE_DIRS:
+        root = bundle / directory
+        if root.is_symlink() or not root.is_dir():
+            raise ValueError(f"Incomplete runtime bundle: {directory}")
+        pending = [root]
+        while pending:
+            folder = pending.pop()
+            for entry in folder.iterdir():
+                visited += 1
+                if visited > RUNTIME_ENTRY_LIMIT:
+                    raise ValueError("The runtime bundle has too many entries.")
+                if entry.is_symlink():
+                    raise ValueError("The runtime bundle contains a symbolic link.")
+                if entry.is_dir():
+                    pending.append(entry)
+                else:
+                    paths.append(entry)
+    for path in sorted(paths):
+        name = path.relative_to(bundle).as_posix()
+        yield name, path, 0o755 if name in ("NeoMink", "motor/neomink") else 0o644
+
+
+def archive_entry(name, mode, size):
+    info = ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = (stat.S_IFREG | mode) << 16
+    info.file_size = size
+    info.compress_type = ZIP_STORED
+    return info
+
+
+def write_portable(bundle, project, output, runtime_version, project_info):
+    if project.name not in {"project.mink", "project.nfapp", "project.nfp", "project.nfgame"}:
+        raise ValueError("Invalid staged package name.")
+    package_name = "project/" + project.name
+    digest = sha256()
+    with project.open("rb") as stream:
+        while block := stream.read(MIB):
+            digest.update(block)
+    metadata = (json.dumps({"format": 1, "runtimeVersion": runtime_version,
+                            "project": project_info, "package": package_name,
+                            "packageSha256": digest.hexdigest()},
+                           sort_keys=True, ensure_ascii=True, indent=2) + "\n").encode("utf-8")
+    command = (
+        '#!/bin/sh\n'
+        'set -eu\n'
+        'base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
+        f'exec "$base/NeoMink" "$base/{package_name}"\n'
+    ).encode("utf-8")
+    readme = PORTABLE_README.replace("project/<package-file>", package_name).encode("utf-8")
+    entries = [*bundle_entries(bundle), (package_name, project, 0o644)]
+    total = len(command) + len(readme) + len(metadata)
+    with TemporaryDirectory(prefix=".neomink-export-", dir=output.parent) as staging:
+        staged = Path(staging) / "export.zip"
+        with ZipFile(staged, "x", allowZip64=False) as archive:
+            archive.writestr(archive_entry("README.txt", 0o644, len(readme)), readme)
+            archive.writestr(archive_entry("Run-NeoMink", 0o755, len(command)), command)
+            archive.writestr(archive_entry("export.json", 0o644, len(metadata)), metadata)
+            for name, path, mode in entries:
+                with regular_file(path) as (stream, info):
+                    total += info.st_size
+                    if total > ARCHIVE_LIMIT:
+                        raise ValueError("Portable export exceeds 512 MiB.")
+                    with archive.open(archive_entry(name, mode, info.st_size), "w") as target:
+                        transfer(stream, target, info.st_size)
+        if staged.stat().st_size > ARCHIVE_LIMIT:
+            raise ValueError("Portable export exceeds 512 MiB.")
+        os.link(staged, output)

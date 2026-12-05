@@ -12,6 +12,7 @@ from zlib import error as CompressionError
 
 sys.dont_write_bytecode = True
 from neomink_package import pack, read_package, entries_for, parse_manifest, MANIFEST_NAMES
+from neomink_export import copy_package, write_portable
 
 ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
 PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
@@ -324,6 +325,45 @@ def check_command(args):
     return status
 
 
+def export_command(args):
+    if len(args) != 3 or args[1] != "-o" or Path(args[2]).suffix.lower() != ".zip":
+        print("Usage: neomink export <folder|file.mink> -o <new-file.zip>", file=sys.stderr)
+        return 2
+    output = Path(args[2]).absolute()
+    try:
+        source = Path(args[0]).resolve(strict=True)
+        kind = describe(source)
+        if output.exists() or output.is_symlink():
+            raise ValueError("Export destination already exists.")
+        if kind == "folder" and output.parent.resolve().is_relative_to(source):
+            raise ValueError("Export destination must be outside the project folder.")
+        with tempfile.TemporaryDirectory(prefix=".neomink-project-", dir=output.parent) as staging:
+            snapshot = Path(staging) / ("project.mink" if kind == "folder" else "project" + source.suffix)
+            if kind == "folder":
+                pack(source, snapshot)
+            else:
+                copy_package(source, snapshot)
+
+            status, report_data = project_check(snapshot)
+            if status:
+                print(f"NF0{status} {report_data['diagnostic']}", file=sys.stderr)
+                return status
+            version = subprocess.run([ENGINE, "--version"], capture_output=True, text=True,
+                                     timeout=5, check=False)
+            if version.returncode or not version.stdout.strip():
+                print("NF06 Could not determine the bundled runtime version.", file=sys.stderr)
+                return 6
+            write_portable(ENGINE.parent.parent, snapshot, output, version.stdout.strip(),
+                           report_data["project"])
+    except subprocess.TimeoutExpired:
+        print("NF06 The bundled runtime did not report its version.", file=sys.stderr)
+        return 6
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical=False)
+    print(output)
+    return 0
+
+
 def doctor_command(args):
     if args not in ([], ["--json"]):
         print("Usage: neomink doctor [--json]", file=sys.stderr)
@@ -430,6 +470,7 @@ def main(args):
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|file.mink>"
               "\n     neomink check [--json] <folder|file.mink>"
+              "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink new [--app] <new-folder>"
               "\n     neomink doctor [--json]")
         return 0
@@ -437,6 +478,8 @@ def main(args):
         return doctor_command(args[1:])
     if args[0] == "new":
         return new_command(args[1:])
+    if args[0] == "export":
+        return export_command(args[1:])
     if args[0] == "check":
         return check_command(args[1:])
     if args[0] == "info":

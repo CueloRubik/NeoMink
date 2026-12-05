@@ -32,7 +32,7 @@ def install():
     destination = DATA / "neomink" / version
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
-        for name in ("NeoMink", "neomink_package.py", "motor", "Linux"):
+        for name in ("NeoMink", "neomink_package.py", "neomink_export.py", "motor", "Linux"):
             installed = destination / name
             if installed.is_symlink() or not installed.exists():
                 raise RuntimeError(f"Existing installation is incomplete: {destination}")
@@ -42,6 +42,7 @@ def install():
             staged.mkdir()
             shutil.copy2(SOURCE / "NeoMink", staged / "NeoMink")
             shutil.copy2(SOURCE / "neomink_package.py", staged / "neomink_package.py")
+            shutil.copy2(SOURCE / "neomink_export.py", staged / "neomink_export.py")
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             staged.rename(destination)
