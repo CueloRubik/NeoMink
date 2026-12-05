@@ -94,6 +94,13 @@ proc readText*(session: Session; path: string): string =
   except AssetError as err:
     raise newException(GameError, err.msg, err)
 
+proc readBytes*(session: Session; path: string): string =
+  session.requirePhase("mink.readBytes", live)
+  try:
+    readBinaryAsset(session.root, path)
+  except AssetError as err:
+    raise newException(GameError, err.msg, err)
+
 proc clear*(session: Session; args: VmArgs) =
   session.requirePhase("neomink.clear", {drawing})
   session.display.clear(color(args, 0))

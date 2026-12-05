@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.27 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.28 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -283,3 +283,43 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -F 'NF05 Invalid MP3' "$fixture/stderr"
+
+printf '\000\377\200\001\002\003\004' > "$fixture/assets/mixed.bin"
+touch "$fixture/assets/empty.bin"
+cat > "$fixture/main.nim" <<'NIM'
+import mink, mink_assets
+proc load*() =
+  doAssert mink.readBytes("empty.bin") == ""
+  let bytes = mink.readBytes("mixed.bin")
+  doAssert mink.len(bytes) == 7
+  var reader = initAssetReader(bytes)
+  var value = -1
+  doAssert reader.readU8(value) and value == 0
+  doAssert reader.readU16(value) and value == 0x80ff
+  doAssert reader.readU32(value, bigEndian) and value == 0x01020304
+  doAssert reader.position() == 7 and reader.remaining() == 0
+  doAssert not reader.readU8(value) and value == 0x01020304
+  doAssert not reader.seek(-1) and reader.position() == 7
+  doAssert reader.seek(3)
+  doAssert reader.readU32(value) and value == 0x04030201
+  var chunk = "keep"
+  doAssert not reader.readChunk(1, chunk) and chunk == "keep"
+  doAssert reader.readChunk(0, chunk) and chunk == ""
+  mink.quit()
+NIM
+run 0 run --trusted "$fixture"
+
+truncate -s 1048577 "$fixture/assets/oversized.bin"
+for file in oversized.bin ../main.nim; do
+    cat > "$fixture/main.nim" <<NIM
+import mink
+proc load*() =
+  discard mink.readBytes("$file")
+NIM
+    run 5 run --trusted "$fixture"
+    if [[ "$file" == oversized.bin ]]; then
+        grep -Fx 'NF05 Asset exceeds the byte limit' "$fixture/stderr"
+    else
+        grep -Fx 'NF05 Invalid asset path' "$fixture/stderr"
+    fi
+done

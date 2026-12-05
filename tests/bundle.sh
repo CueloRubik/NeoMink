@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.27 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.28 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -232,3 +232,24 @@ proc update*(dt: float) =
 NIM
 "$launcher" pack "$temporary/Mixed Audio" -o "$temporary/mixed-audio.mink"
 SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/mixed-audio.mink"
+
+cp -R examples/trail-profile "$temporary/Trail Profile"
+cat >> "$temporary/Trail Profile/main.nim" <<'NIM'
+
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    mink.quit()
+    return
+  doAssert elevations.len == 64 and interval == 50
+  doAssert elevations[0] == 864
+  keyPressed("right")
+  doAssert selected == 1
+  keyPressed("end")
+  doAssert selected == 63
+  mink.log("Verified Trail Profile binary asset")
+  checked = true
+NIM
+"$launcher" pack "$temporary/Trail Profile" -o "$temporary/trail-profile.mink"
+timeout 30s "$launcher" run --trusted "$temporary/trail-profile.mink" 2>&1 |
+    grep -Fx "Verified Trail Profile binary asset"

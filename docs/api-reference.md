@@ -1,4 +1,4 @@
-# NeoMink 0.0.27 API reference
+# NeoMink 0.0.28 API reference
 
 ## Lifecycle
 
@@ -62,6 +62,7 @@ Import `mink` and qualify calls as `mink.loadTexture(...)`. The compatibility mo
 | `mink.toInt(value: float): int` | All | Truncates toward zero and checks the int64 range. |
 | `mink.clear(r: int, g: int, b: int, a: int)` | draw | Clears the background with channels from 0 to 255. |
 | `mink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
+| `mink.readBytes(path: string): string` | Active | Reads a binary asset up to 1 MiB, preserving NUL and every byte value. |
 | `mink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
 | `mink.loadTexture(path: string): Texture` | load, update | Loads PNG, JPEG, or 24- or 32-bit BI_RGB BMP from assets/. |
 | `mink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
@@ -118,6 +119,12 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 | `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
 
 Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
+
+### Binary asset reader
+
+Import `mink_assets` to decode bytes in project code. Create a reader with `initAssetReader(data)`. `position()` and `remaining()` return byte counts. `seek(offset)` accepts offsets from zero through the end of the buffer. `readChunk(count, value)` reads a raw slice. `readU8(value)`, `readU16(value, order)` and `readU32(value, order)` read unsigned integers into an `int` on the supported 64-bit runtime. Multi-byte reads default to `littleEndian` and accept `bigEndian`.
+
+Seek and read operations return false if the requested range is outside the buffer. Failed operations leave the cursor and output unchanged. Successful reads advance the cursor.
 
 ### Resources and state
 

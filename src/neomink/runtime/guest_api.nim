@@ -17,6 +17,8 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(BiggestInt(session.height))
   expose("keyDown"):
     args.setResult(session.keyDown(args.getString(0)))
+  expose("readBytes"):
+    args.setResult(session.readBytes(args.getString(0)))
   expose("readText"):
     args.setResult(session.readText(args.getString(0)))
   expose("len"):

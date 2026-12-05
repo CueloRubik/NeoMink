@@ -34,12 +34,15 @@ proc readAsset*(root, path: string; limit: int; text = false): string =
     if count < 0:
       if osLastError() == OSErrorCode(EINTR):
         continue
-      raise newException(AssetError, "Could not read the text asset")
+      raise newException(AssetError, if text: "Could not read the text asset" else: "Could not read the asset")
     if result.len + count > limit:
       raise newException(AssetError, "Asset exceeds the byte limit")
     let offset = result.len
     result.setLen(offset + count)
     copyMem(addr result[offset], addr buffer[0], count)
+
+proc readBinaryAsset*(root, path: string): string =
+  readAsset(root, path, resourceLimit)
 
 proc readTextAsset*(root, path: string): string =
   result = readAsset(root, path, resourceLimit, text = true)

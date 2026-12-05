@@ -19,13 +19,14 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.25 | Canonical `mink` and `mink_ui` modules, compatibility aliases, and separate VM API registration | Check both namespaces in one packaged project and generate a new project with `import mink`. |
 | 0.0.26 | JPEG textures and a crop preview example | Load a JPEG in a packaged app, draw the full image and a region, and reject corrupt input. |
 | 0.0.27 | MP3 clips, per-voice pause and resume, and a bounded playback queue | Play overlapping WAV and MP3 clips, pause one independently, and verify decoder errors. |
+| 0.0.28 | Read-only binary resources and bounded integer reads | Inspect a packaged trail profile and verify truncated reads, invalid paths and the asset size limit. |
 | Media formats (next) | Investigate WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
 | Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
 
-The texture loader reads PNG, JPEG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
+The texture loader reads PNG, JPEG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON and CSV alongside the existing UTF-8 and binary resource readers. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).
 

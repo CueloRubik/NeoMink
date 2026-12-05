@@ -1,6 +1,6 @@
 # NeoMink development status
 
-Snapshot through 0.0.27 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
+Snapshot through 0.0.28 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
 
 ## Implemented
 
@@ -13,6 +13,7 @@ Snapshot through 0.0.27 Pre-Alpha. Development takes place in stacked pull reque
 | 0.0.25 | Canonical `mink` and `mink_ui` syntax, legacy imports, separated VM registration, updated templates and editor support | Draft. Static coverage checked. Runtime compatibility pending. |
 | 0.0.26 | JPEG textures and Photo Study with full image and crop preview | Draft. Build, decoder tests and desktop verification pending. |
 | 0.0.27 | MP3 clips with independent pause/resume and bounded queued audio | Draft. MP3 decoding, SDL stream behavior and desktop verification pending. |
+| 0.0.28 | Binary project resources, bounded byte reader and Trail Profile | Draft. Binding and editor inventory reviewed statically. Binary round-trip and package execution pending. |
 
 ## When Linux is available
 
@@ -28,4 +29,4 @@ Snapshot through 0.0.27 Pre-Alpha. Development takes place in stacked pull reque
 - Distribution. Version manifests and resources, preserve application state across updates, and define package filesystem behavior.
 - Native integration and Android. Design a stable C ABI and a reproducible Android build, then verify lifecycle and touch input on ARM64.
 
-[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.27 release notes](releases/0.0.27.md)
+[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.28 release notes](releases/0.0.28.md)
