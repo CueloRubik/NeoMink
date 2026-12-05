@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.34 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.35 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -36,7 +36,7 @@ Use **New project** to start with a game or application template. Choose a name 
 
 ## Image textures
 
-Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds. For JPEG, use the same `mink.loadTexture` call. [Photo Study](../examples/photo-study/) renders a JPEG and uses texture regions to preview a crop. [WebP Swatch](../examples/webp-swatch/) loads a still WebP with transparency using the same API.
+Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds. For JPEG, use the same `mink.loadTexture` call. [Photo Study](../examples/photo-study/) renders a JPEG and uses texture regions to preview a crop. [WebP Swatch](../examples/webp-swatch/) loads a still WebP with transparency using the same API. For a vector asset, use `mink.loadSvgTexture("compass.svg", 200, 200)`. It rasterizes at the requested resolution and returns a normal texture. [Vector Plate](../examples/vector-plate/) renders the same source at two sizes.
 
 ## Keyboard navigation
 

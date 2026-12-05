@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.34 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.35 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -438,3 +438,19 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -F 'NF05 Invalid FLAC' "$fixture/stderr"
+
+printf '%s' '<svg><broken' > "$fixture/assets/broken.svg"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  discard mink.loadSvgTexture("broken.svg", 40, 40)
+NIM
+run 5 run --trusted "$fixture"
+grep -F 'NF05 Invalid or unsupported SVG' "$fixture/stderr"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  discard mink.loadSvgTexture("broken.svg", 4097, 40)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 SVG dimensions must be between 1 and 4096' "$fixture/stderr"

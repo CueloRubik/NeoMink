@@ -3,6 +3,7 @@ import ./bmp
 export bmp
 
 {.compile: "png_linux.c".}
+{.compile: "svg_linux.c".}
 {.compile: "jpeg_linux.c".}
 {.compile: "webp_linux.c".}
 {.passL: "-lwebp".}
@@ -71,3 +72,15 @@ proc decodeImage*(data: string): Bitmap =
   if not decodePngNative(unsafeAddr data[0], csize_t(data.len), cint(result.width),
                         cint(result.height), addr result.pixels[0]):
     raise invalidPng()
+
+proc renderSvgNative(data: pointer; size: csize_t; width, height: cint; rgba: pointer): bool
+    {.importc: "neomink_render_svg", cdecl.}
+
+proc rasterizeSvg*(data: string; width, height: int): Bitmap =
+  if data.len == 0 or width notin 1..4096 or height notin 1..4096:
+    raise newException(ImageError, "Invalid SVG or texture dimensions")
+  result = Bitmap(width: width, height: height, hasAlpha: true,
+                  pixels: newString(width * height * 4))
+  if not renderSvgNative(unsafeAddr data[0], csize_t(data.len), cint(width), cint(height),
+                        addr result.pixels[0]):
+    raise newException(ImageError, "Invalid or unsupported SVG")

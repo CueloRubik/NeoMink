@@ -79,6 +79,8 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(session.voicePlaying(int(args.getInt(0))))
   expose("setVoiceVolume"):
     args.setResult(session.setVoiceVolume(int(args.getInt(0)), args.getFloat(1)))
+  expose("loadSvgTexture"):
+    args.setResult(BiggestInt(session.loadSvgTexture(args.getString(0), int(args.getInt(1)), int(args.getInt(2)))))
   expose("loadTexture"):
     args.setResult(BiggestInt(session.loadTexture(args.getString(0))))
   expose("freeTexture"):

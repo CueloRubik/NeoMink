@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="needle" x2="1" y2="1">
+      <stop stop-color="#c392ef"/>
+      <stop offset="1" stop-color="#624285"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="43" fill="#ab8ac6" fill-opacity=".22" stroke="#ad87ce" stroke-width="2"/>
+  <circle cx="50" cy="50" r="32" fill="none" stroke="#b78ed8" stroke-opacity=".75"/>
+  <path d="M50 3v12m47 35H85M50 97V85M3 50h12" fill="none" stroke="#ad87ce" stroke-width="2"/>
+  <path d="m68 25-9 34-27 16 9-34Z" fill="url(#needle)" stroke="#563c72" stroke-width="1.5"/>
+  <path d="m68 25-18 25-9-9Z" fill="#e5cefb"/>
+  <path d="m32 75 18-25 9 9Z" fill="#5e477a"/>
+  <circle cx="50" cy="50" r="3.5" fill="#f5e9ff"/>
+</svg>

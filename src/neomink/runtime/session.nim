@@ -143,25 +143,44 @@ proc fillRect*(session: Session; args: VmArgs) =
   if rect[2] != 0 and rect[3] != 0:
     session.display.fill(rect, rgba)
 
-proc loadTexture*(session: Session; path: string): int =
-  session.requirePhase("neomink.loadTexture", {loading, updating})
+proc checkTextureCount(session: Session) =
   if session.textures.len >= 256 or session.nextTexture == high(int):
     raise newException(GameError, "Texture count limit reached")
-  var image: Bitmap
-  try:
-    image = decodeImage(readAsset(session.root, path, 64 * 1024 * 1024 + 54))
-  except AssetError as err:
-    raise newException(GameError, err.msg, err)
-  except ImageError as err:
-    raise newException(GameError, err.msg, err)
-  let bytes = image.width * image.height * 4
-  if session.textureBytes + bytes > 128 * 1024 * 1024:
+
+proc textureCost(session: Session; width, height: int): int =
+  result = width * height * 4
+  if session.textureBytes + result > 128 * 1024 * 1024:
     raise newException(GameError, "Texture memory limit reached")
+
+proc addTexture(session: Session; image: Bitmap): int =
+  let bytes = session.textureCost(image.width, image.height)
   let native = session.display.uploadTexture(image.width, image.height, image.pixels, image.hasAlpha)
   inc session.nextTexture
   result = session.nextTexture
   session.textures[result] = TextureEntry(native: native, width: image.width, height: image.height, bytes: bytes)
   session.textureBytes += bytes
+
+proc loadTexture*(session: Session; path: string): int =
+  session.requirePhase("neomink.loadTexture", {loading, updating})
+  session.checkTextureCount()
+  try:
+    session.addTexture(decodeImage(readAsset(session.root, path, 64 * 1024 * 1024 + 54)))
+  except AssetError as err:
+    raise newException(GameError, err.msg, err)
+  except ImageError as err:
+    raise newException(GameError, err.msg, err)
+
+proc loadSvgTexture*(session: Session; path: string; width, height: int): int =
+  session.requirePhase("mink.loadSvgTexture", {loading, updating})
+  session.checkTextureCount()
+  if width notin 1..4096 or height notin 1..4096:
+    raise newException(GameError, "SVG dimensions must be between 1 and 4096")
+  discard session.textureCost(width, height)
+  try:
+    let svg = readTextAsset(session.root, path, 256 * 1024)
+    session.addTexture(rasterizeSvg(svg, width, height))
+  except AssetError, ImageError:
+    raise newException(GameError, getCurrentExceptionMsg())
 
 proc findTexture(session: Session; handle: int): TextureEntry =
   if not session.textures.hasKey(handle):

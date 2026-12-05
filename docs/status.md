@@ -36,9 +36,11 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 
 | **0.0.34** | Audio FLAC mono o estéreo con decodificación acotada y conversión a PCM de 16 bits. | Borrador. Compilación y reproducción pendientes. [Notas](releases/0.0.34.md) |
 
+| **0.0.35** | Texturas SVG rasterizadas a una resolución elegida y ejemplo Vector Plate. | Borrador. Compilación, renderizado y transparencia pendientes. [Notas](releases/0.0.35.md) |
+
 ## Qué falta verificar
 
-1. Compilar la rama de la 0.0.34 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los once borradores, incluidos el inicio nuevo y los formatos WebP, Ogg Vorbis y FLAC.
+1. Compilar la rama de la 0.0.35 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los doce borradores, incluidos el inicio nuevo y los formatos WebP, SVG, Ogg Vorbis y FLAC.
 2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
 3. Verificar WAV, MP3, Ogg Vorbis y FLAC con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
 4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.

@@ -59,6 +59,7 @@ type Texture* = distinct int
 const noTexture* = Texture(0)
 proc `==`*(a, b: Texture): bool {.borrow.}
 proc loadTexture*(path: string): Texture = discard
+proc loadSvgTexture*(path: string; width, height: int): Texture = discard
 proc freeTexture*(texture: Texture) = discard
 proc textureWidth*(texture: Texture): int = discard
 proc textureHeight*(texture: Texture): int = discard

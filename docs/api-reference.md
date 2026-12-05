@@ -1,4 +1,4 @@
-# NeoMink 0.0.34 API reference
+# NeoMink 0.0.35 API reference
 
 ## Lifecycle
 
@@ -64,6 +64,7 @@ Import `mink` and qualify calls as `mink.loadTexture(...)`. The compatibility mo
 | `mink.fillRect(x: float, y: float, w: float, h: float, r: int, g: int, b: int, a: int)` | draw | Draws an alpha-blended rectangle. |
 | `mink.readBytes(path: string): string` | Active | Reads a binary asset up to 1 MiB, preserving NUL and every byte value. |
 | `mink.readText(path: string): string` | Active | Reads a UTF-8 resource from assets/, up to 1 MiB. |
+| `mink.loadSvgTexture(path: string; width, height: int): Texture` | load, update | Rasterizes a self-contained UTF-8 SVG into a transparent texture at the requested size. |
 | `mink.loadTexture(path: string): Texture` | load, update | Loads PNG, JPEG, still WebP, or 24- or 32-bit BI_RGB BMP from assets/. |
 | `mink.freeTexture(texture: Texture)` | load, update, shutdown | Frees the texture and invalidates all copies of its handle. |
 | `mink.textureWidth(texture: Texture): int` | Active | Original width in pixels. |
@@ -87,7 +88,7 @@ Coordinates start at the upper left. Colors range from 0 to 255 per channel. Rec
 
 Pango draws single UTF-8 lines with up to 2048 bytes and without ASCII control characters. Scale is an integer from 1 to 8. `textCursorX` accepts a byte index on a code point boundary, including zero and the total byte length. `textIndexAt` maps back from logical X relative to the line origin. Both use the same font as `drawText`.
 
-PNG textures decode to 8-bit RGBA and preserve transparency. JPEG inputs in RGB, YCbCr or grayscale decode to opaque RGB. EXIF orientation is ignored. Still WebP accepts lossless and lossy data with optional alpha. Animated WebP is rejected. All supported image formats are limited to 4096 pixels per axis and are detected from their headers. BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
+PNG textures decode to 8-bit RGBA and preserve transparency. JPEG inputs in RGB, YCbCr or grayscale decode to opaque RGB. EXIF orientation is ignored. Still WebP accepts lossless and lossy data with optional alpha. Animated WebP is rejected. Raster formats are limited to 4096 pixels per axis and are detected from their headers. SVG uses `mink.loadSvgTexture`, with a 256 KiB source limit and each output dimension between 1 and 4096 pixels. SVG documents are intended to be self-contained. Rendering produces a fixed-size texture, so load again at another resolution if needed. BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
 
 ### Native text-file dialog
 

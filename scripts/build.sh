@@ -29,6 +29,12 @@ else
     sdl_flags=("--passC:$(pkg-config --cflags sdl3)" "--passL:$(pkg-config --libs sdl3)")
 fi
 
+if ! command -v pkg-config >/dev/null || ! pkg-config --atleast-version=2.46 librsvg-2.0; then
+    echo "Install pkg-config and librsvg >= 2.46 development files." >&2
+    exit 1
+fi
+svg_flags=("--passC:$(pkg-config --cflags librsvg-2.0)" "--passL:$(pkg-config --libs librsvg-2.0)")
+
 runtime="$root/build/runtime"
 mkdir -p -- "$runtime"
 ln -sfnT -- "$(realpath --relative-to="$runtime" "$nim_root/lib")" "$runtime/nim"
@@ -36,4 +42,4 @@ ln -sfnT -- "$(realpath --relative-to="$runtime" "$root/guest")" "$runtime/guest
 
 "$nim" c -d:release "--opt:${NEOMINK_OPT:-speed}" --hints:off --warnings:off --path:"$nim_root" \
     --nimcache:"$root/build/cache" --out:"$root/build/neomink" \
-    "${sdl_flags[@]}" src/neomink.nim
+    "${sdl_flags[@]}" "${svg_flags[@]}" src/neomink.nim

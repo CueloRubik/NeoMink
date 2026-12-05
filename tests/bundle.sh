@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.34 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.35 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -437,3 +437,19 @@ NIM
     "$launcher" pack "$temporary/FLAC Desk" -o "$temporary/flac-desk.mink"
     SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/flac-desk.mink"
 fi
+
+cp -R examples/vector-plate "$temporary/Vector Plate"
+cat >> "$temporary/Vector Plate/main.nim" <<'NIM'
+
+var frame = 0
+proc update*(dt: float) =
+  doAssert mink.textureWidth(small) == 80 and mink.textureHeight(small) == 80
+  doAssert mink.textureWidth(large) == 200 and mink.textureHeight(large) == 200
+  if frame == 1:
+    mink.log("Verified packaged Vector Plate")
+    mink.quit()
+  inc frame
+NIM
+"$launcher" pack "$temporary/Vector Plate" -o "$temporary/vector-plate.mink"
+timeout 30s "$launcher" run --trusted "$temporary/vector-plate.mink" 2>&1 |
+    grep -Fx "Verified packaged Vector Plate"
