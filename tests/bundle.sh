@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.23 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.24 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -134,3 +134,26 @@ proc update*(dt: float) =
 NIM
 "$launcher" pack "$temporary/PNG Gallery" -o "$temporary/gallery.mink"
 timeout 30s "$launcher" run --trusted "$temporary/gallery.mink"
+
+cp -R examples/sound-desk "$temporary/Sound Desk"
+cat >> "$temporary/Sound Desk/main.nim" <<'NIM'
+
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    neomink.quit()
+    return
+  let a = neomink.playSound(clips[0], 0.2)
+  let b = neomink.playSound(clips[1], 0.2)
+  doAssert a != neomink.noVoice and b != neomink.noVoice and a != b
+  doAssert neomink.setVoiceVolume(b, 0.3)
+  neomink.stopVoice(a)
+  doAssert not neomink.voicePlaying(a)
+  doAssert not neomink.setVoiceVolume(a, 0.3)
+  neomink.freeSound(clips[1])
+  neomink.stopVoice(b)
+  doAssert not neomink.voicePlaying(b)
+  checked = true
+NIM
+"$launcher" pack "$temporary/Sound Desk" -o "$temporary/sound-desk.mink"
+SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/sound-desk.mink"

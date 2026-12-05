@@ -10,6 +10,23 @@ proc clear*(r, g, b, a: int) = discard
 proc fillRect*(x, y, w, h: float; r, g, b, a: int) = discard
 proc readText*(path: string): string = discard
 
+type
+  Sound* = distinct int
+  Voice* = distinct int
+
+const
+  noSound* = Sound(0)
+  noVoice* = Voice(0)
+
+proc `==`*(a, b: Sound): bool {.borrow.}
+proc `==`*(a, b: Voice): bool {.borrow.}
+proc loadSound*(path: string): Sound = discard
+proc freeSound*(sound: Sound) = discard
+proc playSound*(sound: Sound; volume = 1.0): Voice = discard
+proc stopVoice*(voice: Voice) = discard
+proc voicePlaying*(voice: Voice): bool = discard
+proc setVoiceVolume*(voice: Voice; volume: float): bool = discard
+
 type Texture* = distinct int
 const noTexture* = Texture(0)
 proc `==`*(a, b: Texture): bool {.borrow.}

@@ -53,6 +53,18 @@ proc openScript*(project: Project; session: Session): Script =
     session.clear(args)
   expose("fillRect"):
     session.fillRect(args)
+  expose("loadSound"):
+    args.setResult(BiggestInt(session.loadSound(args.getString(0))))
+  expose("freeSound"):
+    session.freeSound(int(args.getInt(0)))
+  expose("playSound"):
+    args.setResult(BiggestInt(session.playSound(int(args.getInt(0)), args.getFloat(1))))
+  expose("stopVoice"):
+    session.stopVoice(int(args.getInt(0)))
+  expose("voicePlaying"):
+    args.setResult(session.voicePlaying(int(args.getInt(0))))
+  expose("setVoiceVolume"):
+    args.setResult(session.setVoiceVolume(int(args.getInt(0)), args.getFloat(1)))
   expose("loadTexture"):
     args.setResult(BiggestInt(session.loadTexture(args.getString(0))))
   expose("freeTexture"):

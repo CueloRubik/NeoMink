@@ -1,4 +1,4 @@
-# NeoMink 0.0.23 API reference
+# NeoMink 0.0.24 API reference
 
 ## Lifecycle
 
@@ -99,6 +99,21 @@ PNG textures decode to 8-bit RGBA and preserve transparency. Both formats are li
 `initTextArea(box, value)` creates a multiline control from text separated by newlines. Reuse `text`, `insert`, `preview`, `composing` and `syncInputArea` as with a text field. Use `drawArea(control, focused)` in `draw` and `startPointer(x, y)` for clicks. Pass `editKey(key, shift, control)` key events to split or join lines, navigate, and use clipboard shortcuts. Clipboard access requires a keyboard callback.
 
 Each control holds up to 128 lines of up to 128 UTF-8 bytes each. Insertions that would exceed either limit are rejected as a unit. Paste normalizes CRLF and CR to LF. Selection and copy/cut apply to the active line. The edit viewport follows the caret.
+
+### Audio
+
+Sound handles identify loaded clips. Voice handles identify individual playbacks of a clip. Both types support equality and have a zero sentinel, `noSound` or `noVoice`.
+
+| API | Phase | Behavior |
+|---|---|---|
+| `loadSound(path): Sound` | load, update | Reads a RIFF/WAVE asset relative to `assets/`. |
+| `freeSound(sound)` | load, update, shutdown | Releases the clip. Previously queued voices continue independently. A stale handle is an error. |
+| `playSound(sound, volume = 1.0): Voice` | load, input, update | Starts one playback. Returns `noVoice` if the device is unavailable or all 16 voices are in use. Passing a stale sound is an error. |
+| `voicePlaying(voice): bool` | active, shutdown | Reports whether the stream still has audio queued or available. |
+| `setVoiceVolume(voice, volume): bool` | load, input, update | Adjusts the gain of an active voice and returns false for a stale voice or a device error. |
+| `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
+
+Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. Limits are 2 MiB per WAV file, 32 loaded sounds, 32 MiB total decoded sound data, and 16 concurrent voices. NeoMink opens the playback device on demand and releases audio resources when the project exits.
 
 ### Resources and state
 

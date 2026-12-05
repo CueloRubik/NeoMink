@@ -1,7 +1,8 @@
 import std/[math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, config, images, state]
+import ../project/[assets, config, images, state, wav]
+import ./audio
 
 type
   GameError* = object of CatchableError
@@ -17,6 +18,7 @@ type
     width*, height*: int
     root, applicationId: string
     held*: seq[string]
+    audioState: AudioState
     textures: Table[int, TextureEntry]
     nextTexture, textureBytes: int
 
@@ -380,3 +382,49 @@ proc drawText*(session: Session; args: VmArgs) =
   let rgba = color(args, 4)
   if text.len > 0:
     session.display.drawText(text, x, y, int(scale), rgba)
+
+proc loadSound*(session: Session; path: string): int =
+  session.requirePhase("neomink.loadSound", {loading, updating})
+  try:
+    let wave = decodeWave(readAsset(session.root, path, soundLimit))
+    result = session.audioState.addSound(wave)
+  except AssetError, WaveError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc freeSound*(session: Session; id: int) =
+  session.requirePhase("neomink.freeSound", {loading, updating, shuttingDown})
+  try:
+    session.audioState.removeSound(id)
+  except WaveError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc checkVolume(volume: float) =
+  if classify(volume) in {fcNan, fcInf, fcNegInf} or volume < 0.0 or volume > 1.0:
+    raise newException(GameError, "Sound volume must be between 0 and 1")
+
+proc playSound*(session: Session; id: int; volume: float): int =
+  session.requirePhase("neomink.playSound", {loading, handlingInput, updating})
+  checkVolume(volume)
+  try:
+    result = session.audioState.playSound(id, volume)
+  except WaveError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc stopVoice*(session: Session; id: int) =
+  session.requirePhase("neomink.stopVoice", {loading, handlingInput, updating, shuttingDown})
+  session.audioState.stopVoice(id)
+
+proc voicePlaying*(session: Session; id: int): bool =
+  session.requirePhase("neomink.voicePlaying", live + {shuttingDown})
+  session.audioState.voicePlaying(id)
+
+proc setVoiceVolume*(session: Session; id: int; volume: float): bool =
+  session.requirePhase("neomink.setVoiceVolume", {loading, handlingInput, updating})
+  checkVolume(volume)
+  session.audioState.setVoiceVolume(id, volume)
+
+proc collectAudio*(session: Session) =
+  session.audioState.collectVoices()
+
+proc clearAudio*(session: Session) =
+  session.audioState.closeAudio()

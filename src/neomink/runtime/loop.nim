@@ -46,6 +46,7 @@ proc runProject*(project: Project) =
   game.display = openDisplay(project.title, project.width, project.height, project.resizable)
   defer: game.display.close()
   defer: game.clearTextures()
+  defer: game.clearAudio()
   var active = game.display.hasFocus()
 
   game.phase = loading
@@ -58,6 +59,7 @@ proc runProject*(project: Project) =
              else: min(0.25, float((start - previous).inNanoseconds) / 1_000_000_000.0)
     previous = start
     firstFrame = false
+    game.collectAudio()
     game.phase = updating
     script.invoke(update, dt)
     if game.quitRequested:

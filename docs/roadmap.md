@@ -2,7 +2,7 @@
 
 NeoMink is designed for desktop software and 2D games. The medium-term target is to create and distribute substantial desktop applications. Planned platform work includes a stable interface to C modules and a reproducible Android APK pipeline.
 
-Each release should include a runtime capability, an application that uses it, documentation, and an acceptance check against the installed bundle. The current runtime executes trusted Nim projects using SDL3 and an embedded Nim 2.2.4 VM on Linux.
+Each release should include a runtime capability, an application that uses it, documentation, and an acceptance check against the installed bundle. Record each new version in `docs/releases/` with its changes, API or compatibility impact, and verification status. The current runtime executes trusted Nim projects using SDL3 and an embedded Nim 2.2.4 VM on Linux.
 
 | Milestone | Deliverable | Acceptance |
 |---|---|---|
@@ -15,7 +15,8 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.21 | Native save dialog and keyboard export in Note Desk | Export Unicode text, reopen it, and verify that cancellation, errors and name collisions preserve existing files. |
 | 0.0.22 | Keyboard focus for Note Desk file actions and Page Up/Page Down input | Use Tab, Enter and Space to access file dialogs, and navigate the preview by page. |
 | 0.0.23 | PNG textures with alpha, alongside BMP | Render a transparent PNG over contrasting backgrounds and exercise malformed PNG handling. |
-| Media formats (next) | JPEG (.jpg and .jpeg), and audio playback for WAV and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
+| 0.0.24 | WAV sound effects, independent playback handles, per-voice volume, and Sound Desk | Load and overlap samples, change or stop an individual voice, and verify WAV validation and packaged execution on Linux. |
+| Media formats (next) | JPEG (.jpg and .jpeg) and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |

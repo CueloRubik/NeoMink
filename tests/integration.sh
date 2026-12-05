@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.23 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.24 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -256,3 +256,12 @@ NIM
 rm -- "$fixture/neomink.json"
 run 5 run --trusted "$fixture"
 grep -F 'NF05 Invalid PNG' "$fixture/stderr"
+
+printf 'RIFF\004\000\000\000WAVE' > "$fixture/assets/broken.wav"
+cat > "$fixture/main.nim" <<'NIM'
+import neomink
+proc load*() =
+  discard neomink.loadSound("broken.wav")
+NIM
+run 5 run --trusted "$fixture"
+grep -F 'NF05 Invalid WAV' "$fixture/stderr"

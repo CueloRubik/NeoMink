@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.23 Pre-Alpha** adds PNG textures with transparency, demonstrated in [PNG Gallery](examples/png-gallery/). Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.24 Pre-Alpha** adds WAV sound effects with independent playback and volume, demonstrated in [Sound Desk](examples/sound-desk/). Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -35,6 +35,8 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6 d
 The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and third-party notices. Linux provides Python 3, Cairo, Pango and libpng 1.6. Zenity provides the file picker. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
 ## Documentation
+
+- [0.0.24 release notes](docs/releases/0.0.24.md)
 
 - [Programming guide](docs/programming-guide.md) and [API reference](docs/api-reference.md)
 - [Development roadmap](docs/roadmap.md), including desktop services, native C integration and Android
