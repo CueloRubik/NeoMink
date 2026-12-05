@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.30 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.31 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -296,3 +296,21 @@ NIM
 "$launcher" pack "$temporary/Observatory Log" -o "$temporary/observatory-log.mink"
 timeout 30s "$launcher" run --trusted "$temporary/observatory-log.mink" 2>&1 |
     grep -Fx "Verified Observatory Log paging and filter"
+
+cp -R examples/pad-lab "$temporary/Pad Lab"
+python3 - "$temporary/Pad Lab/main.nim" <<'PY'
+from pathlib import Path
+from sys import argv
+
+source = Path(argv[1])
+text = source.read_text()
+source.write_text(text.replace("proc update*(dt: float) =", "proc inspectPads(dt: float) =") + """
+var frame = 0
+proc update*(dt: float) =
+  inspectPads(dt)
+  if frame == 1: mink.quit()
+  inc frame
+""")
+PY
+"$launcher" pack "$temporary/Pad Lab" -o "$temporary/pad-lab.mink"
+timeout 30s "$launcher" run --trusted "$temporary/pad-lab.mink"

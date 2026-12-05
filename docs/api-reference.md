@@ -1,4 +1,4 @@
-# NeoMink 0.0.30 API reference
+# NeoMink 0.0.31 API reference
 
 ## Lifecycle
 
@@ -102,6 +102,20 @@ PNG textures decode to 8-bit RGBA and preserve transparency. JPEG inputs in RGB,
 `initTextArea(box, value)` creates a multiline control from text separated by newlines. Reuse `text`, `insert`, `preview`, `composing` and `syncInputArea` as with a text field. Use `drawArea(control, focused)` in `draw` and `startPointer(x, y)` for clicks. Pass `editKey(key, shift, control)` key events to split or join lines, navigate, and use clipboard shortcuts. Clipboard access requires a keyboard callback.
 
 Each control holds up to 128 lines of up to 128 UTF-8 bytes each. Insertions that would exceed either limit are rejected as a unit. Paste normalizes CRLF and CR to LF. Selection and copy/cut apply to the active line. The edit viewport follows the caret.
+
+### Gamepad input
+
+| API | Phase | Result |
+|---|---|---|
+| `mink.gamepadConnected(slot = 1): bool` | update, draw | True while a device is assigned to the slot. |
+| `mink.gamepadDown(button, slot = 1): bool` | update, draw | Current button state. |
+| `mink.gamepadPressed(button, slot = 1): bool` | update, draw | Button changed from up to down since the previous sample. |
+| `mink.gamepadReleased(button, slot = 1): bool` | update, draw | Button changed from down to up since the previous sample. |
+| `mink.gamepadAxis(axis, slot = 1): float` | update, draw | Stick value in -1 to 1 or trigger value in 0 to 1. |
+
+Slots are numbered 1 through 4 and remain stable while their devices are connected. SDL supplies controller mappings. Button names are `south`, `east`, `west`, `north`, `back`, `guide`, `start`, `leftstick`, `rightstick`, `leftshoulder`, `rightshoulder`, `dpadup`, `dpaddown`, `dpadleft` and `dpadright`. Axes are `leftx`, `lefty`, `rightx`, `righty`, `lefttrigger` and `righttrigger`. Names ignore ASCII case. Invalid names or slot numbers raise a project error.
+
+Input is sampled once per frame. Taps shorter than that interval can be missed. Disconnected slots and unfocused windows report neutral controls, with held buttons reporting a release once when they become neutral. Stick down is positive Y. Stick values have no automatic dead zone.
 
 ### Audio
 

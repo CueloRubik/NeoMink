@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <SDL3/SDL.h>
 #include "sdl_bridge.h"
+#include "gamepads_linux.h"
 
 static bool watch_window(void *action, SDL_Event *event)
 {
@@ -321,6 +322,60 @@ static bool watch_open(void *context, SDL_Event *event)
     return true;
 }
 
+static void test_gamepads(void)
+{
+    assert(SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"));
+    NeoMinkGamepads *pads = neomink_gamepads_open();
+    assert(pads);
+    if (SDL_HasGamepad()) {
+        neomink_gamepads_close(pads);
+        return;
+    }
+
+    SDL_VirtualJoystickDesc desc;
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = NEOMINK_PAD_BUTTONS;
+    desc.name = "NeoMink test pad";
+    const SDL_JoystickID first = SDL_AttachVirtualJoystick(&desc);
+    const SDL_JoystickID second = SDL_AttachVirtualJoystick(&desc);
+    assert(first && second);
+    SDL_Joystick *input = SDL_OpenJoystick(first);
+    assert(input);
+
+    neomink_gamepads_sample(pads, true);
+    assert(neomink_pad_connected(pads, 0));
+    assert(neomink_pad_connected(pads, 1));
+    assert(!neomink_pad_connected(pads, 2));
+    assert(SDL_SetJoystickVirtualAxis(input, SDL_GAMEPAD_AXIS_LEFTX, -32768));
+    assert(SDL_SetJoystickVirtualButton(input, SDL_GAMEPAD_BUTTON_SOUTH, true));
+    neomink_gamepads_sample(pads, true);
+    const int first_slot = neomink_pad_axis(pads, 0, SDL_GAMEPAD_AXIS_LEFTX) == -1.0f ? 0 : 1;
+    const int second_slot = 1 - first_slot;
+    assert(neomink_pad_axis(pads, first_slot, SDL_GAMEPAD_AXIS_LEFTX) == -1.0f);
+    assert(neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_PRESSED));
+    assert(!neomink_pad_button(pads, second_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_HELD));
+
+    neomink_gamepads_sample(pads, true);
+    assert(!neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_PRESSED));
+    assert(neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_HELD));
+    neomink_gamepads_sample(pads, false);
+    assert(neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_RELEASED));
+    assert(neomink_pad_axis(pads, first_slot, SDL_GAMEPAD_AXIS_LEFTX) == 0.0f);
+
+    neomink_gamepads_sample(pads, true);
+    assert(neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_HELD));
+    SDL_CloseJoystick(input);
+    assert(SDL_DetachVirtualJoystick(first));
+    neomink_gamepads_sample(pads, true);
+    assert(!neomink_pad_connected(pads, first_slot));
+    assert(neomink_pad_connected(pads, second_slot));
+    assert(neomink_pad_button(pads, first_slot, SDL_GAMEPAD_BUTTON_SOUTH, NEOMINK_PAD_RELEASED));
+    assert(SDL_DetachVirtualJoystick(second));
+    neomink_gamepads_close(pads);
+}
+
 int main(void)
 {
     char *path = NULL;
@@ -350,5 +405,6 @@ int main(void)
     test_clipboard();
     test_texture_region();
     test_mouse();
+    test_gamepads();
     return 0;
 }

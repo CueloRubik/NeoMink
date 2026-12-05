@@ -1,6 +1,6 @@
 import std/json
 import compiler/[nimeval, vm, vmdef]
-import ../platform/display
+import ../platform/[display, gamepads]
 import ../project/json_assets
 import ./session
 
@@ -17,6 +17,16 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(BiggestInt(session.width))
   expose("height"):
     args.setResult(BiggestInt(session.height))
+  expose("gamepadConnected"):
+    args.setResult(session.gamepadConnected(int(args.getInt(0))))
+  expose("gamepadDown"):
+    args.setResult(session.gamepadButton(args.getString(0), int(args.getInt(1)), padHeld))
+  expose("gamepadPressed"):
+    args.setResult(session.gamepadButton(args.getString(0), int(args.getInt(1)), padPressed))
+  expose("gamepadReleased"):
+    args.setResult(session.gamepadButton(args.getString(0), int(args.getInt(1)), padReleased))
+  expose("gamepadAxis"):
+    args.setResult(BiggestFloat(session.gamepadAxis(args.getString(0), int(args.getInt(1)))))
   expose("keyDown"):
     args.setResult(session.keyDown(args.getString(0)))
   template jsonValue(args: VmArgs): JsonNode =

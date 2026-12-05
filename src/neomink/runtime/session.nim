@@ -1,6 +1,6 @@
 import std/[json, math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
-import ../platform/display
+import ../platform/[display, gamepads]
 import ../project/[assets, audio_assets, config, images, json_assets, pcm, state]
 import ./audio
 
@@ -13,6 +13,7 @@ type
     width, height, bytes: int
   Session* = ref object
     display*: ptr Display
+    pads: ptr Gamepads
     phase*: Phase
     quitRequested*: bool
     width*, height*: int
@@ -466,3 +467,36 @@ proc collectAudio*(session: Session) =
 
 proc clearAudio*(session: Session) =
   session.audioState.closeAudio()
+
+proc startGamepads*(session: Session) =
+  session.pads = openGamepads()
+
+proc clearGamepads*(session: Session) =
+  closeGamepads(session.pads)
+  session.pads = nil
+
+proc pollGamepads*(session: Session; focused: bool) =
+  sampleGamepads(session.pads, focused)
+
+proc requireGamepadSlot(session: Session; slot: int) =
+  session.requirePhase("Gamepad input", {updating, drawing})
+  if slot notin 1..gamepadSlots:
+    raise newException(GameError, "Gamepad slot must be between 1 and 4")
+
+proc gamepadConnected*(session: Session; slot: int): bool =
+  session.requireGamepadSlot(slot)
+  session.pads.connected(slot)
+
+proc gamepadButton*(session: Session; name: string; slot: int; mode: PadButtonMode): bool =
+  session.requireGamepadSlot(slot)
+  try:
+    session.pads.buttonState(slot, name, mode)
+  except ValueError as err:
+    raise newException(GameError, err.msg, err)
+
+proc gamepadAxis*(session: Session; name: string; slot: int): float =
+  session.requireGamepadSlot(slot)
+  try:
+    session.pads.axisValue(slot, name)
+  except ValueError as err:
+    raise newException(GameError, err.msg, err)

@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.30 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.31 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -9,6 +9,10 @@ Set `"resizable": true` in the project manifest to let users resize the window. 
 ## Naming and migration
 
 Use `import mink` for the runtime and `import mink_ui` for controls. To migrate an existing project, change the import and qualifiers to `mink`. The migration is optional. The `neomink` executable, `neomink.json` manifest and `.mink` package extension keep their names.
+
+## Gamepads
+
+Read `mink.gamepadConnected`, `mink.gamepadAxis` and `mink.gamepadDown` in `update`. Use `mink.gamepadPressed` for actions that should happen once per press. Slots are numbered 1 to 4. Keep a keyboard path where appropriate and apply a small dead zone if your game needs to ignore stick drift. [Pad Lab](../examples/pad-lab/) displays sticks, triggers, and button transitions live.
 
 ## CSV tables
 

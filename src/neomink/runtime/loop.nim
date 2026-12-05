@@ -47,6 +47,8 @@ proc runProject*(project: Project) =
   defer: game.display.close()
   defer: game.clearTextures()
   defer: game.clearAudio()
+  game.startGamepads()
+  defer: game.clearGamepads()
   var active = game.display.hasFocus()
 
   game.phase = loading
@@ -60,6 +62,7 @@ proc runProject*(project: Project) =
     previous = start
     firstFrame = false
     game.collectAudio()
+    game.pollGamepads(active)
     game.phase = updating
     script.invoke(update, dt)
     if game.quitRequested:

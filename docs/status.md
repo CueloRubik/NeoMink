@@ -24,9 +24,15 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 | **0.0.29** | Recursos JSON de solo lectura con consultas tipadas y Workshop Board como tablero configurable. | [PR 12](https://github.com/CueloRubik/NeoMink/pull/12) · [Notas](releases/0.0.29.md) |
 | **0.0.30** | CSV con comillas, valores multilínea y separadores alternativos. Observatory Log combina una tabla paginada y filtrable con configuración JSON. | Borrador · [Notas](releases/0.0.30.md) |
 
+## Seguimiento posterior al informe
+
+| Versión | Qué se implementó | Estado |
+|---|---|---|
+| **0.0.31** | Hasta cuatro mandos, conexiones en caliente, ejes normalizados y detección de pulsación y liberación por cuadro. Incluye Pad Lab. | Borrador. Compilación y prueba física pendientes. [Notas](releases/0.0.31.md) |
+
 ## Qué falta verificar
 
-1. Compilar la rama de la 0.0.30 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los siete borradores.
+1. Compilar la rama de la 0.0.31 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los ocho borradores, incluido el soporte para mandos.
 2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
 3. Verificar WAV y MP3 con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
 4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.

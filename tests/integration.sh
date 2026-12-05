@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.30 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.31 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -388,3 +388,26 @@ proc load*() =
   mink.quit()
 NIM
 run 0 run --trusted "$fixture"
+
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc update*(dt: float) =
+  for slot in 1..4:
+    discard mink.gamepadConnected(slot)
+    let x = mink.gamepadAxis("leftx", slot)
+    let trigger = mink.gamepadAxis("righttrigger", slot)
+    doAssert x >= -1.0 and x <= 1.0 and trigger >= 0.0 and trigger <= 1.0
+    discard mink.gamepadDown("south", slot)
+    discard mink.gamepadPressed("south", slot)
+    discard mink.gamepadReleased("south", slot)
+  mink.quit()
+NIM
+run 0 run --trusted "$fixture"
+
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc update*(dt: float) =
+  discard mink.gamepadConnected(0)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Gamepad slot must be between 1 and 4' "$fixture/stderr"

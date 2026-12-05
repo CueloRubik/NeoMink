@@ -3,6 +3,11 @@ proc quit*() = discard
 proc width*(): int = discard
 proc height*(): int = discard
 proc keyDown*(key: string): bool = discard
+proc gamepadConnected*(slot = 1): bool = discard
+proc gamepadDown*(button: string; slot = 1): bool = discard
+proc gamepadPressed*(button: string; slot = 1): bool = discard
+proc gamepadReleased*(button: string; slot = 1): bool = discard
+proc gamepadAxis*(axis: string; slot = 1): float = discard
 proc len*(text: string): int = discard
 proc toFloat*(value: int): float = discard
 proc toInt*(value: float): int = discard
