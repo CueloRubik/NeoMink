@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.25 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.26 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -176,3 +176,24 @@ proc load*() =
 NIM
 "$launcher" pack "$temporary/Namespace check" -o "$temporary/namespaces.mink"
 timeout 30s "$launcher" run --trusted "$temporary/namespaces.mink"
+
+cp -R examples/photo-study "$temporary/Photo Study"
+cp "$temporary/Photo Study/assets/ridge.jpg" "$temporary/Photo Study/assets/ridge.jpeg"
+cat >> "$temporary/Photo Study/main.nim" <<'NIM'
+
+var verified = false
+proc update*(dt: float) =
+  if verified:
+    mink.quit()
+    return
+  doAssert mink.textureWidth(landscape) == 320
+  doAssert mink.textureHeight(landscape) == 176
+  let alternate = mink.loadTexture("ridge.jpeg")
+  doAssert mink.textureWidth(alternate) == 320
+  mink.freeTexture(alternate)
+  keyPressed("right")
+  doAssert cropX == 136
+  verified = true
+NIM
+"$launcher" pack "$temporary/Photo Study" -o "$temporary/photo-study.mink"
+timeout 30s "$launcher" run --trusted "$temporary/photo-study.mink"

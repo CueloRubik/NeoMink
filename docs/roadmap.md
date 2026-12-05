@@ -17,13 +17,14 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.23 | PNG textures with alpha, alongside BMP | Render a transparent PNG over contrasting backgrounds and exercise malformed PNG handling. |
 | 0.0.24 | WAV sound effects, independent playback handles, per-voice volume, and Sound Desk | Load and overlap samples, change or stop an individual voice, and verify WAV validation and packaged execution on Linux. |
 | 0.0.25 | Canonical `mink` and `mink_ui` modules, compatibility aliases, and separate VM API registration | Check both namespaces in one packaged project and generate a new project with `import mink`. |
-| Media formats (next) | JPEG (.jpg and .jpeg) and MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
+| 0.0.26 | JPEG textures and a crop preview example | Load a JPEG in a packaged app, draw the full image and a region, and reject corrupt input. |
+| Media formats (next) | MP3. Follow with WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, play and stop WAV effects and MP3 music, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
 | Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
 
-The current texture loader reads PNG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
+The texture loader reads PNG, JPEG and BMP. Future releases will add formats in stages. Beyond image and audio decoding, the resource API should cover JSON, CSV, UTF-8 text and read-only binary data for application-specific formats. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).
 

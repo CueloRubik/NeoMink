@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.25 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.26 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -265,3 +265,12 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -F 'NF05 Invalid WAV' "$fixture/stderr"
+
+printf '\377\330\377\331' > "$fixture/assets/broken.jpg"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  discard mink.loadTexture("broken.jpg")
+NIM
+run 5 run --trusted "$fixture"
+grep -F 'NF05 Invalid or unsupported JPEG' "$fixture/stderr"

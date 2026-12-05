@@ -31,7 +31,7 @@ const api = {
   clear: [["r: int", "g: int", "b: int", "a: int"], "", "draw", "Clears the background with channels from 0 to 255."],
   fillRect: [["x: float","y: float","w: float","h: float","r: int","g: int","b: int","a: int"], "", "draw", "Draws an alpha-blended rectangle."],
   readText: [["path: string"], "string", "Active", "Reads a UTF-8 resource from assets/, up to 1 MiB."],
-  loadTexture: [["path: string"], "Texture", "load, update", "Loads PNG or BI_RGB BMP from assets/."],
+  loadTexture: [["path: string"], "Texture", "load, update", "Loads PNG, JPEG, or BI_RGB BMP from assets/."],
   freeTexture: [["texture: Texture"], "", "load, update, shutdown", "Frees the texture and invalidates all copies of its handle."],
   textureWidth: [["texture: Texture"], "int", "Active", "Original width in pixels."],
   textureHeight: [["texture: Texture"], "int", "Active", "Original height in pixels."],
