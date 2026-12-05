@@ -1,6 +1,6 @@
 # NeoMink development status
 
-Snapshot through 0.0.26 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
+Snapshot through 0.0.27 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
 
 ## Implemented
 
@@ -12,6 +12,7 @@ Snapshot through 0.0.26 Pre-Alpha. Development takes place in stacked pull reque
 | 0.0.24 | WAV clips, overlapping playback, per-playback volume and stop, and Sound Desk | Draft. Build and playback pending. |
 | 0.0.25 | Canonical `mink` and `mink_ui` syntax, legacy imports, separated VM registration, updated templates and editor support | Draft. Static coverage checked. Runtime compatibility pending. |
 | 0.0.26 | JPEG textures and Photo Study with full image and crop preview | Draft. Build, decoder tests and desktop verification pending. |
+| 0.0.27 | MP3 clips with independent pause/resume and bounded queued audio | Draft. MP3 decoding, SDL stream behavior and desktop verification pending. |
 
 ## When Linux is available
 
@@ -22,9 +23,9 @@ Snapshot through 0.0.26 Pre-Alpha. Development takes place in stacked pull reque
 
 ## Planned capabilities
 
-- Media and resources. MP3 playback, then additional image, audio, font and data formats as needed. Confirm WAV behavior before extending audio.
+- Media and resources. Verify WAV and MP3 playback, then add streaming for longer tracks and additional image, audio, font and data formats as needed.
 - Runtime isolation. Move guest execution into a bounded worker process and define access to host services. Current projects run as trusted code.
 - Distribution. Version manifests and resources, preserve application state across updates, and define package filesystem behavior.
 - Native integration and Android. Design a stable C ABI and a reproducible Android build, then verify lifecycle and touch input on ARM64.
 
-[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.26 release notes](releases/0.0.26.md)
+[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.27 release notes](releases/0.0.27.md)

@@ -37,6 +37,12 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(BiggestInt(session.playSound(int(args.getInt(0)), args.getFloat(1))))
   expose("stopVoice"):
     session.stopVoice(int(args.getInt(0)))
+  expose("voicePaused"):
+    args.setResult(session.voicePaused(int(args.getInt(0))))
+  expose("pauseVoice"):
+    args.setResult(session.setVoicePaused(int(args.getInt(0)), true))
+  expose("resumeVoice"):
+    args.setResult(session.setVoicePaused(int(args.getInt(0)), false))
   expose("voicePlaying"):
     args.setResult(session.voicePlaying(int(args.getInt(0))))
   expose("setVoiceVolume"):

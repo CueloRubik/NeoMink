@@ -36,6 +36,14 @@ proc keyPressed*(key: string) =
     level = clamp(level + (if key == "up": 1 else: -1), 0, 10)
     for voice in voices:
       discard mink.setVoiceVolume(voice.id, volume())
+  of "p":
+    var pause = false
+    for voice in voices:
+      if mink.voicePlaying(voice.id) and not mink.voicePaused(voice.id):
+        pause = true
+    for voice in voices:
+      if pause: discard mink.pauseVoice(voice.id)
+      else: discard mink.resumeVoice(voice.id)
   of "space":
     for voice in voices:
       mink.stopVoice(voice.id)
@@ -45,13 +53,15 @@ proc keyPressed*(key: string) =
 proc draw*() =
   mink.clear(paper.r, paper.g, paper.b, 255)
   label("Sound Desk", 32, 28, 3, ink)
-  var playing: array[3, bool]
+  var playing, paused: array[3, bool]
   for voice in voices:
-    if mink.voicePlaying(voice.id): playing[voice.pad] = true
+    if mink.voicePaused(voice.id): paused[voice.pad] = true
+    elif mink.voicePlaying(voice.id): playing[voice.pad] = true
   for i in 0..<clips.len:
     let x = 32 + i * 168
-    area((x, 108, 160, 74), if playing[i]: active else: (222, 216, 200))
+    let color = if playing[i]: active elif paused[i]: (238, 190, 123) else: (222, 216, 200)
+    area((x, 108, 160, 74), color)
     label(names[i], x + 14, 136, 1, ink)
   label("Volume  " & $(level * 10) & "%", 32, 206, 1, ink)
-  label("Up / Down   ·   Space stops playback", 32, 254, 1, ink)
+  label("Up / Down volume   ·   P pause/resume   ·   Space stop", 32, 254, 1, ink)
   if unavailable: label("Playback unavailable", 32, 280, 1, ink)

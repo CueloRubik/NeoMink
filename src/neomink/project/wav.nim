@@ -1,17 +1,13 @@
-type
-  WaveError* = object of CatchableError
-  Wave* = object
-    channels*, frequency*: int
-    samples*: string
+import ./pcm
 
 proc littleEndian(data: string; offset, bytes: int): int =
   for i in 0..<bytes:
     result = result or (ord(data[offset + i]) shl (i * 8))
 
-proc invalidWave(): ref WaveError =
-  newException(WaveError, "Invalid WAV. Expected mono or stereo signed 16-bit PCM")
+proc invalidWave(): ref AudioError =
+  newException(AudioError, "Invalid WAV. Expected mono or stereo signed 16-bit PCM")
 
-proc decodeWave*(data: string): Wave =
+proc decodeWave*(data: string): PcmClip =
   if data.len < 12 or data[0..<4] != "RIFF" or data[8..<12] != "WAVE" or
       data.littleEndian(4, 4) != data.len - 8:
     raise invalidWave()

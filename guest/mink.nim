@@ -23,6 +23,9 @@ proc `==`*(a, b: Voice): bool {.borrow.}
 proc loadSound*(path: string): Sound = discard
 proc freeSound*(sound: Sound) = discard
 proc playSound*(sound: Sound; volume = 1.0): Voice = discard
+proc pauseVoice*(voice: Voice): bool = discard
+proc resumeVoice*(voice: Voice): bool = discard
+proc voicePaused*(voice: Voice): bool = discard
 proc stopVoice*(voice: Voice) = discard
 proc voicePlaying*(voice: Voice): bool = discard
 proc setVoiceVolume*(voice: Voice; volume: float): bool = discard

@@ -40,3 +40,13 @@ void neomink_audio_stop(void *stream)
 {
     SDL_DestroyAudioStream(stream);
 }
+
+bool neomink_audio_set_paused(void *stream, bool paused)
+{
+    return paused ? SDL_PauseAudioStreamDevice(stream) : SDL_ResumeAudioStreamDevice(stream);
+}
+
+bool neomink_audio_paused(void *stream)
+{
+    return SDL_AudioStreamDevicePaused(stream);
+}

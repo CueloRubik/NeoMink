@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.26 Pre-Alpha** adds JPEG textures, demonstrated in [Photo Study](examples/photo-study/). Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.27 Pre-Alpha** adds MP3 clips and independent pause and resume, with updated controls in [Sound Desk](examples/sound-desk/). Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -20,7 +20,7 @@ Use `~/.local/bin/neomink` if the command is outside your PATH. **Note Desk** de
 
 ## Build and install
 
-Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6 and TurboJPEG development files, and SDL3 3.2+ development files. Place them under `.deps/nim-2.2.4` and `.deps/sdl3`, or set `NEOMINK_NIM_ROOT` and `NEOMINK_SDL_ROOT`. Building can also use SDL3 from pkg-config. Bundling requires the SDL3 shared library and license.
+Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, TurboJPEG and mpg123 development files, and SDL3 3.2+ development files. Place them under `.deps/nim-2.2.4` and `.deps/sdl3`, or set `NEOMINK_NIM_ROOT` and `NEOMINK_SDL_ROOT`. Building can also use SDL3 from pkg-config. Bundling requires the SDL3 shared library and license.
 
 ```sh
 ./scripts/build.sh
@@ -32,11 +32,12 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6 a
 ./build/NeoMink/Install-NeoMink
 ```
 
-The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and third-party notices. Linux provides Python 3, Cairo, Pango, libpng 1.6 and TurboJPEG. Zenity provides the file picker. The installed menu entry and `.mink` file association use the existing application and package artwork.
+The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and third-party notices. Linux provides Python 3, Cairo, Pango, libpng 1.6, TurboJPEG and mpg123. Zenity provides the file picker. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
 ## Documentation
 
 - [Project status](docs/status.md)
+- [0.0.27 release notes](docs/releases/0.0.27.md)
 - [0.0.26 release notes](docs/releases/0.0.26.md)
 - [0.0.25 release notes](docs/releases/0.0.25.md)
 - [0.0.24 release notes](docs/releases/0.0.24.md)

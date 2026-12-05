@@ -1,7 +1,7 @@
 import std/[math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, config, images, state, wav]
+import ../project/[assets, audio_assets, config, images, pcm, state]
 import ./audio
 
 type
@@ -386,16 +386,16 @@ proc drawText*(session: Session; args: VmArgs) =
 proc loadSound*(session: Session; path: string): int =
   session.requirePhase("neomink.loadSound", {loading, updating})
   try:
-    let wave = decodeWave(readAsset(session.root, path, soundLimit))
-    result = session.audioState.addSound(wave)
-  except AssetError, WaveError:
+    let clip = decodeSound(readAsset(session.root, path, encodedSoundLimit), path)
+    result = session.audioState.addSound(clip)
+  except AssetError, AudioError:
     raise newException(GameError, getCurrentExceptionMsg())
 
 proc freeSound*(session: Session; id: int) =
   session.requirePhase("neomink.freeSound", {loading, updating, shuttingDown})
   try:
     session.audioState.removeSound(id)
-  except WaveError:
+  except AudioError:
     raise newException(GameError, getCurrentExceptionMsg())
 
 proc checkVolume(volume: float) =
@@ -407,7 +407,7 @@ proc playSound*(session: Session; id: int; volume: float): int =
   checkVolume(volume)
   try:
     result = session.audioState.playSound(id, volume)
-  except WaveError:
+  except AudioError:
     raise newException(GameError, getCurrentExceptionMsg())
 
 proc stopVoice*(session: Session; id: int) =
@@ -422,6 +422,15 @@ proc setVoiceVolume*(session: Session; id: int; volume: float): bool =
   session.requirePhase("neomink.setVoiceVolume", {loading, handlingInput, updating})
   checkVolume(volume)
   session.audioState.setVoiceVolume(id, volume)
+
+proc voicePaused*(session: Session; id: int): bool =
+  session.requirePhase("mink.voicePaused", live + {shuttingDown})
+  session.audioState.voicePaused(id)
+
+proc setVoicePaused*(session: Session; id: int; paused: bool): bool =
+  let operation = if paused: "mink.pauseVoice" else: "mink.resumeVoice"
+  session.requirePhase(operation, {loading, handlingInput, updating})
+  session.audioState.setVoicePaused(id, paused)
 
 proc collectAudio*(session: Session) =
   session.audioState.collectVoices()

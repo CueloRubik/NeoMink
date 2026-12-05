@@ -72,7 +72,7 @@
     "syntax": {
       "patterns": [
         {
-          "match": "\\b(mink|neomink|neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|modifierDown|textCursorX|textIndexAt|setDrawClip|resetDrawClip|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|setTextInput|setTextInputArea|clipboardText|setClipboardText|drawText|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|mouseWheelX|mouseWheelY|openTextDialog|saveTextDialog|loadSound|freeSound|playSound|stopVoice|voicePlaying|setVoiceVolume|drawTextureRegion)\\b",
+          "match": "\\b(mink|neomink|neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|modifierDown|textCursorX|textIndexAt|setDrawClip|resetDrawClip|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|setTextInput|setTextInputArea|clipboardText|setClipboardText|drawText|len|toFloat|toInt|clear|fillRect|readText|loadTexture|freeTexture|textureWidth|textureHeight|drawTexture|mouseWheelX|mouseWheelY|openTextDialog|saveTextDialog|loadSound|freeSound|playSound|pauseVoice|resumeVoice|voicePaused|stopVoice|voicePlaying|setVoiceVolume|drawTextureRegion)\\b",
           "captures": {
             "1": {
               "name": "support.module.neomink"

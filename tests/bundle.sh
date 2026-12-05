@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.26 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.27 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -197,3 +197,38 @@ proc update*(dt: float) =
 NIM
 "$launcher" pack "$temporary/Photo Study" -o "$temporary/photo-study.mink"
 timeout 30s "$launcher" run --trusted "$temporary/photo-study.mink"
+
+cp -R examples/sound-desk "$temporary/Mixed Audio"
+python3 - "$temporary/Mixed Audio/assets/silence.mp3" <<'PY'
+from pathlib import Path
+from sys import argv
+
+# MPEG-1 Layer III, 128 kbps, 44.1 kHz stereo. Empty granules produce silence.
+frame = bytes.fromhex("ff fb 90 00") + bytes(413)
+Path(argv[1]).write_bytes(frame * 48)
+PY
+cat >> "$temporary/Mixed Audio/main.nim" <<'NIM'
+
+var frameChecked = false
+proc update*(dt: float) =
+  if frameChecked:
+    mink.quit()
+    return
+
+  let clip = mink.loadSound("silence.mp3")
+  let music = mink.playSound(clip, 0.1)
+  let effect = mink.playSound(clips[0], 0.1)
+  doAssert music != mink.noVoice and effect != mink.noVoice
+  doAssert mink.pauseVoice(music)
+  doAssert mink.voicePaused(music) and mink.voicePlaying(music)
+  doAssert not mink.voicePaused(effect)
+  doAssert mink.resumeVoice(music)
+  doAssert not mink.voicePaused(music)
+  mink.stopVoice(music)
+  doAssert not mink.resumeVoice(music)
+  mink.stopVoice(effect)
+  mink.freeSound(clip)
+  frameChecked = true
+NIM
+"$launcher" pack "$temporary/Mixed Audio" -o "$temporary/mixed-audio.mink"
+SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/mixed-audio.mink"
