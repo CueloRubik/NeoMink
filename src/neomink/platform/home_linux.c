@@ -1,10 +1,44 @@
 #include "home_linux.h"
+#include <png.h>
 
-static const SDL_Color page = {16, 27, 27, 255}, panel = {23, 38, 37, 255};
-static const SDL_Color hero = {32, 58, 54, 255}, border = {58, 84, 78, 255};
-static const SDL_Color ink = {243, 243, 232, 255}, muted = {174, 196, 186, 255};
-static const SDL_Color mint = {169, 233, 193, 255}, hoverFill = {34, 58, 51, 255};
+static const SDL_Color page = {24, 20, 36, 255}, panel = {34, 28, 49, 255};
+static const SDL_Color hero = {55, 38, 77, 255}, border = {94, 72, 119, 255};
+static const SDL_Color ink = {249, 240, 255, 255}, muted = {202, 184, 221, 255};
+static const SDL_Color accent = {211, 165, 250, 255}, hoverFill = {56, 39, 76, 255};
 static const char *const actionTitles[] = {"New project", "Open package", "Open folder"};
+
+SDL_Texture *neomink_home_logo(SDL_Window *window, SDL_Renderer *renderer, const char *path)
+{
+    if (!path || !path[0]) return NULL;
+    png_image image = {0};
+    image.version = PNG_IMAGE_VERSION;
+    SDL_Texture *logo = NULL;
+    if (!png_image_begin_read_from_file(&image, path) ||
+        !image.width || !image.height || image.width > 256 || image.height > 256)
+        goto done;
+    image.format = PNG_FORMAT_RGBA;
+    unsigned char *pixels = SDL_malloc(PNG_IMAGE_SIZE(image));
+    if (!pixels) goto done;
+    if (png_image_finish_read(&image, NULL, pixels, 0, NULL)) {
+        SDL_Surface *surface = SDL_CreateSurfaceFrom((int)image.width, (int)image.height,
+                                SDL_PIXELFORMAT_RGBA32, pixels, (int)image.width * 4);
+        if (surface) {
+            SDL_SetWindowIcon(window, surface);
+            logo = SDL_CreateTextureFromSurface(renderer, surface);
+            if (logo && (!SDL_SetTextureBlendMode(logo, SDL_BLENDMODE_BLEND) ||
+                         !SDL_SetTextureScaleMode(logo, SDL_SCALEMODE_LINEAR))) {
+                SDL_DestroyTexture(logo);
+                logo = NULL;
+            }
+            SDL_DestroySurface(surface);
+        }
+    }
+    SDL_free(pixels);
+
+done:
+    png_image_free(&image);
+    return logo;
+}
 
 static SDL_FRect action_rect(int index)
 {
@@ -43,7 +77,7 @@ static bool mark(SDL_Renderer *r, float x, float y, float size, SDL_Color c)
 
 static bool glyph(SDL_Renderer *r, int type, float x, float y)
 {
-    if (!color(r, mint)) return false;
+    if (!color(r, accent)) return false;
     if (type == 0) {
         const SDL_FPoint sheet[] = {{x + 3, y + 1}, {x + 18, y + 1}, {x + 25, y + 8},
                                    {x + 25, y + 27}, {x + 3, y + 27}, {x + 3, y + 1}};
@@ -85,18 +119,19 @@ static bool draw_hero(SDL_Renderer *r, NeoMinkTextCache *cache)
         if (!SDL_RenderLines(r, contour, SDL_arraysize(contour))) return false;
     }
     for (int i = 0; i < 3; ++i) {
-        if (!mark(r, 500, 197, 36 + i * 14, i == 0 ? mint : border)) return false;
+        if (!mark(r, 500, 197, 36 + i * 14, i == 0 ? accent : border)) return false;
     }
     return neomink_label(r, cache, "Project workspace", 58, 150, 36, ink) &&
            neomink_label(r, cache, "Create, open or resume a NeoMink project.", 60, 213, 16, muted);
 }
 
-bool neomink_draw_home(SDL_Renderer *r, NeoMinkTextCache *cache, const char *version,
+bool neomink_draw_home(SDL_Renderer *r, NeoMinkTextCache *cache, SDL_Texture *logo,
+                       const char *version,
                        const char *const *recent, int count, int focus, int hover, bool drop)
 {
     if (!color(r, page) || !SDL_RenderClear(r) ||
-        !mark(r, 48, 47, 16, mint) ||
-        !neomink_label(r, cache, "NeoMink", 76, 30, 26, ink) ||
+        (logo && !SDL_RenderTexture(r, logo, NULL, &(SDL_FRect){31, 21, 51, 51})) ||
+        !neomink_label(r, cache, "NeoMink", logo ? 91 : 32, 30, 26, ink) ||
         !line_text(r, cache, version, 814, 38, 154, 14, muted) ||
         !color(r, border) || !SDL_RenderLine(r, 32, 73, 968, 73) ||
         !draw_hero(r, cache) ||
@@ -106,7 +141,7 @@ bool neomink_draw_home(SDL_Renderer *r, NeoMinkTextCache *cache, const char *ver
     for (int i = 0; i < HOME_PRIMARY + count; ++i) {
         const SDL_FRect rect = action_rect(i);
         const SDL_Color fill = hover == i ? hoverFill : panel;
-        if (!box(r, rect, fill, focus == i ? mint : border)) return false;
+        if (!box(r, rect, fill, focus == i ? accent : border)) return false;
         if (i < HOME_PRIMARY) {
             static const int labelOffsets[] = {43, 34, 43};
             if (!glyph(r, i, rect.x + 75, rect.y + 17) ||
@@ -129,7 +164,7 @@ bool neomink_draw_home(SDL_Renderer *r, NeoMinkTextCache *cache, const char *ver
         return false;
 
     const SDL_FRect target = {32, 459, 568, 72};
-    const SDL_Color guide = drop ? mint : border;
+    const SDL_Color guide = drop ? accent : border;
     if (!color(r, drop ? hero : panel) || !SDL_RenderFillRect(r, &target) || !color(r, guide))
         return false;
     for (int x = 32; x < 600; x += 12) {
@@ -143,7 +178,7 @@ bool neomink_draw_home(SDL_Renderer *r, NeoMinkTextCache *cache, const char *ver
     return SDL_RenderLine(r, 316, 469, 316, 489) &&
            SDL_RenderLine(r, 307, 480, 316, 489) && SDL_RenderLine(r, 316, 489, 325, 480) &&
            neomink_label(r, cache, "Drop a .mink file or project folder here", 159, 499, 16,
-                         drop ? mint : muted) &&
+                         drop ? accent : muted) &&
            color(r, border) && SDL_RenderLine(r, 32, 558, 968, 558) &&
            neomink_label(r, cache, "Tab to move  /  Enter to open  /  Esc to close", 32, 575, 14, muted) &&
            SDL_RenderPresent(r);

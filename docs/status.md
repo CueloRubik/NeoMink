@@ -32,13 +32,13 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 
 | **0.0.32** | Rediseño completo del inicio con plantillas y recientes, y texturas WebP estáticas. | Borrador. Compilación, prueba visual y comprobación de WebP pendientes. [Notas](releases/0.0.32.md) |
 
-| **0.0.33** | Audio Ogg Vorbis y sonidos configurables en Sound Desk. | Borrador. Compilación y reproducción pendientes. [Notas](releases/0.0.33.md) |
+| **0.0.33** | Audio Ogg Vorbis, sonidos configurables en Sound Desk y pantalla de inicio con el icono oficial y una paleta violeta. | Borrador. Compilación y reproducción pendientes. [Notas](releases/0.0.33.md) |
 
 ## Qué falta verificar
 
 1. Compilar la rama de la 0.0.33 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los diez borradores, incluidos mandos, el inicio nuevo, WebP y Ogg Vorbis.
 2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
-3. Verificar WAV y MP3 con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
+3. Verificar WAV, MP3 y Ogg Vorbis con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
 4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.
 5. Confirmar que los ejemplos de binarios, JSON y CSV funcionan desde carpetas y paquetes. Después de corregir los fallos encontrados, volver a validar la cadena antes de integrarla.
 

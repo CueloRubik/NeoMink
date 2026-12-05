@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.33 Pre-Alpha** adds Ogg Vorbis audio to the existing WAV and MP3 playback API. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.33 Pre-Alpha** adds Ogg Vorbis audio and brings the NeoMink app icon and violet palette to the launcher. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 

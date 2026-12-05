@@ -19,6 +19,12 @@ proc fail(code: int; message: string): int =
   stderr.writeLine("NF0" & $code & " " & message)
   code
 
+proc launcherIcon(): string =
+  const filename = "neomink-app-008-128.png"
+  let base = getAppDir().parentDir
+  for path in [base / "Linux" / filename, base / "packaging" / "linux" / filename]:
+    if fileExists(path): return path
+
 proc main(args: seq[string]): int =
   if args.len == 0 or args == @["--help"]:
     stdout.write(usage)
@@ -34,7 +40,7 @@ proc main(args: seq[string]): int =
         for label in recent:
           if label.len notin 2..150 or label[0] notin {'D', 'P'} or '\0' in label:
             return fail(2, "Invalid recent project label")
-        stdout.write(chooseProject(version[8..^1], recent))
+        stdout.write(chooseProject(version[8..^1], launcherIcon(), recent))
       elif args[0] == "--notice-error":
         showNotice(args[1], error = true)
       elif not confirmRun(args[1]):

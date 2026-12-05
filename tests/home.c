@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <SDL3/SDL.h>
 #include "sdl_bridge.h"
+#include "home_linux.h"
 #include "gamepads_linux.h"
 
 static bool watch_window(void *action, SDL_Event *event)
@@ -377,33 +378,52 @@ static void test_gamepads(void)
     neomink_gamepads_close(pads);
 }
 
+static void test_home_logo(const char *icon)
+{
+    assert(SDL_Init(SDL_INIT_VIDEO));
+    SDL_Window *window = NULL;
+    SDL_Renderer *renderer = NULL;
+    assert(SDL_CreateWindowAndRenderer("Launcher logo", 100, 100, SDL_WINDOW_HIDDEN,
+                                       &window, &renderer));
+    SDL_Texture *logo = neomink_home_logo(window, renderer, icon);
+    float width, height;
+    assert(logo && SDL_GetTextureSize(logo, &width, &height));
+    assert(width == 128.0f && height == 128.0f);
+    assert(!neomink_home_logo(window, renderer, ""));
+    SDL_DestroyTexture(logo);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+}
+
 int main(void)
 {
     char *path = NULL;
+    const char *icon = "packaging/linux/neomink-app-008-128.png";
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
+    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0) == 1);
     assert(path && SDL_strcmp(path, "/tmp/NeoMink example/main.mink") == 0);
     neomink_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
-    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 0);
+    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0) == 0);
     assert(path == NULL);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_open, NULL));
-    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
+    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0) == 1);
     assert(path && SDL_strcmp(path, "::file") == 0);
     neomink_free_path(path);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_keyboard_open, NULL));
-    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
+    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0) == 1);
     assert(path && SDL_strcmp(path, "::file") == 0);
     neomink_free_path(path);
     const char *const recent[] = {"DPad Lab"};
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_keyboard_open, &path));
-    assert(neomink_home(&path, "0.0.32 Pre-Alpha", recent, 1) == 1);
+    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, recent, 1) == 1);
     assert(path && SDL_strcmp(path, "::recent:0") == 0);
     neomink_free_path(path);
     test_game_events();
@@ -413,5 +433,6 @@ int main(void)
     test_texture_region();
     test_mouse();
     test_gamepads();
+    test_home_logo(icon);
     return 0;
 }

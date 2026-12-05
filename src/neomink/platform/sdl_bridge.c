@@ -126,7 +126,7 @@ static int home_hit(NeoMinkDisplay *display, float x, float y, int count)
     return neomink_home_hit(logical_x, logical_y, count);
 }
 
-int neomink_home(char **path, const char *version, const char *const *recent, int count)
+int neomink_home(char **path, const char *version, const char *icon, const char *const *recent, int count)
 {
     static const char *const actions[] = {"::new", "::file", "::folder",
         "::recent:0", "::recent:1", "::recent:2", "::recent:3"};
@@ -141,13 +141,14 @@ int neomink_home(char **path, const char *version, const char *const *recent, in
     SDL_SetWindowMinimumSize(display->window, 700, 434);
     SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
     const SDL_WindowID window = SDL_GetWindowID(display->window);
+    SDL_Texture *logo = neomink_home_logo(display->window, display->renderer, icon);
     const int choices = HOME_PRIMARY + count;
     int result = -1, focus = 0, hover = -1;
     bool drop = false;
     SDL_Event event;
     bool redraw = true;
     while (true) {
-        if (redraw && !neomink_draw_home(display->renderer, &display->text, version, recent, count,
+        if (redraw && !neomink_draw_home(display->renderer, &display->text, logo, version, recent, count,
                                          focus, hover, drop)) break;
         if (!SDL_WaitEvent(&event)) break;
         redraw = false;
@@ -207,6 +208,7 @@ int neomink_home(char **path, const char *version, const char *const *recent, in
 
     char error[512];
     SDL_strlcpy(error, SDL_GetError(), sizeof(error));
+    if (logo) SDL_DestroyTexture(logo);
     neomink_close(display);
     if (result < 0) SDL_SetError("%s", error);
     return result;
