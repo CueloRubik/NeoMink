@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.39 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.40 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -533,7 +533,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.39 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.40 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -591,7 +591,7 @@ for version in '../0.0.38' '0.0.99'; do
     test "$(readlink "$root/current")" = "$legacy/NeoMink"
 done
 "$launcher" use 0.0.38
-"$launcher" --version | grep -Fx "NeoMink 0.0.39 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.40 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 
@@ -662,4 +662,29 @@ finally:
     if monitor.poll() is None:
         monitor.terminate()
         monitor.wait(timeout=5)
+PY
+
+"$launcher" doctor --project "$temporary/juego.mink" --json > "$temporary/doctor-project.json"
+status=0
+"$launcher" doctor --json --project "$temporary/danado.mink" \
+    > "$temporary/doctor-damaged.json" || status=$?
+test "$status" -eq 3
+status=0
+mv "$bundle/neomink_worker.py" "$bundle/neomink_worker.disabled"
+"$bundle/NeoMink" doctor --json > "$temporary/doctor-incomplete.json" || status=$?
+mv "$bundle/neomink_worker.disabled" "$bundle/neomink_worker.py"
+test "$status" -eq 6
+python3 - "$temporary" <<'PY'
+from json import loads
+from pathlib import Path
+from sys import argv
+root = Path(argv[1])
+good = loads((root / "doctor-project.json").read_text())
+bad = loads((root / "doctor-damaged.json").read_text())
+incomplete = loads((root / "doctor-incomplete.json").read_text())
+assert good["ok"] and good["project"]["ok"] and not good["project"]["executed"]
+assert "zenity" in good["desktop"] and all(good["checks"].values())
+assert not bad["ok"] and all(bad["checks"].values())
+assert not bad["project"]["checks"]["packageIntegrity"] and not bad["project"]["executed"]
+assert not incomplete["ok"] and not incomplete["checks"]["worker"]
 PY

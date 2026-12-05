@@ -1,0 +1,14 @@
+# Verificación previa a Alpha
+
+La 0.0.40 cierra la numeración prevista de Pre-Alpha. La promoción a Alpha depende de estas comprobaciones en Linux.
+
+| Área | Comprobación pendiente |
+|---|---|
+| Runtime | Compilar la rama más reciente y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Registrar los fallos y repetir las suites tras corregirlos. |
+| Escritorio | Arrancar con una sesión X11 y otra Wayland. Revisar el icono y la escala del lanzador, el teclado, el touchpad, los mandos y los diálogos de Zenity. |
+| Multimedia | Abrir imágenes JPEG, PNG, BMP, WebP y SVG desde paquetes. Probar WAV, MP3, Ogg Vorbis y FLAC con una salida de audio real. |
+| Distribución | Instalar en un entorno limpio, usar `neomink doctor --project Aplicacion.mink`, abrir un ZIP portátil y comprobar el cambio entre versiones sin perder estado. |
+| Compatibilidad | Crear un proyecto con `import mink` y abrir paquetes anteriores con los imports históricos. Revisar instalación y actualización de VS Code. |
+| Ejecución aislada | Verificar el aislamiento de archivos, red y servicios del host previsto en el perfil 0.1. La supervisión y los límites de la 0.0.39 cubren solo tiempo, memoria y cancelación. |
+
+La compilación y las pruebas de los borradores desde la 0.0.24 siguen pendientes. La primera Alpha se prepara cuando se cumplan los requisitos del [perfil 0.1](neomink-0.1.0.md) y puedan abrirse proyectos reales con el flujo de instalación y distribución probado.

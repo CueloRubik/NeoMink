@@ -13,8 +13,6 @@ from zlib import error as CompressionError
 
 sys.dont_write_bytecode = True
 from neomink_package import pack, read_package, entries_for, parse_manifest, MANIFEST_NAMES
-from neomink_export import copy_package, write_portable
-from neomink_worker import MAX_MEMORY_MIB, MAX_TIMEOUT_SECONDS, MIN_MEMORY_MIB, WorkerLimits, supervise
 
 ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
 PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
@@ -333,6 +331,11 @@ def export_command(args):
         return 2
     output = Path(args[2]).absolute()
     try:
+        from neomink_export import copy_package, write_portable
+    except ImportError as error:
+        print(f"NF06 Export helper unavailable: {error}", file=sys.stderr)
+        return 6
+    try:
         source = Path(args[0]).resolve(strict=True)
         kind = describe(source)
         if output.exists() or output.is_symlink():
@@ -366,15 +369,16 @@ def export_command(args):
     return 0
 
 
-def doctor_command(args):
-    if args not in ([], ["--json"]):
-        print("Usage: neomink doctor [--json]", file=sys.stderr)
-        return 2
+def installation_check():
+    bundle = ENGINE.parent.parent
     checks = {
         "engine": ENGINE.is_file() and os.access(ENGINE, os.X_OK),
         "nimRuntime": (ENGINE.parent / "runtime/nim/system.nim").is_file(),
         "guestApi": (ENGINE.parent / "runtime/guest/mink.nim").is_file(),
         "sdl3": (ENGINE.parent / "lib/libSDL3.so.0").is_file(),
+        "worker": (bundle / "neomink_worker.py").is_file(),
+        "exporter": (bundle / "neomink_export.py").is_file(),
+        "launcherIcon": (bundle / "Linux/neomink-app-008-128.png").is_file(),
     }
     version = None
     detail = None
@@ -382,23 +386,60 @@ def doctor_command(args):
         try:
             result = subprocess.run([ENGINE, "--version"], capture_output=True, text=True,
                                     timeout=5, check=False)
-            checks["engine"] = result.returncode == 0
-            version = result.stdout.strip() if checks["engine"] else None
+            version = result.stdout.strip() if result.returncode == 0 else None
+            checks["engine"] = bool(version)
             detail = result.stderr.strip() or None
+            if not checks["engine"] and not detail:
+                detail = "The bundled engine did not report its version."
         except (OSError, subprocess.TimeoutExpired) as error:
             checks["engine"] = False
             detail = str(error)
-    ok = all(checks.values())
-    if args:
-        print(json.dumps({"ok": ok, "version": version, "checks": checks, "detail": detail},
-                         ensure_ascii=False, indent=2))
+    return {
+        "ok": all(checks.values()), "version": version, "checks": checks, "detail": detail,
+        "desktop": {
+            "x11Session": bool(os.environ.get("DISPLAY")),
+            "waylandSession": bool(os.environ.get("WAYLAND_DISPLAY")),
+            "zenity": shutil.which("zenity") is not None,
+        },
+    }
+
+
+def doctor_command(args):
+    parser = argparse.ArgumentParser(prog="neomink doctor", allow_abbrev=False)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--project", metavar="PATH")
+    flags = parser.parse_args(args)
+    report_data = installation_check()
+    status = 0 if report_data["ok"] else 6
+    if flags.project:
+        if report_data["checks"]["engine"]:
+            project_status, project = project_check(Path(flags.project))
+            report_data["project"] = project
+            if status == 0:
+                status = project_status
+        else:
+            report_data["project"] = {"source": flags.project, "ok": False, "executed": False,
+                                      "diagnostic": "Project check skipped because the engine is unavailable."}
+    report_data["ok"] = status == 0
+
+    if flags.json:
+        print(json.dumps(report_data, ensure_ascii=True, indent=2))
     else:
-        print(version or "NeoMink")
-        for name, available in checks.items():
+        print(report_data["version"] or "NeoMink")
+        for name, available in report_data["checks"].items():
             print(f"{name}: {'ok' if available else 'missing or unavailable'}")
-        if detail:
-            print(detail)
-    return 0 if ok else 6
+        desktop = report_data["desktop"]
+        session = "Wayland" if desktop["waylandSession"] else "X11" if desktop["x11Session"] else "not detected"
+        print(f"Desktop session: {session}")
+        print(f"Zenity: {'available' if desktop['zenity'] else 'not found (optional)'}")
+        if report_data["detail"]:
+            print(report_data["detail"])
+        if flags.project:
+            project = report_data["project"]
+            print(f"Project: {project['source']}")
+            print("Project checks passed. Guest code was not executed." if project["ok"]
+                  else project["diagnostic"] or "Project check failed.")
+    return status
 
 
 def describe(source):
@@ -417,6 +458,12 @@ def report(message, graphical):
 
 
 def run_folder(folder, graphical, limits):
+    try:
+        from neomink_worker import WorkerLimits, supervise
+    except ImportError as error:
+        print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
+        return 6
+    limits = limits or WorkerLimits()
     command = [ENGINE, "run", "--trusted", folder]
     if not graphical:
         status, diagnostic = supervise(command, limits)
@@ -439,6 +486,11 @@ def run_folder(folder, graphical, limits):
 
 
 def run_command(args):
+    try:
+        from neomink_worker import MAX_MEMORY_MIB, MAX_TIMEOUT_SECONDS, MIN_MEMORY_MIB, WorkerLimits
+    except ImportError as error:
+        print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
+        return 6
     parser = argparse.ArgumentParser(prog="neomink run", allow_abbrev=False)
     parser.add_argument("--trusted", action="store_true", required=True)
     parser.add_argument("--timeout", type=int, metavar="SECONDS")
@@ -452,7 +504,7 @@ def run_command(args):
     return launch(Path(flags.project), limits=WorkerLimits(flags.timeout or 0, flags.memory_mib or 0))
 
 
-def launch(source, graphical=False, limits=WorkerLimits()):
+def launch(source, graphical=False, limits=None):
     source = source.absolute()
     try:
         kind = describe(source)
@@ -493,7 +545,7 @@ def main(args):
               "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink new [--app] <new-folder>"
-              "\n     neomink doctor [--json]"
+              "\n     neomink doctor [--json] [--project PATH]"
               "\n     neomink versions [--json] (installed launcher)"
               "\n     neomink use <installed-version> (installed launcher)")
         return 0
