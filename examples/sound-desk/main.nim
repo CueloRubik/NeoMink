@@ -14,8 +14,10 @@ var
   unavailable: bool
 
 proc load*() =
+  let assets = mink.loadJson("clips.json")
   for i in 0..<clips.len:
-    clips[i] = mink.loadSound(files[i])
+    clips[i] = mink.loadSound(mink.jsonString(assets, "/clips/" & $i, files[i]))
+  mink.freeJson(assets)
 
 proc volume(): float = mink.toFloat(level) / 10.0
 

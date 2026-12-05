@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.32 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.33 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -370,3 +370,25 @@ with patch.object(api["shutil"], "which", return_value="/usr/bin/zenity"), \
 second.unlink()
 assert api["read_recent"]() == [first]
 PY
+
+if command -v oggenc >/dev/null; then
+    cp -R examples/sound-desk "$temporary/Vorbis Desk"
+    oggenc -Q -o "$temporary/Vorbis Desk/assets/wood.ogg" \
+        "$temporary/Vorbis Desk/assets/wood.wav"
+    printf '%s\n' '{"clips":["wood.ogg","chime.wav","bell.wav"]}' \
+        > "$temporary/Vorbis Desk/assets/clips.json"
+    cat >> "$temporary/Vorbis Desk/main.nim" <<'NIM'
+
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    mink.quit()
+    return
+  let voice = mink.playSound(clips[0], 0.1)
+  doAssert voice != mink.noVoice
+  mink.stopVoice(voice)
+  checked = true
+NIM
+    "$launcher" pack "$temporary/Vorbis Desk" -o "$temporary/vorbis-desk.mink"
+    SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/vorbis-desk.mink"
+fi

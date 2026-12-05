@@ -88,7 +88,3 @@ fail:
     return NULL;
 }
 
-void neomink_release_mp3(void *samples)
-{
-    free(samples);
-}
