@@ -255,6 +255,75 @@ def info_command(args):
     return 0
 
 
+def project_check(source):
+    result = {"ok": False, "source": str(source), "kind": None, "files": None,
+              "manifestName": None, "project": None,
+              "checks": {"layout": None, "packageIntegrity": None, "manifest": None},
+              "diagnostic": None, "executed": False}
+    checks = result["checks"]
+    try:
+        checks["layout"] = False
+        kind = describe(source)
+        result["kind"] = kind
+        if kind == "folder":
+            entries = entries_for(source)
+            checks["layout"] = True
+            count = len(entries)
+            manifests = {name: path for name, path, _ in entries if name in MANIFEST_NAMES}
+            name = next((candidate for candidate in MANIFEST_NAMES if candidate in manifests), None)
+            payload = b""
+            if name:
+                with manifests[name].open("rb") as stream:
+                    payload = stream.read(16_385)
+        else:
+            checks["packageIntegrity"] = False
+            count, name, payload = read_package(source, raw_manifest=True)
+            checks["layout"] = True
+            checks["packageIntegrity"] = True
+        result["files"] = count
+        result["manifestName"] = name
+    except PACKAGE_ERRORS as error:
+        result["diagnostic"] = str(error)
+        return 3, result
+
+    schema = Path(name).stem if name else "default"
+    try:
+        probe = subprocess.run([ENGINE, "--check-manifest", schema], input=payload,
+                               capture_output=True, timeout=5, check=False)
+        if probe.returncode == 3:
+            checks["manifest"] = False
+            result["diagnostic"] = probe.stderr.decode("utf-8", "replace").strip().removeprefix("NF03 ")
+            return 3, result
+        if probe.returncode:
+            result["diagnostic"] = probe.stderr.decode("utf-8", "replace").strip() or "Project probe failed."
+            return 6, result
+        result["project"] = json.loads(probe.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        result["diagnostic"] = str(error)
+        return 6, result
+
+    checks["manifest"] = True
+    result["ok"] = True
+    return 0, result
+
+
+def check_command(args):
+    machine = len(args) == 2 and args[0] == "--json"
+    if (not machine and len(args) != 1) or args[-1].startswith("--"):
+        print("Usage: neomink check [--json] <folder|file.mink>", file=sys.stderr)
+        return 2
+    status, result = project_check(Path(args[-1]))
+    if machine:
+        print(json.dumps(result, ensure_ascii=True, indent=2))
+    elif status:
+        print(f"NF0{status} {result['diagnostic']}", file=sys.stderr)
+    else:
+        project = result["project"]
+        print(f"{project['title']} ({project['kind']}, {project['width']} × {project['height']})")
+        print(f"Checked {result['files']} files. Guest code was not executed.")
+    return status
+
+
 def doctor_command(args):
     if args not in ([], ["--json"]):
         print("Usage: neomink doctor [--json]", file=sys.stderr)
@@ -360,6 +429,7 @@ def main(args):
               "\n     neomink pack <folder> [-o <file.mink>]"
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|file.mink>"
+              "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink new [--app] <new-folder>"
               "\n     neomink doctor [--json]")
         return 0
@@ -367,6 +437,8 @@ def main(args):
         return doctor_command(args[1:])
     if args[0] == "new":
         return new_command(args[1:])
+    if args[0] == "check":
+        return check_command(args[1:])
     if args[0] == "info":
         return info_command(args[1:])
     if args[0] == "pack":

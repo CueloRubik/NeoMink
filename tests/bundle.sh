@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.35 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.36 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -453,3 +453,47 @@ NIM
 "$launcher" pack "$temporary/Vector Plate" -o "$temporary/vector-plate.mink"
 timeout 30s "$launcher" run --trusted "$temporary/vector-plate.mink" 2>&1 |
     grep -Fx "Verified packaged Vector Plate"
+
+"$launcher" check --json "$temporary/My game" > "$temporary/check-folder.json"
+"$launcher" check --json "$temporary/nuevo.mink" > "$temporary/check-package.json"
+"$launcher" check --json "$temporary/old-project.nfapp" > "$temporary/check-legacy.json"
+status=0
+"$launcher" check --json "$temporary/danado.mink" > "$temporary/check-damaged.json" || status=$?
+test "$status" -eq 3
+
+mkdir "$temporary/Preflight"
+printf '%s\n' 'this deliberately is not valid Nim !!!' > "$temporary/Preflight/main.nim"
+"$launcher" check --json "$temporary/Preflight" > "$temporary/check-default.json"
+printf '%s\n' '{"neomink":"0.1.0","title":"Invalid preflight","width":0,"height":240}' \
+    > "$temporary/Preflight/neomink.json"
+"$launcher" pack "$temporary/Preflight" -o "$temporary/preflight.mink"
+for source in "$temporary/Preflight" "$temporary/preflight.mink"; do
+    status=0
+    "$launcher" check --json "$source" > "$temporary/check-invalid.json" || status=$?
+    test "$status" -eq 3
+    python3 - "$temporary/check-invalid.json" <<'PY'
+from json import loads
+from pathlib import Path
+from sys import argv
+report = loads(Path(argv[1]).read_text())
+assert report["ok"] is False and report["executed"] is False
+assert report["checks"]["layout"] is True and report["checks"]["manifest"] is False
+assert report["diagnostic"] == "Dimensions must be between 1 and 4096"
+PY
+done
+python3 - "$temporary" <<'PY'
+from json import loads
+from pathlib import Path
+from sys import argv
+root = Path(argv[1])
+def read(name):
+    return loads((root / ("check-" + name + ".json")).read_text())
+folder, package, legacy, damaged, default = map(read, ("folder", "package", "legacy", "damaged", "default"))
+assert all(x["ok"] and not x["executed"] for x in (folder, package, legacy, default))
+assert folder["project"] == package["project"]
+assert folder["checks"]["packageIntegrity"] is None
+assert package["checks"]["packageIntegrity"] is True
+assert legacy["manifestName"] == "neoferret.json"
+assert default["manifestName"] is None and default["project"]["width"] == 800
+assert damaged["checks"]["packageIntegrity"] is False and "CRC" in damaged["diagnostic"]
+PY

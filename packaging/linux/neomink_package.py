@@ -55,7 +55,7 @@ def parse_manifest(data):
     return manifest
 
 
-def read_package(source, root=None, *, inspect=False):
+def read_package(source, root=None, *, inspect=False, raw_manifest=False):
     # The same checks apply when verifying a package and preparing its files to run.
     descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK)
     with os.fdopen(descriptor, "rb") as stream:
@@ -82,16 +82,20 @@ def read_package(source, root=None, *, inspect=False):
                             if output is not None:
                                 output.write(chunk)
             count = sum(not entry.is_dir() for entry in entries)
-            if not inspect:
+            if not (inspect or raw_manifest):
                 return count
-            manifest = None
+            name = None
+            payload = b""
             manifests = {entry.filename: entry for entry in entries if entry.filename in MANIFEST_NAMES}
-            for name in MANIFEST_NAMES:
-                if name in manifests:
-                    with archive.open(manifests[name]) as data:
-                        manifest = parse_manifest(data.read(16_385))
+            for candidate in MANIFEST_NAMES:
+                if candidate in manifests:
+                    with archive.open(manifests[candidate]) as data:
+                        payload = data.read(16_385)
+                    name = candidate
                     break
-            return {"files": count, "manifest": manifest}
+            if raw_manifest:
+                return count, name, payload
+            return {"files": count, "manifest": parse_manifest(payload) if name else None}
 
 
 def entries_for(root):

@@ -1,10 +1,10 @@
-import std/os
+import std/[json, os]
 import neomink/platform/display
 import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.0.35 Pre-Alpha"
+  version = "NeoMink 0.0.36 Pre-Alpha"
   usage = """
 Usage:
   neomink --help
@@ -19,6 +19,22 @@ proc fail(code: int; message: string): int =
   stderr.writeLine("NF0" & $code & " " & message)
   code
 
+proc checkManifest(format: string): int =
+  if format notin ["default", "neomink", "neoferret"]:
+    return fail(2, "Unknown project manifest format")
+  var project = defaultProject()
+  try:
+    if format != "default":
+      var source = newString(manifestLimit + 1)
+      source.setLen(stdin.readBuffer(addr source[0], source.len))
+      project.applyManifest(source, format)
+    let kind = if project.applicationId.len == 0: "game" else: "app"
+    echo $(%*{"title": project.title, "kind": kind, "id": project.applicationId,
+              "width": project.width, "height": project.height, "resizable": project.resizable})
+    return 0
+  except CatchableError as err:
+    return fail(3, err.msg)
+
 proc launcherIcon(): string =
   const filename = "neomink-app-008-128.png"
   let base = getAppDir().parentDir
@@ -30,6 +46,8 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args.len == 2 and args[0] == "--check-manifest":
+    return checkManifest(args[1])
   elif args[0] == "--welcome" or
       (args.len == 2 and args[0] in ["--notice-error", "--confirm-run"]):
     try:

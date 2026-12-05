@@ -27,6 +27,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.33 | Ogg Vorbis audio, configurable Sound Desk pads, and launcher branding based on the app icon | Package and play a Vorbis clip while retaining WAV and MP3 behavior. |
 | 0.0.34 | Native FLAC clips with bounded decoding and when present MD5 verification | Play 16-bit and 24-bit FLAC samples in Sound Desk and reject invalid inputs. |
 | 0.0.35 | SVG rasterization at a requested resolution and Vector Plate | Render one vector source at two sizes, preserving alpha, and exercise limits and invalid input. |
+| 0.0.36 | Project preflight for directory and package layout, CRC and runtime manifest rules | Validate projects without loading guest code, including malformed manifests and damaged packages. |
 | Media formats (next) | Investigate audio streaming and font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
@@ -56,4 +57,10 @@ The draft 0.1 profile defines a conformance target. It sets no release date or f
 | 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
 | 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
 
-Android and the native C ABI have their own milestones. The estimate above covers the Linux release.
+Android and the native C ABI have their own milestones. The estimate above covers the first Linux release.
+
+## Scope of 1.0
+
+The estimate from 0.0.36 through 1.0.0 is roughly 18–22 releases, including 0.0.36. It includes the proposed five remaining Pre-Alpha iterations, three 0.1 Alpha builds, two Beta builds, the 0.1 stable release, four to seven development releases, two to three stabilization builds, and 1.0.0. There is no required sequence of intervening version numbers. Revisit this estimate after the pending Linux stack is tested.
+
+1.0.0 is the target for a complete, supported Linux SDK. Its scope is a stable API, a reliable editor-to-package workflow, worker isolation with explicit host access, reproducible installation and upgrades, compatibility guidance, and tested samples and documentation. Android and expanded native integration retain separate readiness criteria. A major 2.0 is appropriate for an intentional incompatible change, rather than a required step for completing the Linux feature set.
