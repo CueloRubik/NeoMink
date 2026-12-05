@@ -17,16 +17,101 @@ ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
 PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
 
 
+RECENT_LIMIT = 4
+
+
+def recent_file():
+    base = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+    if not base.is_absolute():
+        base = Path.home() / ".config"
+    return base / "neomink" / "recent-projects.json"
+
+
+def read_recent():
+    try:
+        with recent_file().open("rb") as stream:
+            data = stream.read(32769)
+        if len(data) > 32768:
+            return []
+        entries = json.loads(data)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(entries, list):
+        return []
+    result = []
+    for item in entries[:RECENT_LIMIT]:
+        if not isinstance(item, str) or "\0" in item or len(item) > 4096:
+            continue
+        source = Path(item)
+        try:
+            if source.is_absolute():
+                describe(source)
+                if source not in result:
+                    result.append(source)
+        except PACKAGE_ERRORS:
+            continue
+    return result
+
+
+def remember_recent(source):
+    recent = [source, *(item for item in read_recent() if item != source)][:RECENT_LIMIT]
+    target = recent_file()
+    temporary = None
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
+                                         prefix=".neomink-recent-", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump([str(item) for item in recent], stream)
+        temporary.replace(target)
+    except OSError:
+        pass
+    finally:
+        if temporary:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 def home():
     while True:
-        selected = subprocess.run([ENGINE, "--welcome"], stdout=subprocess.PIPE, check=False)
+        recent = read_recent()
+        labels = []
+        for project in recent:
+            label = "".join(ch if ch.isprintable() else " " for ch in project.name).strip()
+            labels.append(("D" if project.is_dir() else "P") + (label[:34] or "Project"))
+        selected = subprocess.run([ENGINE, "--welcome", *labels], stdout=subprocess.PIPE, check=False)
         if selected.returncode or not selected.stdout:
             return selected.returncode
         selection = os.fsdecode(selected.stdout)
-        if selection in ("::file", "::folder"):
+        if selection == "::new":
+            selection = create_project_from_home()
+        elif selection in ("::file", "::folder"):
             selection = choose_path(selection == "::folder")
+        elif selection.startswith("::recent:"):
+            index = selection.removeprefix("::recent:")
+            selection = str(recent[int(index)]) if index in ("0", "1", "2", "3") and int(index) < len(recent) else ""
         if selection:
             launch(Path(selection), graphical=True)
+
+
+def create_project_from_home():
+    dialog = shutil.which("zenity")
+    if not dialog:
+        report("Creating a project from the launcher requires Zenity.", graphical=True)
+        return ""
+    template = subprocess.run([dialog, "--list", "--title=New NeoMink project", "--column=Template",
+                               "Game", "Application"], capture_output=True, check=False)
+    if template.returncode != 0 or template.stdout.strip() not in (b"Game", b"Application"):
+        return ""
+    destination = subprocess.run([dialog, "--file-selection", "--save", "--title=Name the new project folder",
+                                  "--filename=New Project"], capture_output=True, check=False)
+    if destination.returncode != 0 or not destination.stdout:
+        return ""
+    target = Path(os.fsdecode(destination.stdout.rstrip(b"\n")))
+    args = ["--app", str(target)] if template.stdout.strip() == b"Application" else [str(target)]
+    return str(target) if new_command(args, graphical=True) == 0 else ""
 
 
 def choose_path(folder):
@@ -116,7 +201,7 @@ proc draw*() =
 """
 
 
-def new_command(args):
+def new_command(args, graphical=False):
     application = len(args) == 2 and args[0] == "--app"
     if not application and (len(args) != 1 or args[0].startswith("--")):
         print("Usage: neomink new [--app] <new-folder>", file=sys.stderr)
@@ -139,8 +224,9 @@ def new_command(args):
             shutil.rmtree(target)
             raise
     except OSError as error:
-        return report(str(error), graphical=False)
-    print(target)
+        return report(str(error), graphical=graphical)
+    if not graphical:
+        print(target)
     return 0
 
 
@@ -250,10 +336,14 @@ def launch(source, graphical=False):
             if consent.returncode != 0:
                 return consent.returncode
         if kind == "folder":
-            return run_folder(source, graphical)
-        with tempfile.TemporaryDirectory(prefix="neomink-") as folder:
-            read_package(source, Path(folder))
-            return run_folder(folder, graphical)
+            status = run_folder(source, graphical)
+        else:
+            with tempfile.TemporaryDirectory(prefix="neomink-") as folder:
+                read_package(source, Path(folder))
+                status = run_folder(folder, graphical)
+        if graphical and status == 0:
+            remember_recent(source)
+        return status
     except PACKAGE_ERRORS as error:
         return report(str(error), graphical)
 

@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.31 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.32 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -30,9 +30,13 @@ Load a file relative to `assets/` with `mink.readBytes`. Use `mink_assets` for b
 
 Put a 16-bit PCM WAV or an MP3 clip in `assets/`. Load it once with `loadSound`, then call `playSound` in a key callback or in `update`. Each call returns a separate voice so an effect can overlap itself. Use `stopVoice` to stop that particular playback. [Sound Desk](../examples/sound-desk/) contains three clips and demonstrates gain adjustment and pause/resume. Press P to pause the current voices or resume them together.
 
+## Project launcher
+
+Use **New project** to start with a game or application template. Choose a name for a new folder and then confirm before running it. Existing folders and packages can be opened or dropped onto the window. The launcher remembers up to four successful graphical runs in the local NeoMink configuration directory.
+
 ## Image textures
 
-Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds. For JPEG, use the same `mink.loadTexture` call. [Photo Study](../examples/photo-study/) renders a JPEG and uses texture regions to preview a crop.
+Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds. For JPEG, use the same `mink.loadTexture` call. [Photo Study](../examples/photo-study/) renders a JPEG and uses texture regions to preview a crop. [WebP Swatch](../examples/webp-swatch/) loads a still WebP with transparency using the same API.
 
 ## Keyboard navigation
 

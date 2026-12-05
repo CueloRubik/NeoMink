@@ -4,7 +4,7 @@ import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.0.31 Pre-Alpha"
+  version = "NeoMink 0.0.32 Pre-Alpha"
   usage = """
 Usage:
   neomink --help
@@ -24,11 +24,17 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
-  elif args == @["--welcome"] or
+  elif args[0] == "--welcome" or
       (args.len == 2 and args[0] in ["--notice-error", "--confirm-run"]):
     try:
-      if args.len == 1:
-        stdout.write(chooseProject())
+      if args[0] == "--welcome":
+        let recent = args[1..<args.len]
+        if recent.len > 4:
+          return fail(2, "The launcher accepts up to four recent project labels")
+        for label in recent:
+          if label.len notin 2..150 or label[0] notin {'D', 'P'} or '\0' in label:
+            return fail(2, "Invalid recent project label")
+        stdout.write(chooseProject(version[8..^1], recent))
       elif args[0] == "--notice-error":
         showNotice(args[1], error = true)
       elif not confirmRun(args[1]):

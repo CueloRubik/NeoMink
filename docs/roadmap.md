@@ -23,13 +23,14 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.29 | JSON resources with typed queries and Workshop Board | Edit packaged configuration, query arrays and escaped keys, and exercise invalid input and stale handles. |
 | 0.0.30 | CSV tables with quoted fields, JSON-configured Observatory Log and a full development report | Parse multiline and escaped fields and verify paging and filtering in a packaged example. |
 | 0.0.31 | Four-player gamepad snapshots, normalized axes and Pad Lab | Attach virtual pads, exercise independent buttons, focus loss and hot-plugging, then check physical controllers. |
-| Media formats (next) | Investigate WebP, Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
+| 0.0.32 | Redesigned project launcher with recent projects and creation, plus static WebP textures | Verify project selection, creation, recent history, keyboard navigation and packaged WebP rendering. |
+| Media formats (next) | Investigate Ogg Vorbis, FLAC and scalable image or font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
 | Android | SDL and NDK backend, lifecycle and touch events, private state, reproducible packaging and signing | Build a development APK and validate launch, touch input and state on an ARM64 emulator. |
 
-The texture loader reads PNG, JPEG and BMP. Future releases will add formats in stages. Project data supports CSV, JSON, UTF-8 text and binary resources. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
+The texture loader reads PNG, JPEG, still WebP and BMP. Future releases will add formats in stages. Project data supports CSV, JSON, UTF-8 text and binary resources. Each built-in decoder should document its limits and reject malformed input without taking down the launcher.
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).
 

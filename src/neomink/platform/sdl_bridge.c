@@ -1,5 +1,6 @@
 #include "sdl_bridge.h"
 #include "text_linux.h"
+#include "home_linux.h"
 #include <SDL3/SDL.h>
 
 struct NeoMinkDisplay {
@@ -117,89 +118,93 @@ static bool is_close(const NeoMinkDisplay *display, const SDL_Event *event)
             event->window.windowID == SDL_GetWindowID(display->window));
 }
 
-enum { HOME_ACTION_X = 72, HOME_ACTION_Y = 201, HOME_ACTION_WIDTH = 134,
-       HOME_ACTION_HEIGHT = 42, HOME_ACTION_STEP = 150 };
-
-static bool home_button(NeoMinkDisplay *display, int index, bool selected)
+static int home_hit(NeoMinkDisplay *display, float x, float y, int count)
 {
-    const SDL_Color active = {126, 235, 187, 255}, idle = {192, 207, 208, 255};
-    const float x = HOME_ACTION_X + index * HOME_ACTION_STEP;
-    const char *label = index == 0 ? "Open package" : "Open folder";
-    return neomink_label(display->renderer, &display->text, label, x, HOME_ACTION_Y + 9, 18,
-                         selected ? active : idle);
+    float logical_x, logical_y;
+    if (!SDL_RenderCoordinatesFromWindow(display->renderer, x, y, &logical_x, &logical_y))
+        return -1;
+    return neomink_home_hit(logical_x, logical_y, count);
 }
 
-static bool draw_home(NeoMinkDisplay *display, int selection)
+int neomink_home(char **path, const char *version, const char *const *recent, int count)
 {
-    const SDL_Color title = {224, 233, 226, 255}, muted = {161, 182, 181, 255};
-    return neomink_color(display, 13, 27, 29, 255) && neomink_clear(display) &&
-           neomink_label(display->renderer, &display->text, "NeoMink", 69, 63, 64, title) &&
-           neomink_label(display->renderer, &display->text, "Drop a .mink package or a project folder", 72, 151, 17, muted) &&
-           home_button(display, 0, selection == 0) &&
-           home_button(display, 1, selection == 1) &&
-           neomink_present(display);
-}
-
-static const char *home_action(NeoMinkDisplay *display, const SDL_Event *event)
-{
-    if (event->type != SDL_EVENT_MOUSE_BUTTON_UP || event->button.button != SDL_BUTTON_LEFT ||
-        event->button.windowID != SDL_GetWindowID(display->window)) return NULL;
-    float x, y;
-    if (!SDL_RenderCoordinatesFromWindow(display->renderer, event->button.x, event->button.y, &x, &y) ||
-        !(y >= HOME_ACTION_Y && y < HOME_ACTION_Y + HOME_ACTION_HEIGHT)) return NULL;
-    for (int i = 0; i < 2; i++) {
-        const int left = HOME_ACTION_X + i * HOME_ACTION_STEP;
-        if (x >= left && x < left + HOME_ACTION_WIDTH) return i == 0 ? "::file" : "::folder";
-    }
-    return NULL;
-}
-
-int neomink_home(char **path)
-{
+    static const char *const actions[] = {"::new", "::file", "::folder",
+        "::recent:0", "::recent:1", "::recent:2", "::recent:3"};
     *path = NULL;
-    NeoMinkDisplay *display = neomink_open("NeoMink", 560, 320, false);
+    if (count < 0 || count > HOME_RECENT_MAX) {
+        SDL_SetError("Invalid recent project count");
+        return -1;
+    }
+    NeoMinkDisplay *display = neomink_open("NeoMink", HOME_WIDTH, HOME_HEIGHT, true);
     if (!display) return -1;
+
+    SDL_SetWindowMinimumSize(display->window, 700, 434);
     SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
-    int result = -1;
+    const SDL_WindowID window = SDL_GetWindowID(display->window);
+    const int choices = HOME_PRIMARY + count;
+    int result = -1, focus = 0, hover = -1;
+    bool drop = false;
     SDL_Event event;
-    int selection = 0;
-    if (draw_home(display, selection)) {
-        while (SDL_WaitEvent(&event)) {
-            if (is_close(display, &event) ||
-                (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE)) {
-                result = 0;
+    bool redraw = true;
+    while (true) {
+        if (redraw && !neomink_draw_home(display->renderer, &display->text, version, recent, count,
+                                         focus, hover, drop)) break;
+        if (!SDL_WaitEvent(&event)) break;
+        redraw = false;
+        if (is_close(display, &event)) {
+            result = 0;
+            break;
+        }
+        if (SDL_GetWindowFromEvent(&event) != display->window) continue;
+        const char *action = NULL;
+        const int last_focus = focus, last_hover = hover;
+        const bool last_drop = drop;
+        switch (event.type) {
+        case SDL_EVENT_DROP_BEGIN: drop = true; break;
+        case SDL_EVENT_DROP_COMPLETE: drop = false; break;
+        case SDL_EVENT_DROP_FILE:
+            if (event.drop.data && event.drop.data[0]) action = event.drop.data;
+            break;
+        case SDL_EVENT_WINDOW_MOUSE_LEAVE: hover = -1; break;
+        case SDL_EVENT_MOUSE_MOTION:
+            hover = home_hit(display, event.motion.x, event.motion.y, count);
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (event.button.button == SDL_BUTTON_LEFT) {
+                const int hit = home_hit(display, event.button.x, event.button.y, count);
+                if (hit >= 0) action = actions[hit];
+            }
+            break;
+        case SDL_EVENT_KEY_DOWN:
+            if (event.key.repeat || event.key.windowID != window) break;
+            switch (event.key.scancode) {
+            case SDL_SCANCODE_ESCAPE: result = 0; break;
+            case SDL_SCANCODE_TAB:
+                focus = (focus + ((event.key.mod & SDL_KMOD_SHIFT) ? choices - 1 : 1)) % choices;
                 break;
-            }
-            if (event.type == SDL_EVENT_DROP_FILE &&
-                event.drop.windowID == SDL_GetWindowID(display->window) &&
-                event.drop.data && event.drop.data[0]) {
-                *path = SDL_strdup(event.drop.data);
-                if (*path) result = 1;
-                else SDL_OutOfMemory();
+            case SDL_SCANCODE_LEFT: case SDL_SCANCODE_UP:
+                focus = (focus + choices - 1) % choices;
                 break;
-            }
-            const char *action = home_action(display, &event);
-            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
-                event.key.windowID == SDL_GetWindowID(display->window)) {
-                if (event.key.scancode == SDL_SCANCODE_TAB ||
-                    event.key.scancode == SDL_SCANCODE_LEFT ||
-                    event.key.scancode == SDL_SCANCODE_RIGHT) {
-                    selection = 1 - selection;
-                    if (!draw_home(display, selection)) break;
-                } else if (event.key.scancode == SDL_SCANCODE_RETURN ||
-                           event.key.scancode == SDL_SCANCODE_SPACE) {
-                    action = selection == 0 ? "::file" : "::folder";
-                }
-            }
-            if (action) {
-                *path = SDL_strdup(action);
-                if (*path) result = 1;
-                else SDL_OutOfMemory();
+            case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_DOWN:
+                focus = (focus + 1) % choices;
                 break;
+            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_SPACE: action = actions[focus]; break;
+            default: break;
             }
-            if (event.type == SDL_EVENT_WINDOW_EXPOSED && !draw_home(display, selection)) break;
+            break;
+        default: break;
+        }
+        redraw = last_focus != focus || last_hover != hover || last_drop != drop ||
+                 event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_RESIZED;
+        if (result == 0) break;
+        if (action) {
+            *path = SDL_strdup(action);
+            if (*path) result = 1;
+            else SDL_OutOfMemory();
+            break;
         }
     }
+
     char error[512];
     SDL_strlcpy(error, SDL_GetError(), sizeof(error));
     neomink_close(display);

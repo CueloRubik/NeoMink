@@ -3,6 +3,7 @@ import std/os
 const bridgeDir = currentSourcePath().parentDir
 {.compile: "sdl_bridge.c".}
 {.compile: "text_linux.c".}
+{.compile: "home_linux.c".}
 {.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0".}
 {.passC: "-I" & bridgeDir.quoteShell.}
 
@@ -23,7 +24,7 @@ proc close*(display: ptr Display) {.importc: "neomink_close".}
 proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
 proc confirmNative(message: cstring): cint {.importc: "neomink_confirm".}
-proc homeNative(path: ptr cstring): cint {.importc: "neomink_home".}
+proc homeNative(path: ptr cstring; version: cstring; recent: cstringArray; count: cint): cint {.importc: "neomink_home".}
 proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
 proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neomink_text_input".}
@@ -69,9 +70,11 @@ proc confirmRun*(message: string): bool =
   require(choice >= 0)
   choice == 1
 
-proc chooseProject*(): string =
+proc chooseProject*(version: string; recent: openArray[string]): string =
   var path: cstring
-  let status = homeNative(addr path)
+  let labels = allocCStringArray(recent)
+  defer: deallocCStringArray(labels)
+  let status = homeNative(addr path, version.cstring, labels, cint(recent.len))
   require(status >= 0)
   if status == 1:
     defer: freeNativePath(path)

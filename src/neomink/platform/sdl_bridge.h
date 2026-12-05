@@ -9,7 +9,7 @@ void neomink_close(NeoMinkDisplay *display);
 const char *neomink_error(void);
 bool neomink_notice(const char *message, bool error);
 int neomink_confirm(const char *message);
-int neomink_home(char **path);
+int neomink_home(char **path, const char *version, const char *const *recent, int count);
 void neomink_free_path(char *path);
 enum NeoMinkEvent { NEOMINK_NONE, NEOMINK_IGNORED, NEOMINK_CLOSE, NEOMINK_FOCUS, NEOMINK_BLUR, NEOMINK_PRESS, NEOMINK_RELEASE, NEOMINK_ENTERED_TEXT, NEOMINK_EDITING_TEXT, NEOMINK_REPEAT };
 int neomink_next_event(NeoMinkDisplay *display, const char **value);

@@ -301,6 +301,7 @@ static bool watch_keyboard_open(void *context, SDL_Event *event)
         SDL_Event key = {.type = SDL_EVENT_KEY_DOWN};
         key.key.windowID = event->window.windowID;
         key.key.scancode = SDL_SCANCODE_TAB;
+        key.key.mod = context ? SDL_KMOD_SHIFT : SDL_KMOD_NONE;
         assert(SDL_PushEvent(&key));
         key.key.scancode = SDL_SCANCODE_RETURN;
         assert(SDL_PushEvent(&key));
@@ -315,8 +316,8 @@ static bool watch_open(void *context, SDL_Event *event)
         SDL_Event click = {.type = SDL_EVENT_MOUSE_BUTTON_UP};
         click.button.windowID = event->window.windowID;
         click.button.button = SDL_BUTTON_LEFT;
-        click.button.x = 100;
-        click.button.y = 216;
+        click.button.x = 246;
+        click.button.y = 360;
         assert(SDL_PushEvent(&click));
     }
     return true;
@@ -381,23 +382,29 @@ int main(void)
     char *path = NULL;
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(neomink_home(&path) == 1);
+    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
     assert(path && SDL_strcmp(path, "/tmp/NeoMink example/main.mink") == 0);
     neomink_free_path(path);
 
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, NULL));
-    assert(neomink_home(&path) == 0);
+    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 0);
     assert(path == NULL);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_open, NULL));
-    assert(neomink_home(&path) == 1);
+    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
     assert(path && SDL_strcmp(path, "::file") == 0);
     neomink_free_path(path);
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_keyboard_open, NULL));
-    assert(neomink_home(&path) == 1);
-    assert(path && SDL_strcmp(path, "::folder") == 0);
+    assert(neomink_home(&path, "0.0.32 Pre-Alpha", NULL, 0) == 1);
+    assert(path && SDL_strcmp(path, "::file") == 0);
+    neomink_free_path(path);
+    const char *const recent[] = {"DPad Lab"};
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(SDL_AddEventWatch(watch_keyboard_open, &path));
+    assert(neomink_home(&path, "0.0.32 Pre-Alpha", recent, 1) == 1);
+    assert(path && SDL_strcmp(path, "::recent:0") == 0);
     neomink_free_path(path);
     test_game_events();
     test_text_events();

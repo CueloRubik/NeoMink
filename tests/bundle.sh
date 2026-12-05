@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.31 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.32 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -314,3 +314,59 @@ proc update*(dt: float) =
 PY
 "$launcher" pack "$temporary/Pad Lab" -o "$temporary/pad-lab.mink"
 timeout 30s "$launcher" run --trusted "$temporary/pad-lab.mink"
+
+cp -R examples/webp-swatch "$temporary/WebP Swatch"
+cat >> "$temporary/WebP Swatch/main.nim" <<'NIM'
+
+var frame = 0
+proc update*(dt: float) =
+  doAssert mink.textureWidth(swatch) == 24
+  doAssert mink.textureHeight(swatch) == 24
+  if frame == 1: mink.quit()
+  inc frame
+NIM
+"$launcher" pack "$temporary/WebP Swatch" -o "$temporary/webp-swatch.mink"
+timeout 30s "$launcher" run --trusted "$temporary/webp-swatch.mink"
+
+python3 - "$bundle" "$temporary" <<'PY'
+from pathlib import Path
+from sys import argv, path
+from types import SimpleNamespace
+from unittest.mock import patch
+import os
+import runpy
+
+bundle, temporary = map(Path, argv[1:])
+path.insert(0, str(bundle))
+home = runpy.run_path(str(bundle / "NeoMink"))["home"]
+api = home.__globals__
+first = temporary / "project"
+second = temporary / "webp-swatch.mink"
+api["remember_recent"](first)
+api["remember_recent"](second)
+api["remember_recent"](first)
+assert api["read_recent"]() == [first, second]
+
+with patch.dict(api, {"launch": lambda source, graphical: launched.append((source, graphical))}):
+    launched = []
+    with patch.object(api["subprocess"], "run", side_effect=[
+        SimpleNamespace(stdout=b"::recent:1", returncode=0),
+        SimpleNamespace(stdout=b"", returncode=0),
+    ]) as engine:
+        assert home() == 0
+        assert engine.call_args_list[0].args[0][1:] == ["--welcome", "Dproject", "Pwebp-swatch.mink"]
+    assert launched == [(second, True)]
+
+created = temporary / "Created from home"
+with patch.object(api["shutil"], "which", return_value="/usr/bin/zenity"), \
+     patch.object(api["subprocess"], "run", side_effect=[
+         SimpleNamespace(stdout=b"Application\n", returncode=0),
+         SimpleNamespace(stdout=os.fsencode(created) + b"\n", returncode=0),
+     ]):
+    assert api["create_project_from_home"]() == str(created)
+    assert '"kind": "app"' in (created / "neomink.json").read_text()
+    assert (created / "main.nim").read_text().startswith("import mink\n")
+
+second.unlink()
+assert api["read_recent"]() == [first]
+PY
