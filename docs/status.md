@@ -44,9 +44,11 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 
 | **0.0.38** | Selector de versiones instaladas y lanzador estable para volver a una versión anterior. | Borrador. Instalación, migración y cambio de versión pendientes en Linux. [Notas](releases/0.0.38.md) |
 
+| **0.0.39** | Supervisor de procesos con cancelación y límites opcionales de tiempo y espacio de direcciones. | Borrador. Pruebas de señales, límites y ejecución pendientes. [Notas](releases/0.0.39.md) |
+
 ## Qué falta verificar
 
-1. Compilar la rama de la 0.0.38 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los quince borradores, incluidos el inicio nuevo y los formatos WebP, SVG, Ogg Vorbis y FLAC.
+1. Compilar la rama de la 0.0.39 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los dieciséis borradores, incluidos el inicio nuevo y los formatos WebP, SVG, Ogg Vorbis y FLAC.
 2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
 3. Verificar WAV, MP3, Ogg Vorbis y FLAC con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
 4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.

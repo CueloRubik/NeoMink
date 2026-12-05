@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.38 Pre-Alpha** adds installed version selection and rollback. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.39 Pre-Alpha** adds supervised project execution with optional time and memory limits. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -39,6 +39,7 @@ The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and thir
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.39 release notes](docs/releases/0.0.39.md)
 - [0.0.38 release notes](docs/releases/0.0.38.md)
 - [0.0.37 release notes](docs/releases/0.0.37.md)
 - [0.0.36 release notes](docs/releases/0.0.36.md)

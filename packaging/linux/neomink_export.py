@@ -11,7 +11,7 @@ MIB = 1024 * 1024
 ARCHIVE_LIMIT = 512 * MIB
 PROJECT_LIMIT = 256 * MIB
 RUNTIME_ENTRY_LIMIT = 8192
-BUNDLE_FILES = ("NeoMink", "neomink_package.py", "neomink_export.py")
+BUNDLE_FILES = ("NeoMink", "neomink_package.py", "neomink_export.py", "neomink_worker.py")
 BUNDLE_DIRS = ("motor", "Linux")
 
 PORTABLE_README = """NeoMink portable project

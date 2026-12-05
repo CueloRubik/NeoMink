@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import argparse
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from zlib import error as CompressionError
 sys.dont_write_bytecode = True
 from neomink_package import pack, read_package, entries_for, parse_manifest, MANIFEST_NAMES
 from neomink_export import copy_package, write_portable
+from neomink_worker import MAX_MEMORY_MIB, MAX_TIMEOUT_SECONDS, MIN_MEMORY_MIB, WorkerLimits, supervise
 
 ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
 PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
@@ -414,25 +416,43 @@ def report(message, graphical):
     return 3
 
 
-def run_folder(folder, graphical):
+def run_folder(folder, graphical, limits):
     command = [ENGINE, "run", "--trusted", folder]
     if not graphical:
-        result = subprocess.run(command, check=False)
-    else:
-        with tempfile.TemporaryFile() as diagnostics:
-            result = subprocess.run(command, stderr=diagnostics, check=False)
-            if result.returncode:
-                size = diagnostics.tell()
-                diagnostics.seek(max(0, size - 4096))
-                message = diagnostics.read().decode("utf-8", "replace").strip()
-                subprocess.run(
-                    [ENGINE, "--notice-error", message.replace("\0", "�") or "The project closed with an error."],
-                    check=False,
-                )
-    return result.returncode if result.returncode >= 0 else 128 - result.returncode
+        status, diagnostic = supervise(command, limits)
+        if diagnostic:
+            prefix = "NF06 " if status == 6 else ""
+            print(prefix + diagnostic, file=sys.stderr)
+        return status
+
+    with tempfile.TemporaryFile() as diagnostics:
+        status, diagnostic = supervise(command, limits, stderr=diagnostics)
+        if status and status not in (130, 143):
+            size = diagnostics.tell()
+            diagnostics.seek(max(0, size - 4096))
+            message = diagnostic or diagnostics.read().decode("utf-8", "replace").strip()
+            subprocess.run(
+                [ENGINE, "--notice-error", message.replace("\0", "�") or "The project closed with an error."],
+                check=False,
+            )
+    return status
 
 
-def launch(source, graphical=False):
+def run_command(args):
+    parser = argparse.ArgumentParser(prog="neomink run", allow_abbrev=False)
+    parser.add_argument("--trusted", action="store_true", required=True)
+    parser.add_argument("--timeout", type=int, metavar="SECONDS")
+    parser.add_argument("--memory-mib", type=int, metavar="MIB")
+    parser.add_argument("project")
+    flags = parser.parse_args(args)
+    if flags.timeout is not None and not 1 <= flags.timeout <= MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds")
+    if flags.memory_mib is not None and not MIN_MEMORY_MIB <= flags.memory_mib <= MAX_MEMORY_MIB:
+        parser.error(f"--memory-mib must be between {MIN_MEMORY_MIB} and {MAX_MEMORY_MIB}")
+    return launch(Path(flags.project), limits=WorkerLimits(flags.timeout or 0, flags.memory_mib or 0))
+
+
+def launch(source, graphical=False, limits=WorkerLimits()):
     source = source.absolute()
     try:
         kind = describe(source)
@@ -445,11 +465,11 @@ def launch(source, graphical=False):
             if consent.returncode != 0:
                 return consent.returncode
         if kind == "folder":
-            status = run_folder(source, graphical)
+            status = run_folder(source, graphical, limits)
         else:
             with tempfile.TemporaryDirectory(prefix="neomink-") as folder:
                 read_package(source, Path(folder))
-                status = run_folder(folder, graphical)
+                status = run_folder(folder, graphical, limits)
         if graphical and status == 0:
             remember_recent(source)
         return status
@@ -466,6 +486,7 @@ def main(args):
         return home()
     if args == ["--help"]:
         print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
+              "\n     neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
               "\n     neomink pack <folder> [-o <file.mink>]"
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|file.mink>"
@@ -490,8 +511,8 @@ def main(args):
         return pack_command(args[1:])
     if args[0] == "verify":
         return verify_command(args[1:])
-    if len(args) == 3 and args[:2] == ["run", "--trusted"]:
-        return launch(Path(args[2]))
+    if args[0] == "run":
+        return run_command(args[1:])
     if len(args) == 1 and not args[0].startswith("-"):
         return launch(Path(args[0]), graphical=True)
     os.execv(ENGINE, [str(ENGINE), *args])

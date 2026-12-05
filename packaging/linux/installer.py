@@ -54,7 +54,7 @@ def install():
     if destination.is_symlink():
         raise ValueError(f"Installation directory is a symbolic link: {destination}")
     if destination.exists():
-        for name in ("NeoMink", "neomink_package.py", "neomink_export.py", "motor", "Linux"):
+        for name in ("NeoMink", "neomink_package.py", "neomink_export.py", "neomink_worker.py", "motor", "Linux"):
             installed = destination / name
             if installed.is_symlink() or not installed.exists():
                 raise RuntimeError(f"Existing installation is incomplete: {destination}")
@@ -65,6 +65,7 @@ def install():
             shutil.copy2(SOURCE / "NeoMink", staged / "NeoMink")
             shutil.copy2(SOURCE / "neomink_package.py", staged / "neomink_package.py")
             shutil.copy2(SOURCE / "neomink_export.py", staged / "neomink_export.py")
+            shutil.copy2(SOURCE / "neomink_worker.py", staged / "neomink_worker.py")
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             staged.rename(destination)

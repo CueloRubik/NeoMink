@@ -1,4 +1,4 @@
-# NeoMink 0.0.38 API reference
+# NeoMink 0.0.39 API reference
 
 ## Lifecycle
 
@@ -222,6 +222,7 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink export <folder-or-package> -o <new-file.zip>` | Validates and exports a project with the installed Linux runtime as a portable ZIP. |
 | `neomink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
 | `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
+| `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
 | `neomink doctor [--json]` | Checks the runtime installation. |
 | `neomink versions [--json]` | Lists the versions present in the managed installation and identifies the active version. |
 | `neomink use <installed-version>` | Switches future launches to an installed version while preserving other installations. |

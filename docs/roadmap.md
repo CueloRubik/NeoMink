@@ -31,6 +31,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.37 | Portable Linux ZIP export using an installed runtime | Export through the normal launcher, verify deterministic output, and open the project from the extracted bundle. |
 | 0.0.38 | Installed version selection, stable desktop launcher, and manual rollback | Switch to an earlier installation and back while preserving version directories and application state. |
 | Media formats (next) | Investigate audio streaming and font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
+| 0.0.39 | Supervised project execution with optional wall-time and address-space limits | Exercise cancellation, timeout, normal statuses, and a packaged project. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |

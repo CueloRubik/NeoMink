@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.38 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.39 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -533,7 +533,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.38 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.39 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -591,6 +591,75 @@ for version in '../0.0.38' '0.0.99'; do
     test "$(readlink "$root/current")" = "$legacy/NeoMink"
 done
 "$launcher" use 0.0.38
-"$launcher" --version | grep -Fx "NeoMink 0.0.38 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.39 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
+
+mkdir "$temporary/Long-running project"
+cat > "$temporary/Long-running project/main.nim" <<'NIM'
+proc update*(dt: float) = discard
+NIM
+"$launcher" pack "$temporary/Long-running project" -o "$temporary/long-run.mink"
+status=0
+"$launcher" run --trusted --timeout 2 "$temporary/long-run.mink" \
+    > "$temporary/worker-timeout.log" 2>&1 || status=$?
+test "$status" -eq 124
+grep -F 'Project exceeded the 2s runtime limit.' "$temporary/worker-timeout.log"
+
+status=0
+"$launcher" run --trusted --memory-mib 1 "$temporary/project" \
+    > "$temporary/worker-argument.log" 2>&1 || status=$?
+test "$status" -eq 2
+"$launcher" run --trusted --timeout 20 --memory-mib 1024 "$temporary/juego.mink"
+
+PYTHONPATH="$bundle" python3 -B - "$temporary" <<'PY'
+from pathlib import Path
+from sys import argv, executable
+import os
+import resource
+import signal
+import subprocess
+import time
+from neomink_worker import WorkerLimits, supervise
+
+code = (
+    "import resource;"
+    "a,b=resource.getrlimit(resource.RLIMIT_AS);"
+    "assert a==b and 0<a<=192*1024*1024"
+)
+assert supervise([executable, "-c", code], WorkerLimits(memory_mib=192)) == (0, None)
+
+pidfile = Path(argv[1]) / "worker-test.pid"
+monitor_code = """
+from neomink_worker import WorkerLimits, supervise
+from sys import argv, executable
+raise SystemExit(supervise([executable, "-c", argv[1], argv[2]], WorkerLimits())[0])
+"""
+worker_code = """
+from pathlib import Path
+from sys import argv
+from os import getpid
+from time import sleep
+Path(argv[1]).write_text(str(getpid()))
+sleep(30)
+"""
+monitor = subprocess.Popen([executable, "-B", "-c", monitor_code, worker_code, str(pidfile)])
+try:
+    deadline = time.monotonic() + 5
+    while not pidfile.exists() or not pidfile.read_text().strip():
+        assert monitor.poll() is None and time.monotonic() < deadline
+        time.sleep(0.05)
+    worker = int(pidfile.read_text())
+    monitor.send_signal(signal.SIGTERM)
+    assert monitor.wait(timeout=5) == 143
+    try:
+        os.kill(worker, 0)
+    except ProcessLookupError:
+        pass
+    else:
+        raise AssertionError("Worker was not stopped")
+finally:
+    if monitor.poll() is None:
+        monitor.terminate()
+        monitor.wait(timeout=5)
+PY
