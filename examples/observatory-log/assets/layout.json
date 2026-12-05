@@ -1,0 +1,6 @@
+{
+  "title": "Observatory Log",
+  "data": "observations.csv",
+  "delimiter": ",",
+  "pageSize": 8
+}

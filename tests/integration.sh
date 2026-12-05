@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.29 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.30 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -364,3 +364,27 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NF05 Invalid JSON asset' "$fixture/stderr"
+
+cat > "$fixture/main.nim" <<'NIM'
+import mink, mink_csv
+proc load*() =
+  let table = parseCsv("\xEF\xBB\xBFName,Note,Count\r\nCafé,\"line 1\r\nline 2, \"\"quoted\"\"\",7\r\nFin,,")
+  doAssert table.ok() and table.rowCount() == 3 and table.columnCount() == 3
+  doAssert table.cell(0, 0) == "Name" and table.cell(1, 0) == "Café"
+  doAssert table.cell(1, 1) == "line 1\r\nline 2, \"quoted\""
+  doAssert table.cell(2, 2, "fallback") == ""
+  doAssert table.cell(-1, 2, "fallback") == "fallback"
+  doAssert parseCsv("a;b\rc;d", ';').cell(1, 1) == "d"
+  doAssert parseCsv("a\tb\n", '\t').rowCount() == 1
+  doAssert parseCsv("").ok() and parseCsv("").rowCount() == 0
+  let badRow = parseCsv("a,b\nc")
+  doAssert not badRow.ok() and badRow.rowCount() == 0 and badRow.errorOffset == 4
+  doAssert not parseCsv("\"unterminated").ok()
+  doAssert not parseCsv("\"closed\"x").ok()
+  doAssert not parseCsv("abc\"def").ok()
+  doAssert not parseCsv("\xff").ok()
+  doAssert not parseCsv("a\0b").ok()
+  doAssert not parseCsv("a|b", '|').ok()
+  mink.quit()
+NIM
+run 0 run --trusted "$fixture"

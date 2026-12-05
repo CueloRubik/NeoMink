@@ -1,34 +1,43 @@
-# NeoMink development status
+# Informe de NeoMink 0.0.18–0.0.30 Pre-Alpha
 
-Snapshot through 0.0.29 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
+## Resumen
 
-## Implemented
+Este tramo cubre **13 versiones de desarrollo**. La 0.0.18 abrió el trabajo de controles de escritorio y la 0.0.30 completa el ciclo con datos tabulares CSV. La API de los proyectos se consolidó bajo `mink`, y los ejemplos abarcan herramientas de escritorio, gráficos, audio y lectura de recursos.
 
-| Versions | Changes | Verification |
+Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en Ubuntu 24.04. Las siete de la 0.0.24 a la 0.0.30 están en borrador con compilación y ejecución pendientes. El código está distribuido en PRs encadenados y la integración en `main` sigue pendiente.
+
+## Cambios por versión
+
+| Versión | Qué se implementó | Estado y referencia |
 |---|---|---|
-| 0.0.18–0.0.19 | Wheel and touchpad input, opt-in resizable windows, reusable multiline editing and scrolling previews | Ubuntu 24.04 suites passed for both versions. |
-| 0.0.20–0.0.22 | Native text import and export, keyboard access to file actions, and preview paging | Ubuntu suites passed. The dialog tests simulated Zenity responses. |
-| 0.0.23 | PNG textures with transparency alongside BMP | Ubuntu suites passed, including blending and a packaged example. |
-| 0.0.24 | WAV clips, overlapping playback, per-playback volume and stop, and Sound Desk | Draft. Build and playback pending. |
-| 0.0.25 | Canonical `mink` and `mink_ui` syntax, legacy imports, separated VM registration, updated templates and editor support | Draft. Static coverage checked. Runtime compatibility pending. |
-| 0.0.26 | JPEG textures and Photo Study with full image and crop preview | Draft. Build, decoder tests and desktop verification pending. |
-| 0.0.27 | MP3 clips with independent pause/resume and bounded queued audio | Draft. MP3 decoding, SDL stream behavior and desktop verification pending. |
-| 0.0.28 | Binary project resources, bounded byte reader and Trail Profile | Draft. Binding and editor inventory reviewed statically. Binary round-trip and package execution pending. |
+| **0.0.18** | Desplazamiento por rueda y touchpad, tamaño de ventana configurable y Field Log. La escala conserva las coordenadas del puntero. | [PR 1](https://github.com/CueloRubik/NeoMink/pull/1) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47187612082) |
+| **0.0.19** | Control `TextArea`, escritura y pegado multilínea, selección por línea, vista previa desplazable y recuperación de notas Unicode. | [PR 2](https://github.com/CueloRubik/NeoMink/pull/2) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47189908227) |
+| **0.0.20** | Selector de archivos con Zenity, importación UTF-8 con Ctrl+O y resultados diferenciados al abrir, cancelar o fallar. | [PR 3](https://github.com/CueloRubik/NeoMink/pull/3) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47195319176) |
+| **0.0.21** | Exportación de texto con Ctrl+S. Crea un archivo nuevo y protege destinos existentes. | [PR 4](https://github.com/CueloRubik/NeoMink/pull/4) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47196880846) |
+| **0.0.22** | Botones accesibles con Tab para importar y exportar, y Av Pág/Re Pág en la vista previa. | [PR 5](https://github.com/CueloRubik/NeoMink/pull/5) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47198123995) |
+| **0.0.23** | PNG con transparencia, compatibilidad BMP y PNG Gallery para mostrar la mezcla sobre dos fondos. | [PR 6](https://github.com/CueloRubik/NeoMink/pull/6) · [Ubuntu](https://github.com/CueloRubik/NeoMink/actions/runs/47200516206) |
+| **0.0.24** | Audio WAV PCM, voces simultáneas con volumen y parada independientes, y Sound Desk. | [PR 7](https://github.com/CueloRubik/NeoMink/pull/7) · [Notas](releases/0.0.24.md) |
+| **0.0.25** | `mink` y `mink_ui` como imports principales, aliases anteriores, registro de la VM separado de la ejecución, y actualización de plantillas y VS Code. | [PR 8](https://github.com/CueloRubik/NeoMink/pull/8) · [Notas](releases/0.0.25.md) |
+| **0.0.26** | JPEG en `mink.loadTexture` y Photo Study para inspeccionar una región de una imagen. | [PR 9](https://github.com/CueloRubik/NeoMink/pull/9) · [Notas](releases/0.0.26.md) |
+| **0.0.27** | MP3 para clips cortos, pausa y reanudación por voz, y un límite de memoria para audio en cola. | [PR 10](https://github.com/CueloRubik/NeoMink/pull/10) · [Notas](releases/0.0.27.md) |
+| **0.0.28** | `mink.readBytes`, lector de enteros con ambos órdenes de bytes, Trail Profile y primera revisión de mantenimiento del tramo. | [PR 11](https://github.com/CueloRubik/NeoMink/pull/11) · [Notas](releases/0.0.28.md) |
+| **0.0.29** | Recursos JSON de solo lectura con consultas tipadas y Workshop Board como tablero configurable. | [PR 12](https://github.com/CueloRubik/NeoMink/pull/12) · [Notas](releases/0.0.29.md) |
+| **0.0.30** | CSV con comillas, valores multilínea y separadores alternativos. Observatory Log combina una tabla paginada y filtrable con configuración JSON. | Borrador · [Notas](releases/0.0.30.md) |
 
-| 0.0.29 | Typed JSON resources and Workshop Board | Draft. JSON query fixtures and installed app execution pending. |
+## Qué falta verificar
 
-## When Linux is available
+1. Compilar la rama de la 0.0.30 y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Esa rama reúne los cambios de los siete borradores.
+2. Probar en un escritorio real el touchpad, el cambio de tamaño de ventana y el enfoque por teclado. Los casos automatizados del diálogo simularon las respuestas de Zenity.
+3. Verificar WAV y MP3 con un dispositivo de salida real, en especial la reproducción simultánea, el volumen por voz, la pausa y el cierre. Probar también JPEG externos, incluidos progresivos y en escala de grises.
+4. Abrir un paquete anterior con `import neomink` o `import neoferret`, comprobar un proyecto nuevo con `import mink` y revisar la instalación en un entorno limpio.
+5. Confirmar que los ejemplos de binarios, JSON y CSV funcionan desde carpetas y paquetes. Después de corregir los fallos encontrados, volver a validar la cadena antes de integrarla.
 
-1. Build the latest branch and run the four suites. Confirm the audio and API changes from 0.0.24 and 0.0.25 as well as JPEG, MP3, binary resources and JSON.
-2. Test Sound Desk on a real audio device. Check overlapping clips, per-voice volume, stop and cleanup after exit.
-3. Test Zenity with actual selections and cancellation, and check keyboard focus, resizing and touchpad scrolling on a Linux desktop.
-4. Launch older packages with legacy imports, generate a new `import mink` project, and verify the installer on a clean Linux setup before integrating the stack.
+## Qué se piensa implementar
 
-## Planned capabilities
+- **Audio largo y más formatos.** Reproducción por streaming para pistas largas. WebP, Ogg Vorbis, FLAC y recursos de fuentes o imágenes escalables siguen como posibilidades según los casos de uso.
+- **Aislamiento.** Pasar los proyectos a un proceso separado con límites de recursos y permisos explícitos. El runtime actual se destina a proyectos de confianza.
+- **Distribución.** Definir la evolución de manifiestos y paquetes, las actualizaciones de aplicaciones y la conservación de su estado.
+- **Integración nativa y Android.** Diseñar una ABI estable para C, y posteriormente un proceso reproducible de empaquetado y pruebas en ARM64.
+- **Mantenimiento.** Revisar sintaxis, compatibilidad, estructura y errores aproximadamente cada tres versiones de funciones, o antes de un cambio incompatible o de plataforma.
 
-- Media and resources. Verify WAV and MP3 playback, then add streaming for longer tracks and additional image, audio, font and data formats as needed.
-- Runtime isolation. Move guest execution into a bounded worker process and define access to host services. Current projects run as trusted code.
-- Distribution. Version manifests and resources, preserve application state across updates, and define package filesystem behavior.
-- Native integration and Android. Design a stable C ABI and a reproducible Android build, then verify lifecycle and touch input on ARM64.
-
-[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.29 release notes](releases/0.0.29.md)
+[Hoja de ruta](roadmap.md) · [Referencia de API](api-reference.md) · [Guía de programación](programming-guide.md)

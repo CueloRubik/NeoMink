@@ -1,4 +1,4 @@
-# NeoMink 0.0.29 API reference
+# NeoMink 0.0.30 API reference
 
 ## Lifecycle
 
@@ -119,6 +119,14 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 | `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
 
 Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
+
+### CSV tables
+
+Import `mink_csv` and use `parseCsv(source, delimiter = ','): CsvTable`. It accepts valid UTF-8 with an optional BOM, fields in double quotes, doubled quotes, and record separators LF, CRLF or CR. Comma, semicolon and tab are supported separators. Line breaks inside quoted fields stay in the returned string. Rows have a consistent column count, and the first row is retained like any other.
+
+Check `table.ok()` before reading. On failure the table is empty and exposes `table.error` and `table.errorOffset`, a zero-based byte offset in the source. `rowCount()` and `columnCount()` describe the table. `cell(row, column, fallback = "")` uses zero-based indexes and returns the fallback outside the table.
+
+Limits are 1 MiB of input, 4096 rows, 64 columns, 65,536 total cells and 64 KiB per decoded field.
 
 ### JSON resources
 

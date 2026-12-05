@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.29 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.30 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -270,3 +270,29 @@ proc update*(dt: float) =
 NIM
 "$launcher" pack "$temporary/Workshop Board" -o "$temporary/workshop-board.mink"
 timeout 30s "$launcher" run --trusted "$temporary/workshop-board.mink"
+
+cp -R examples/observatory-log "$temporary/Observatory Log"
+cat >> "$temporary/Observatory Log/main.nim" <<'NIM'
+
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    mink.quit()
+    return
+  doAssert message == "" and heading == "Observatory Log"
+  doAssert table.rowCount() == 17 and rows.len == 16 and pageSize == 8
+  doAssert table.cell(1, 3) == "Limb sharp, low haze"
+  doAssert table.cell(10, 3) == "Compare the edge of \"Plato\""
+  keyPressed("pagedown")
+  doAssert page == 1
+  keyPressed("space")
+  doAssert page == 0 and reviewOnly and rows.len == 5
+  doAssert table.cell(rows[0], 1) == "Ring Nebula"
+  keyPressed("space")
+  doAssert not reviewOnly and rows.len == 16
+  mink.log("Verified Observatory Log paging and filter")
+  checked = true
+NIM
+"$launcher" pack "$temporary/Observatory Log" -o "$temporary/observatory-log.mink"
+timeout 30s "$launcher" run --trusted "$temporary/observatory-log.mink" 2>&1 |
+    grep -Fx "Verified Observatory Log paging and filter"
