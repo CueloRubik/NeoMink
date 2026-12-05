@@ -1,0 +1,29 @@
+{
+  "title": "Workshop Board",
+  "tasks": [
+    {
+      "title": "Sketch the lantern",
+      "minutes": 15,
+      "ready": true,
+      "note": "Plan how the paper panels attach to the frame."
+    },
+    {
+      "title": "Cut the frame",
+      "minutes": 25,
+      "ready": false,
+      "note": "Measure matching pieces before cutting."
+    },
+    {
+      "title": "Assemble the panels",
+      "minutes": 35,
+      "ready": false,
+      "note": "Fit the panels and check the seams."
+    },
+    {
+      "title": "Test the switch",
+      "minutes": 10,
+      "ready": false,
+      "note": "Check that the light turns on reliably."
+    }
+  ]
+}

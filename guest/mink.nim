@@ -12,6 +12,25 @@ proc readText*(path: string): string = discard
 proc readBytes*(path: string): string = discard
 
 type
+  JsonDocument* = distinct int
+  JsonValueKind* = enum
+    jsonMissing, jsonNull, jsonBoolean, jsonInteger, jsonNumber, jsonText, jsonArray, jsonObject
+
+const noJsonDocument* = JsonDocument(0)
+
+proc `==`*(a, b: JsonDocument): bool {.borrow.}
+proc loadJson*(path: string): JsonDocument = discard
+proc freeJson*(document: JsonDocument) = discard
+proc jsonKindRaw(document: JsonDocument; pointer: string): int = discard
+proc jsonKind*(document: JsonDocument; pointer = ""): JsonValueKind =
+  JsonValueKind(jsonKindRaw(document, pointer))
+proc jsonSize*(document: JsonDocument; pointer = ""): int = discard
+proc jsonString*(document: JsonDocument; pointer: string; fallback = ""): string = discard
+proc jsonInt*(document: JsonDocument; pointer: string; fallback = 0): int = discard
+proc jsonFloat*(document: JsonDocument; pointer: string; fallback = 0.0): float = discard
+proc jsonBool*(document: JsonDocument; pointer: string; fallback = false): bool = discard
+
+type
   Sound* = distinct int
   Voice* = distinct int
 

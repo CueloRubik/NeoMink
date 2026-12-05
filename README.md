@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.28 Pre-Alpha** adds binary project resources and a reusable byte reader, demonstrated in [Trail Profile](examples/trail-profile/). Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.29 Pre-Alpha** adds JSON project data with typed queries, demonstrated in [Workshop Board](examples/workshop-board/). Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -37,6 +37,7 @@ The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and thir
 ## Documentation
 
 - [Project status](docs/status.md)
+- [0.0.29 release notes](docs/releases/0.0.29.md)
 - [0.0.28 release notes](docs/releases/0.0.28.md)
 - [0.0.27 release notes](docs/releases/0.0.27.md)
 - [0.0.26 release notes](docs/releases/0.0.26.md)

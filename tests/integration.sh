@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.28 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.29 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -323,3 +323,44 @@ NIM
         grep -Fx 'NF05 Invalid asset path' "$fixture/stderr"
     fi
 done
+
+printf '%s' '{"rows":[{"a/b~c":"Café","amount":25,"enabled":true,"ratio":0.5},null],"":7}' > "$fixture/assets/settings.json"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  let document = mink.loadJson("settings.json")
+  doAssert mink.jsonKind(document) == mink.jsonObject
+  doAssert mink.jsonSize(document, "/rows") == 2
+  doAssert mink.jsonString(document, "/rows/0/a~1b~0c") == "Café"
+  doAssert mink.jsonKind(document, "/rows/1") == mink.jsonNull
+  doAssert mink.jsonKind(document, "/rows/01") == mink.jsonMissing
+  doAssert mink.jsonInt(document, "/") == 7
+  doAssert mink.jsonInt(document, "/rows/0/amount") == 25
+  doAssert mink.jsonInt(document, "/rows/0/ratio", 9) == 9
+  doAssert mink.jsonFloat(document, "/rows/0/amount") == 25.0
+  doAssert mink.jsonFloat(document, "/rows/0/ratio") == 0.5
+  doAssert mink.jsonBool(document, "/rows/0/enabled")
+  doAssert mink.jsonSize(document, "/rows/1") == -1
+  mink.freeJson(document)
+  mink.quit()
+NIM
+run 0 run --trusted "$fixture"
+
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  let document = mink.loadJson("settings.json")
+  mink.freeJson(document)
+  discard mink.jsonKind(document)
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Invalid or freed JSON document' "$fixture/stderr"
+
+printf '%s' '{"tasks":[' > "$fixture/assets/invalid.json"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  discard mink.loadJson("invalid.json")
+NIM
+run 5 run --trusted "$fixture"
+grep -Fx 'NF05 Invalid JSON asset' "$fixture/stderr"

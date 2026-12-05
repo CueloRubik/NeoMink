@@ -1,7 +1,7 @@
-import std/[math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
+import std/[json, math, os, osproc, posix, streams, strutils, tables, tempfiles, unicode]
 import compiler/[vm, vmdef]
 import ../platform/display
-import ../project/[assets, audio_assets, config, images, pcm, state]
+import ../project/[assets, audio_assets, config, images, json_assets, pcm, state]
 import ./audio
 
 type
@@ -19,6 +19,7 @@ type
     root, applicationId: string
     held*: seq[string]
     audioState: AudioState
+    jsonStore: JsonStore
     textures: Table[int, TextureEntry]
     nextTexture, textureBytes: int
 
@@ -100,6 +101,27 @@ proc readBytes*(session: Session; path: string): string =
     readBinaryAsset(session.root, path)
   except AssetError as err:
     raise newException(GameError, err.msg, err)
+
+proc loadJson*(session: Session; path: string): int =
+  session.requirePhase("mink.loadJson", {loading, updating})
+  try:
+    session.jsonStore.loadDocument(session.root, path)
+  except AssetError, JsonAssetError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc freeJson*(session: Session; id: int) =
+  session.requirePhase("mink.freeJson", {loading, updating, shuttingDown})
+  try:
+    session.jsonStore.freeDocument(id)
+  except JsonAssetError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc lookupJson*(session: Session; id: int; pointer: string): JsonNode =
+  session.requirePhase("JSON query", live)
+  try:
+    session.jsonStore.resolve(id, pointer)
+  except JsonAssetError:
+    raise newException(GameError, getCurrentExceptionMsg())
 
 proc clear*(session: Session; args: VmArgs) =
   session.requirePhase("neomink.clear", {drawing})

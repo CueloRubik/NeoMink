@@ -1,4 +1,4 @@
-# NeoMink 0.0.28 API reference
+# NeoMink 0.0.29 API reference
 
 ## Lifecycle
 
@@ -119,6 +119,20 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 | `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
 
 Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
+
+### JSON resources
+
+| API | Phase | Behavior |
+|---|---|---|
+| `mink.loadJson(path): JsonDocument` | load, update | Loads a project JSON file from `assets/`. |
+| `mink.freeJson(document)` | load, update, shutdown | Frees the document. Future queries on that handle fail. |
+| `mink.jsonKind(document, pointer = ""): JsonValueKind` | active | Distinguishes missing, null, boolean, integer, number, text, array and object. |
+| `mink.jsonSize(document, pointer = ""): int` | active | Counts immediate children of an array or object. Returns -1 for other values. |
+| `mink.jsonString(document, pointer, fallback = "")`, `mink.jsonInt(document, pointer, fallback = 0)`, `mink.jsonFloat(document, pointer, fallback = 0.0)`, `mink.jsonBool(document, pointer, fallback = false)` | active | Read a typed scalar or return the fallback. The float accessor also accepts integers. |
+
+A JSON Pointer starts at the root with the empty string. For nested data use paths such as `/tasks/0/title`. Encode a literal tilde as `~0` and a slash in a key as `~1`. Pointer size is limited to 1024 bytes. Invalid pointer syntax and stale document handles raise a project error.
+
+The runtime accepts up to 64 KiB per JSON asset, 64 levels of nesting and 16 live documents. JSON resources are read-only. Integers outside the supported signed 64-bit range and non-finite numbers are rejected.
 
 ### Binary asset reader
 

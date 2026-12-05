@@ -1,5 +1,7 @@
+import std/json
 import compiler/[nimeval, vm, vmdef]
 import ../platform/display
+import ../project/json_assets
 import ./session
 
 proc registerGuestApi*(interpreter: Interpreter; session: Session) =
@@ -17,6 +19,24 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(BiggestInt(session.height))
   expose("keyDown"):
     args.setResult(session.keyDown(args.getString(0)))
+  template jsonValue(args: VmArgs): JsonNode =
+    session.lookupJson(int(args.getInt(0)), args.getString(1))
+  expose("loadJson"):
+    args.setResult(BiggestInt(session.loadJson(args.getString(0))))
+  expose("freeJson"):
+    session.freeJson(int(args.getInt(0)))
+  expose("jsonKindRaw"):
+    args.setResult(BiggestInt(jsonValue(args).valueKind()))
+  expose("jsonSize"):
+    args.setResult(BiggestInt(jsonValue(args).valueSize()))
+  expose("jsonString"):
+    args.setResult(jsonValue(args).getStr(args.getString(2)))
+  expose("jsonInt"):
+    args.setResult(jsonValue(args).getBiggestInt(args.getInt(2)))
+  expose("jsonFloat"):
+    args.setResult(jsonValue(args).getFloat(args.getFloat(2)))
+  expose("jsonBool"):
+    args.setResult(jsonValue(args).getBool(args.getInt(2) != 0))
   expose("readBytes"):
     args.setResult(session.readBytes(args.getString(0)))
   expose("readText"):

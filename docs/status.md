@@ -1,6 +1,6 @@
 # NeoMink development status
 
-Snapshot through 0.0.28 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
+Snapshot through 0.0.29 Pre-Alpha. Development takes place in stacked pull requests. These changes are pending integration into `main`.
 
 ## Implemented
 
@@ -15,9 +15,11 @@ Snapshot through 0.0.28 Pre-Alpha. Development takes place in stacked pull reque
 | 0.0.27 | MP3 clips with independent pause/resume and bounded queued audio | Draft. MP3 decoding, SDL stream behavior and desktop verification pending. |
 | 0.0.28 | Binary project resources, bounded byte reader and Trail Profile | Draft. Binding and editor inventory reviewed statically. Binary round-trip and package execution pending. |
 
+| 0.0.29 | Typed JSON resources and Workshop Board | Draft. JSON query fixtures and installed app execution pending. |
+
 ## When Linux is available
 
-1. Build the latest branch and run the four suites. Confirm the audio and API changes from 0.0.24 and 0.0.25 as well as JPEG.
+1. Build the latest branch and run the four suites. Confirm the audio and API changes from 0.0.24 and 0.0.25 as well as JPEG, MP3, binary resources and JSON.
 2. Test Sound Desk on a real audio device. Check overlapping clips, per-voice volume, stop and cleanup after exit.
 3. Test Zenity with actual selections and cancellation, and check keyboard focus, resizing and touchpad scrolling on a Linux desktop.
 4. Launch older packages with legacy imports, generate a new `import mink` project, and verify the installer on a clean Linux setup before integrating the stack.
@@ -29,4 +31,4 @@ Snapshot through 0.0.28 Pre-Alpha. Development takes place in stacked pull reque
 - Distribution. Version manifests and resources, preserve application state across updates, and define package filesystem behavior.
 - Native integration and Android. Design a stable C ABI and a reproducible Android build, then verify lifecycle and touch input on ARM64.
 
-[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.28 release notes](releases/0.0.28.md)
+[Roadmap](roadmap.md) · [API reference](api-reference.md) · [0.0.29 release notes](releases/0.0.29.md)

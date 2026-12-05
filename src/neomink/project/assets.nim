@@ -44,7 +44,7 @@ proc readAsset*(root, path: string; limit: int; text = false): string =
 proc readBinaryAsset*(root, path: string): string =
   readAsset(root, path, resourceLimit)
 
-proc readTextAsset*(root, path: string): string =
-  result = readAsset(root, path, resourceLimit, text = true)
+proc readTextAsset*(root, path: string; limit = resourceLimit): string =
+  result = readAsset(root, path, limit, text = true)
   if result.startsWith("\xEF\xBB\xBF") or '\0' in result or validateUtf8(result) != -1:
     raise newException(AssetError, "Asset must be UTF-8 without a BOM or NUL")

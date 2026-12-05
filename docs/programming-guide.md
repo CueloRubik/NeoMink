@@ -1,6 +1,6 @@
 # NeoMink programming guide
 
-NeoMink 0.0.28 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink 0.0.29 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
 
 ## Resizable windows
 
@@ -9,6 +9,10 @@ Set `"resizable": true` in the project manifest to let users resize the window. 
 ## Naming and migration
 
 Use `import mink` for the runtime and `import mink_ui` for controls. To migrate an existing project, change the import and qualifiers to `mink`. The migration is optional. The `neomink` executable, `neomink.json` manifest and `.mink` package extension keep their names.
+
+## JSON resources
+
+Use `mink.loadJson` for project configuration or data stored in `assets/`. Read fields with typed calls such as `mink.jsonString(document, "/tasks/0/title", "Untitled")`. Use `mink.jsonKind` to distinguish missing values from null or the wrong type. Call `mink.freeJson(document)` once the app has read the values it needs. [Workshop Board](../examples/workshop-board/) is configured by one JSON file.
 
 ## Binary resources
 
