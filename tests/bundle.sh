@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.33 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.34 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -391,4 +391,49 @@ proc update*(dt: float) =
 NIM
     "$launcher" pack "$temporary/Vorbis Desk" -o "$temporary/vorbis-desk.mink"
     SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/vorbis-desk.mink"
+fi
+
+if command -v flac >/dev/null; then
+    cp -R examples/sound-desk "$temporary/FLAC Desk"
+    python3 - "$temporary/FLAC Desk/assets" <<'PY'
+from pathlib import Path
+from struct import iter_unpack
+from sys import argv
+import wave
+
+assets = Path(argv[1])
+with wave.open(str(assets / "chime.wav"), "rb") as source:
+    assert source.getsampwidth() == 2
+    channels, rate = source.getnchannels(), source.getframerate()
+    data = source.readframes(source.getnframes())
+with wave.open(str(assets / "chime24.wav"), "wb") as target:
+    target.setnchannels(channels)
+    target.setsampwidth(3)
+    target.setframerate(rate)
+    target.writeframes(b"".join((value * 256).to_bytes(3, "little", signed=True)
+                               for (value,) in iter_unpack("<h", data)))
+PY
+    flac --silent -o "$temporary/FLAC Desk/assets/wood.flac" \
+        "$temporary/FLAC Desk/assets/wood.wav"
+    flac --silent -o "$temporary/FLAC Desk/assets/chime.flac" \
+        "$temporary/FLAC Desk/assets/chime24.wav"
+    rm "$temporary/FLAC Desk/assets/chime24.wav"
+    printf '%s\n' '{"clips":["wood.flac","chime.flac","bell.wav"]}' \
+        > "$temporary/FLAC Desk/assets/clips.json"
+    cat >> "$temporary/FLAC Desk/main.nim" <<'NIM'
+
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    mink.quit()
+    return
+  let first = mink.playSound(clips[0], 0.1)
+  let second = mink.playSound(clips[1], 0.1)
+  doAssert first != mink.noVoice and second != mink.noVoice and first != second
+  mink.stopVoice(first)
+  mink.stopVoice(second)
+  checked = true
+NIM
+    "$launcher" pack "$temporary/FLAC Desk" -o "$temporary/flac-desk.mink"
+    SDL_AUDIO_DRIVER=dummy timeout 30s "$launcher" run --trusted "$temporary/flac-desk.mink"
 fi

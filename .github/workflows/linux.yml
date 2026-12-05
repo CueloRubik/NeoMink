@@ -18,7 +18,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
+          sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libflac-dev flac libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
       - name: Prepare Nim and SDL3
         run: |

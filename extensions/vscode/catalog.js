@@ -54,7 +54,7 @@ const api = {
   mouseWheelY: [[], "float", "update, draw", "Returns vertical scrolling for this frame."],
   openTextDialog: [[], "TextDialogResult", "update", "Opens a text file chosen by the user."],
   saveTextDialog: [["text: string"], "TextSaveStatus", "update", "Exports UTF-8 text to a new file chosen by the user."],
-  loadSound: [["path: string"], "Sound", "load, update", "Loads a PCM WAV, MP3 or Ogg Vorbis clip from assets/."],
+  loadSound: [["path: string"], "Sound", "load, update", "Loads a PCM WAV, MP3, Ogg Vorbis or FLAC clip from assets/."],
   freeSound: [["sound: Sound"], "", "load, update, shutdown", "Frees a sound clip."],
   playSound: [["sound: Sound", "volume = 1.0"], "Voice", "load, input, update", "Starts one playback or returns noVoice."],
   pauseVoice: [["voice: Voice"], "bool", "load, input, update", "Pauses one voice without discarding its audio."],

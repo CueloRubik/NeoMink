@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.0.33 Pre-Alpha' "$fixture/stdout"
+grep -Fx 'NeoMink 0.0.34 Pre-Alpha' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -429,3 +429,12 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -F 'NF05 Invalid Ogg Vorbis' "$fixture/stderr"
+
+printf 'fLaC' > "$fixture/assets/broken.flac"
+cat > "$fixture/main.nim" <<'NIM'
+import mink
+proc load*() =
+  discard mink.loadSound("broken.flac")
+NIM
+run 5 run --trusted "$fixture"
+grep -F 'NF05 Invalid FLAC' "$fixture/stderr"

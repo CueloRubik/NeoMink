@@ -25,7 +25,8 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.31 | Four-player gamepad snapshots, normalized axes and Pad Lab | Attach virtual pads, exercise independent buttons, focus loss and hot-plugging, then check physical controllers. |
 | 0.0.32 | Redesigned project launcher with recent projects and creation, plus static WebP textures | Verify project selection, creation, recent history, keyboard navigation and packaged WebP rendering. |
 | 0.0.33 | Ogg Vorbis audio, configurable Sound Desk pads, and launcher branding based on the app icon | Package and play a Vorbis clip while retaining WAV and MP3 behavior. |
-| Media formats (next) | Investigate FLAC and scalable image or font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
+| 0.0.34 | Native FLAC clips with bounded decoding and when present MD5 verification | Play 16-bit and 24-bit FLAC samples in Sound Desk and reject invalid inputs. |
+| Media formats (next) | Investigate audio streaming and scalable image or font support where needed. | Render transparent sprites and photos, verify playback in packaged projects, and verify older BMP assets in packaged applications. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |

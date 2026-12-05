@@ -1,4 +1,4 @@
-# NeoMink 0.0.33 API reference
+# NeoMink 0.0.34 API reference
 
 ## Lifecycle
 
@@ -123,7 +123,7 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 
 | API | Phase | Behavior |
 |---|---|---|
-| `loadSound(path): Sound` | load, update | Reads a WAV, MP3 or Ogg Vorbis asset relative to `assets/`. |
+| `loadSound(path): Sound` | load, update | Reads a WAV, MP3, Ogg Vorbis or native FLAC asset relative to `assets/`. |
 | `freeSound(sound)` | load, update, shutdown | Releases the clip. Previously queued voices continue independently. A stale handle is an error. |
 | `playSound(sound, volume = 1.0): Voice` | load, input, update | Starts one playback. Returns `noVoice` if the device is unavailable or the voice count or queued memory has reached its limit. Passing a stale sound is an error. |
 | `voicePlaying(voice): bool` | active, shutdown | Reports whether the stream still has audio queued or available, including paused voices. |
@@ -132,7 +132,7 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 | `setVoiceVolume(voice, volume): bool` | load, input, update | Adjusts the gain of an active voice and returns false for a stale voice or a device error. |
 | `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
 
-Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Ogg Vorbis accepts a single mono or stereo Vorbis stream and decodes it to 16-bit PCM. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
+Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Ogg Vorbis accepts a single mono or stereo Vorbis stream. Native FLAC accepts mono or stereo at 8–96 kHz with 8–24 bits per sample. Both codecs decode to 16-bit PCM for playback, so higher FLAC bit depths are reduced. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
 
 ### CSV tables
 
