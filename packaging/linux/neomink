@@ -76,7 +76,7 @@ def remember_recent(source):
                 pass
 
 
-def home():
+def home(*, isolated=False):
     while True:
         recent = read_recent()
         labels = []
@@ -95,7 +95,10 @@ def home():
             index = selection.removeprefix("::recent:")
             selection = str(recent[int(index)]) if index in ("0", "1", "2", "3") and int(index) < len(recent) else ""
         if selection:
-            launch(Path(selection), graphical=True)
+            if isolated:
+                launch(Path(selection), graphical=True, isolated=True)
+            else:
+                launch(Path(selection), graphical=True)
 
 
 def create_project_from_home():
@@ -714,21 +717,21 @@ def run_command(args):
     parser.add_argument("--trusted", action="store_true", required=True)
     parser.add_argument("--timeout", type=int, metavar="SECONDS")
     parser.add_argument("--memory-mib", type=int, metavar="MIB")
+    parser.add_argument("--isolated", action="store_true", help="use a private nested Wayland compositor")
     parser.add_argument("project")
     flags = parser.parse_args(args)
     if flags.timeout is not None and not 1 <= flags.timeout <= MAX_TIMEOUT_SECONDS:
         parser.error(f"--timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds")
     if flags.memory_mib is not None and not MIN_MEMORY_MIB <= flags.memory_mib <= MAX_MEMORY_MIB:
         parser.error(f"--memory-mib must be between {MIN_MEMORY_MIB} and {MAX_MEMORY_MIB}")
-    return launch(Path(flags.project), limits=WorkerLimits(flags.timeout or 0, flags.memory_mib or 0))
+    memory = flags.memory_mib or (1024 if flags.isolated else 0)
+    return launch(Path(flags.project), isolated=flags.isolated,
+                  limits=WorkerLimits(flags.timeout or 0, memory))
 
 
 def smoke_command(args):
     try:
-        from neomink_worker import (
-            DisplayUnavailable, MAX_TIMEOUT_SECONDS, WorkerLimits, nested_wayland,
-            sandbox_command, supervise,
-        )
+        from neomink_worker import MAX_TIMEOUT_SECONDS, WorkerLimits
     except ImportError as error:
         print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
         return 6
@@ -742,17 +745,24 @@ def smoke_command(args):
     if not 1 <= flags.timeout <= MAX_TIMEOUT_SECONDS:
         parser.error(f"--timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds")
 
+    return launch_isolated(Path(flags.project), windowed=flags.windowed,
+                           limits=WorkerLimits(timeout=flags.timeout, memory_mib=1024))
+
+
+def launch_isolated(source, *, windowed, limits):
+    from neomink_worker import DisplayUnavailable, nested_wayland, sandbox_command, supervise
+
     bwrap = shutil.which("bwrap")
     if not bwrap:
-        print("NF06 The isolated smoke test requires Bubblewrap (bwrap).", file=sys.stderr)
+        print("NF06 Isolated execution requires Bubblewrap (bwrap).", file=sys.stderr)
         return 6
-    weston = shutil.which("weston") if flags.windowed else None
-    if flags.windowed and not weston:
-        print("NF06 A windowed smoke test requires Weston.", file=sys.stderr)
+    weston = shutil.which("weston") if windowed else None
+    if windowed and not weston:
+        print("NF06 Windowed isolation requires Weston.", file=sys.stderr)
         return 6
 
     try:
-        source = Path(flags.project).resolve(strict=True)
+        source = source.resolve(strict=True)
         kind = describe(source)
         with tempfile.TemporaryDirectory(prefix="neomink-smoke-") as temporary:
             root = Path(temporary)
@@ -764,12 +774,12 @@ def smoke_command(args):
             project.mkdir()
             read_package(snapshot, project)
 
-            compositor = nested_wayland(weston, root / "display") if flags.windowed else nullcontext()
+            compositor = nested_wayland(weston, root / "display") if windowed else nullcontext()
             with compositor as display_socket:
                 status, diagnostic = supervise(
                     sandbox_command(Path(bwrap).resolve(), ENGINE.parent, project,
                                     display_socket=display_socket),
-                    WorkerLimits(timeout=flags.timeout, memory_mib=1024),
+                    limits,
                     stdin=subprocess.DEVNULL,
                 )
             if diagnostic:
@@ -782,19 +792,30 @@ def smoke_command(args):
         return report(str(error), graphical=False)
 
 
-def launch(source, graphical=False, limits=None):
+def launch(source, graphical=False, limits=None, *, isolated=False):
     source = source.absolute()
     try:
         kind = describe(source)
         if graphical:
+            mode = "\n\nWayland isolation uses temporary saves." if isolated else ""
             consent = subprocess.run(
                 [ENGINE, "--confirm-run",
-                 f"Run “{source.name}”?\n\nOnly open projects you trust."],
+                 f"Run “{source.name}”?\n\nOnly open projects you trust.{mode}"],
                 check=False,
             )
             if consent.returncode != 0:
                 return consent.returncode
-        if kind == "folder":
+        if isolated:
+            try:
+                from neomink_worker import WorkerLimits
+            except ImportError as error:
+                print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
+                return 6
+            status = launch_isolated(source, windowed=True, limits=limits or WorkerLimits(memory_mib=1024))
+            if graphical and status not in (0, 130, 143):
+                subprocess.run([ENGINE, "--notice-error",
+                                "Isolated launch failed. Check the terminal output."], check=False)
+        elif kind == "folder":
             status = run_folder(source, graphical, limits)
         else:
             with tempfile.TemporaryDirectory(prefix="neomink-") as folder:
@@ -814,9 +835,14 @@ def main(args):
     os.environ["LD_LIBRARY_PATH"] = os.pathsep.join((libraries, inherited)) if inherited else libraries
     if not args or args == ["--welcome"]:
         return home()
+    if args in (["--isolated"], ["--welcome", "--isolated"]):
+        return home(isolated=True)
+    if len(args) == 2 and args[0] == "--isolated" and not args[1].startswith("--"):
+        return launch(Path(args[1]), graphical=True, isolated=True)
     if args == ["--help"]:
         print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
-              "\n     neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
+              "\n     neomink run --trusted [--isolated] [--timeout SECONDS] [--memory-mib MIB] <project>"
+              "\n     neomink --isolated [<project>]"
               "\n     neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>"
               "\n     neomink pack <folder> [-o <file.mink>]"
               "\n     neomink verify <file.mink>"

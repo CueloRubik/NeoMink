@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.63 Pre-Alpha** adds windowed isolated smoke tests on Linux Wayland. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.64 Pre-Alpha** adds opt-in isolated Wayland launches. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.64 release notes](docs/releases/0.0.64.md)
 - [0.0.63 release notes](docs/releases/0.0.63.md)
 - [0.0.62 release notes](docs/releases/0.0.62.md)
 - [0.0.61 release notes](docs/releases/0.0.61.md)

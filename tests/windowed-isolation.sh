@@ -32,10 +32,37 @@ for project in "$fixture/project" "$fixture/project.mink"; do
     "$bundle/NeoMink" smoke --trusted --windowed --timeout 20 "$project" >> "$fixture/smoke.log" 2>&1 ||
         { cat "$fixture/smoke.log" >&2; exit 1; }
 done
+"$bundle/NeoMink" run --trusted --isolated --timeout 20 --memory-mib 1024 "$fixture/project.mink" \
+    >> "$fixture/smoke.log" 2>&1 || { cat "$fixture/smoke.log" >&2; exit 1; }
 cat "$fixture/smoke.log"
-test "$(grep -cFx 'Isolated window rendered' "$fixture/smoke.log")" -eq 2
+test "$(grep -cFx 'Isolated window rendered' "$fixture/smoke.log")" -eq 3
 test ! -e "$XDG_DATA_HOME/neomink/state/windowed-isolation/state.txt"
 status=0
-env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u XDG_RUNTIME_DIR     "$bundle/NeoMink" smoke --trusted --windowed "$fixture/project" > "$fixture/error.log" 2>&1 || status=$?
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u XDG_RUNTIME_DIR     "$bundle/NeoMink" run --trusted --isolated "$fixture/project" > "$fixture/error.log" 2>&1 || status=$?
 test "$status" -eq 6
 grep -F 'require a Wayland session' "$fixture/error.log"
+
+PYTHONPATH="$bundle" python3 -B - "$bundle" "$fixture/project" <<'PYTHON'
+import runpy
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+bundle, project = map(Path, sys.argv[1:])
+launcher = runpy.run_path(str(bundle / "NeoMink"))
+main = launcher["main"]
+scope = main.__globals__
+with patch.dict(scope, {"launch": lambda path, **kw: 0 if path == project and
+                        kw == {"graphical": True, "isolated": True} else 1}):
+    assert main(["--isolated", str(project)]) == 0
+
+launch = launcher["launch"]
+with patch.dict(scope, {"launch_isolated": lambda *args, **kwargs: 6}), \
+     patch("subprocess.run", return_value=SimpleNamespace(returncode=0)) as dialog:
+    assert launch(project, graphical=True, isolated=True) == 6
+    assert [call.args[0][1] for call in dialog.call_args_list] == ["--confirm-run", "--notice-error"]
+with patch.dict(scope, {"launch_isolated": lambda *args, **kwargs: 99}), \
+     patch("subprocess.run", return_value=SimpleNamespace(returncode=1)):
+    assert launch(project, graphical=True, isolated=True) == 1
+PYTHON

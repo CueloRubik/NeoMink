@@ -1,4 +1,4 @@
-# NeoMink 0.0.63 API reference
+# NeoMink 0.0.64 API reference
 
 ## Lifecycle
 
@@ -326,6 +326,8 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
 | `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
 | `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
+| `neomink run --trusted --isolated <project>` | Runs a trusted project with a private Wayland compositor and temporary state. Accepts the regular worker limits. |
+| `neomink --isolated [<project>]` | Opens the project with confirmation or starts the launcher in isolated mode. |
 | `neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
 | `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
 | `neomink verify-export [--json] <file.zip>` | Checks a portable ZIP, the project SHA-256, and the packaged manifest without running its contents. |
