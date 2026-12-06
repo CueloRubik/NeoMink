@@ -78,7 +78,7 @@ Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, 
 
 ## Building a tile map
 
-[Tile Garden](../examples/tile-garden/) loads an editable CSV and draws it with a shared SVG sprite sheet. Pass the frame IDs of walls or water as solid frames when loading the map. Test the next position with `blocked` before moving the player, and test the two axes separately to slide along an edge. The optional camera offsets change the draw position while collision coordinates stay relative to the map.
+[Tile Garden](../examples/tile-garden/) loads an editable CSV and draws it with a shared SVG sprite sheet. Pass the frame IDs of walls or water as solid frames when loading the map. Test the next position with `blocked` before moving the player, and test the two axes separately to slide along an edge. For multiple layers, load separate CSV files with matching dimensions and pass them to `initTileWorld`. `followTileCamera` centers on the player within the world bounds. Draw the ground, the player at world coordinates minus `camera.x` and `camera.y`, then the foreground with the same camera. Collision coordinates stay relative to the map.
 
 ## Keyboard navigation
 

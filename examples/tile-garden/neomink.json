@@ -3,8 +3,8 @@
   "id": "tile-garden",
   "version": "0.1.0",
   "title": "Tile Garden",
-  "width": 480,
-  "height": 328,
+  "width": 360,
+  "height": 240,
   "maintainer": "NeoMink Team <games@example.org>",
   "resizable": true
 }

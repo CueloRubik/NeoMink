@@ -1,4 +1,4 @@
-# NeoMink 0.0.48 API reference
+# NeoMink 0.0.49 API reference
 
 ## Lifecycle
 
@@ -121,6 +121,14 @@ Import `mink_tiles` with `mink` and `mink_sprites`. Maps use rectangular comma-s
 | `drawTileMap(map, sheet, cameraX = 0.0, cameraY = 0.0)` | Draws nonempty cells visible on the canvas. Camera offsets are in map pixels. Use the sheet whose frames the map references. |
 
 Movement code should test candidate positions in small steps when crossing long distances.
+
+| World operation | Behavior |
+|---|---|
+| `initTileWorld(layers)` | Combines one to eight loaded tile maps with matching rows, columns and tile sizes. |
+| `layerCount(world)` | Returns the number of layers. |
+| `blocked(world, x, y, w, h)` | Reports whether a rectangle is blocked by any layer or the world boundary. |
+| `followTileCamera(world, focusX, focusY, viewWidth, viewHeight)` | Centers on a point within the world and clamps the resulting offset to its edges. If the world is smaller than the viewport on an axis, that offset is zero. |
+| `drawTileLayer(world, layer, sheet, camera)` | Draws visible tiles in a zero-based layer. Draw layers and actors in the order they should appear. The camera exposes `x` and `y` offsets for drawing actors. |
 
 ### Native text-file dialog
 
