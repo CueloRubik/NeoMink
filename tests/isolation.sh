@@ -11,7 +11,10 @@ temporary="$(mktemp -d)"
 trap 'rm -r -- "$temporary"' EXIT
 mkdir -p "$temporary/project" "$temporary/data" "$temporary/outside"
 export XDG_DATA_HOME="$temporary/data"
-"$bundle/NeoMink" doctor --json --sandbox > "$temporary/doctor.json"
+if ! "$bundle/NeoMink" doctor --json --sandbox > "$temporary/doctor.json"; then
+    cat "$temporary/doctor.json" >&2
+    exit 6
+fi
 python3 -B - "$temporary/doctor.json" <<'PY'
 import json
 from pathlib import Path

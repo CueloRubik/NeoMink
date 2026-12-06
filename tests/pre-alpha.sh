@@ -27,7 +27,11 @@ record() {
 run_check() {
     local name="$1" status=0
     shift
-    "$@" > "$results/$name.log" 2>&1 || status=$?
+    if [[ "${NEOMINK_TEST_TRACE:-0}" == 1 ]]; then
+        bash -x "$@" > "$results/$name.log" 2>&1 || status=$?
+    else
+        "$@" > "$results/$name.log" 2>&1 || status=$?
+    fi
     check_status="$status"
     case "$status" in
         0) record "$name" passed 0 ;;

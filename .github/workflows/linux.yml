@@ -36,7 +36,7 @@ jobs:
       - name: Verify launcher, runtime, and distribution
         shell: bash
         run: |
-          bash tests/pre-alpha.sh "$RUNNER_TEMP/neomink-results"
+          NEOMINK_TEST_TRACE=1 bash tests/pre-alpha.sh "$RUNNER_TEMP/neomink-results"
       - name: Show test results and failure logs
         if: always()
         shell: bash
@@ -49,7 +49,7 @@ jobs:
             cat "$results/summary.tsv"
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
-          while IFS=\t' read -r suite status code; do
+          while IFS=$'\t' read -r suite status code; do
             if [[ "$status" == failed && -f "$results/$suite.log" ]]; then
               echo "::group::$suite (exit $code)"
               tail -n 160 "$results/$suite.log"
