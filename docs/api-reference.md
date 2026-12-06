@@ -1,4 +1,4 @@
-# NeoMink 0.0.45 API reference
+# NeoMink 0.0.46 API reference
 
 ## Lifecycle
 
@@ -216,7 +216,8 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink` | Opens the launcher. |
 | `neomink <folder-or-package>` | Asks for confirmation in the graphical session and opens the project. |
 | `neomink run --trusted <folder-or-package>` | Runs a trusted project without the graphical confirmation. |
-| `neomink new [--app] <folder>` | Creates a new project. |
+| `neomink new [--app \| --template NAME] <folder>` | Creates a project from `game`, `app`, `targets` or `pages`. The default is `game`, and `--app` selects `app`. |
+| `neomink new --list-templates` | Lists the template names accepted by `--template`. |
 | `neomink pack <folder> [-o <file.mink>]` | Creates a new package outside the project. Existing destinations are protected. |
 | `neomink verify <file.mink>` | Validates format and resources without running code. |
 | `neomink export <folder-or-package> -o <new-file.zip>` | Validates and exports a project with the installed Linux runtime as a portable ZIP. |

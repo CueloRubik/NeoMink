@@ -90,6 +90,17 @@ Read `mink.mouseWheelY()` in `update`, multiply by the distance per scroll unit,
 
 ## Create and run a project
 
+Use `neomink new --list-templates` to see the available starters. The launcher shows the same choices.
+
+| Name | Starter |
+|---|---|
+| `game` | Move a player with the arrow keys. |
+| `app` | Click a counter and keep its value between launches. |
+| `targets` | Complete Target Trail with the mouse. Press R to restart. |
+| `pages` | Browse Read Pages with Left and Right. Edit the single-line text files in `assets/` to change the pages. |
+
+Select a starter with `neomink new --template pages MyApp`. Target Trail and Read Pages include a short README and use a resizable window.
+
 ```sh
 neomink new --app MyApp
 neomink run --trusted MyApp

@@ -102,16 +102,18 @@ def create_project_from_home():
     if not dialog:
         report("Creating a project from the launcher requires Zenity.", graphical=True)
         return ""
+    labels = {entry["label"]: name for name, entry in PROJECT_TEMPLATES.items()}
     template = subprocess.run([dialog, "--list", "--title=New NeoMink project", "--column=Template",
-                               "Game", "Application"], capture_output=True, check=False)
-    if template.returncode != 0 or template.stdout.strip() not in (b"Game", b"Application"):
+                               *labels.keys()], capture_output=True, check=False)
+    name = labels.get(os.fsdecode(template.stdout).strip())
+    if template.returncode != 0 or name is None:
         return ""
     destination = subprocess.run([dialog, "--file-selection", "--save", "--title=Name the new project folder",
                                   "--filename=New Project"], capture_output=True, check=False)
     if destination.returncode != 0 or not destination.stdout:
         return ""
     target = Path(os.fsdecode(destination.stdout.rstrip(b"\n")))
-    args = ["--app", str(target)] if template.stdout.strip() == b"Application" else [str(target)]
+    args = ["--template", name, "--", str(target)]
     return str(target) if new_command(args, graphical=True) == 0 else ""
 
 
@@ -202,25 +204,135 @@ proc draw*() =
 """
 
 
+TARGETS_STARTER = """import mink
+
+const
+  targetX = [104.0, 418.0, 260.0, 478.0, 174.0]
+  targetY = [150.0, 236.0, 201.0, 138.0, 269.0]
+  targetSize = 48.0
+
+var score = 0
+
+proc keyPressed*(key: string) =
+  if key == "escape":
+    mink.quit()
+  elif key == "r":
+    score = 0
+
+proc update*(dt: float) =
+  if score < targetX.len and mink.mouseInside() and mink.mousePressed("left"):
+    let x = mink.mouseX()
+    let y = mink.mouseY()
+    if x >= targetX[score] and x < targetX[score] + targetSize and
+        y >= targetY[score] and y < targetY[score] + targetSize:
+      inc score
+
+proc draw*() =
+  mink.clear(27, 22, 43, 255)
+  mink.drawText("Target Trail", 28.0, 24.0, 2, 243, 232, 255, 255)
+  mink.drawText($score & " / 5", 28.0, 74.0, 1, 217, 191, 252, 255)
+  if score < targetX.len:
+    mink.fillRect(targetX[score], targetY[score], targetSize, targetSize, 190, 132, 251, 255)
+  else:
+    mink.drawText("Trail complete", 28.0, 153.0, 2, 187, 238, 216, 255)
+  mink.drawText("Click the targets   R to restart   Esc to close", 28.0, 323.0, 1, 217, 191, 252, 255)
+"""
+
+
+PAGES_STARTER = """import mink
+
+const
+  titles = ["Welcome", "Resources", "Next steps"]
+  paths = ["welcome.txt", "resources.txt", "next.txt"]
+
+var
+  page = 0
+  pages: array[3, string]
+
+proc load*() =
+  for i in 0 ..< paths.len:
+    pages[i] = mink.readText(paths[i])
+
+proc keyPressed*(key: string) =
+  if key == "right":
+    page = (page + 1) mod pages.len
+  elif key == "left":
+    page = (page + pages.len - 1) mod pages.len
+  elif key == "escape":
+    mink.quit()
+
+proc draw*() =
+  mink.clear(246, 241, 252, 255)
+  mink.drawText(titles[page], 36.0, 44.0, 2, 63, 38, 97, 255)
+  mink.drawText(pages[page], 36.0, 128.0, 1, 62, 51, 78, 255)
+  mink.drawText($(page + 1) & " / 3", 36.0, 238.0, 1, 102, 67, 146, 255)
+  mink.drawText("Left / Right to browse   Esc to close", 36.0, 298.0, 1, 82, 67, 102, 255)
+"""
+
+
+PROJECT_TEMPLATES = {
+    "game": {"label": "Game", "kind": "game", "source": STARTER},
+    "app": {"label": "Application", "kind": "app", "source": APP_STARTER},
+    "targets": {
+        "label": "Target Trail", "kind": "game", "source": TARGETS_STARTER,
+        "guide": "Click all five targets. Press R to restart and Esc to close.",
+    },
+    "pages": {
+        "label": "Read Pages", "kind": "app", "source": PAGES_STARTER,
+        "guide": "Use Left and Right to change pages. Edit the single-line files under assets/.",
+        "assets": {
+            "welcome.txt": "Use the arrow keys to explore this project.",
+            "resources.txt": "This page is loaded from assets/resources.txt.",
+            "next.txt": "Edit the text files, then run your project again.",
+        },
+    },
+}
+
+
 def new_command(args, graphical=False):
-    application = len(args) == 2 and args[0] == "--app"
-    if not application and (len(args) != 1 or args[0].startswith("--")):
-        print("Usage: neomink new [--app] <new-folder>", file=sys.stderr)
-        return 2
-    target = Path(args[-1]).absolute()
+    parser = argparse.ArgumentParser(prog="neomink new", allow_abbrev=False)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--app", action="store_true", help="use the persistent counter template")
+    modes.add_argument("--template", choices=PROJECT_TEMPLATES, help="select a starter project")
+    modes.add_argument("--list-templates", action="store_true", help="list available starter projects")
+    parser.add_argument("folder", nargs="?", type=Path)
+    flags = parser.parse_args(args)
+    if flags.list_templates:
+        if flags.folder is not None:
+            parser.error("--list-templates does not accept a project folder")
+        for name, entry in PROJECT_TEMPLATES.items():
+            print(f"{name}: {entry['label']}")
+        return 0
+    if flags.folder is None:
+        parser.error("a new project folder is required")
+
+    template = PROJECT_TEMPLATES[flags.template or ("app" if flags.app else "game")]
+    target = flags.folder.absolute()
     project_id = re.sub(r"[^a-z0-9]+", "-", target.name.lower()).strip("-")[:48].rstrip("-") or "project"
-    title = " ".join(target.name.split()).encode("utf-8")[:120].decode("utf-8", "ignore").strip()
+    if len(project_id) < 2:
+        project_id = "project-" + project_id
+    title = " ".join(target.name.split()).encode("utf-8", "replace")[:120].decode("utf-8", "ignore").strip()
     manifest = {"neomink": "0.1.0", "id": project_id, "version": "0.1.0",
                 "title": title or "New project",
                 "width": 640, "height": 360, "maintainer": "NeoMink Team <games@example.org>"}
-    if application:
+    if template["kind"] == "app":
         manifest["kind"] = "app"
+    if "guide" in template:
+        manifest["resizable"] = True
     try:
         target.mkdir()
         try:
-            (target / "main.nim").write_text(APP_STARTER if application else STARTER, encoding="utf-8")
+            (target / "main.nim").write_text(template["source"], encoding="utf-8")
             (target / "neomink.json").write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if "guide" in template:
+                guide = template["guide"] + "\n\nRun with neomink run --trusted <project-folder>.\n"
+                (target / "README.md").write_text(guide, encoding="utf-8")
+            if "assets" in template:
+                assets = target / "assets"
+                assets.mkdir()
+                for name, content in template["assets"].items():
+                    (assets / name).write_text(content, encoding="utf-8")
         except OSError:
             shutil.rmtree(target)
             raise
@@ -698,7 +810,8 @@ def main(args):
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink verify-export [--json] <file.zip>"
               "\n     neomink extract-export [--json] <file.zip> -o <new-directory>"
-              "\n     neomink new [--app] <new-folder>"
+              "\n     neomink new [--app | --template NAME] <new-folder>"
+              "\n     neomink new --list-templates"
               "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
               "\n     neomink versions [--json] (installed launcher)"
               "\n     neomink use <installed-version|--latest> (installed launcher)"
