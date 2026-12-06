@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+from contextlib import nullcontext
 import argparse
 import json
 import os
@@ -724,7 +725,10 @@ def run_command(args):
 
 def smoke_command(args):
     try:
-        from neomink_worker import MAX_TIMEOUT_SECONDS, WorkerLimits, headless_command, supervise
+        from neomink_worker import (
+            DisplayUnavailable, MAX_TIMEOUT_SECONDS, WorkerLimits, nested_wayland,
+            sandbox_command, supervise,
+        )
     except ImportError as error:
         print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
         return 6
@@ -732,6 +736,7 @@ def smoke_command(args):
     parser = argparse.ArgumentParser(prog="neomink smoke", allow_abbrev=False)
     parser.add_argument("--trusted", action="store_true", required=True)
     parser.add_argument("--timeout", type=int, default=15, metavar="SECONDS")
+    parser.add_argument("--windowed", action="store_true", help="use a private nested Wayland compositor")
     parser.add_argument("project")
     flags = parser.parse_args(args)
     if not 1 <= flags.timeout <= MAX_TIMEOUT_SECONDS:
@@ -740,6 +745,10 @@ def smoke_command(args):
     bwrap = shutil.which("bwrap")
     if not bwrap:
         print("NF06 The isolated smoke test requires Bubblewrap (bwrap).", file=sys.stderr)
+        return 6
+    weston = shutil.which("weston") if flags.windowed else None
+    if flags.windowed and not weston:
+        print("NF06 A windowed smoke test requires Weston.", file=sys.stderr)
         return 6
 
     try:
@@ -755,14 +764,20 @@ def smoke_command(args):
             project.mkdir()
             read_package(snapshot, project)
 
-            status, diagnostic = supervise(
-                headless_command(Path(bwrap).resolve(), ENGINE.parent, project),
-                WorkerLimits(timeout=flags.timeout, memory_mib=1024),
-                stdin=subprocess.DEVNULL,
-            )
+            compositor = nested_wayland(weston, root / "display") if flags.windowed else nullcontext()
+            with compositor as display_socket:
+                status, diagnostic = supervise(
+                    sandbox_command(Path(bwrap).resolve(), ENGINE.parent, project,
+                                    display_socket=display_socket),
+                    WorkerLimits(timeout=flags.timeout, memory_mib=1024),
+                    stdin=subprocess.DEVNULL,
+                )
             if diagnostic:
                 print(("NF06 " if status == 6 else "") + diagnostic, file=sys.stderr)
             return status
+    except DisplayUnavailable as error:
+        print(f"NF06 {error}", file=sys.stderr)
+        return 6
     except PACKAGE_ERRORS as error:
         return report(str(error), graphical=False)
 
@@ -802,7 +817,7 @@ def main(args):
     if args == ["--help"]:
         print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
               "\n     neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
-              "\n     neomink smoke --trusted [--timeout SECONDS] <project>"
+              "\n     neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>"
               "\n     neomink pack <folder> [-o <file.mink>]"
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|file.mink>"

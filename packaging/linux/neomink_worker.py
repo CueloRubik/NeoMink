@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import resource
 import signal
+import stat
 import subprocess
 import sys
 from time import monotonic, sleep
@@ -90,6 +91,11 @@ def supervise(command, limits, stderr=None, stdin=None, stdout=None):
 
 
 def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted", "/project")):
+    return sandbox_command(bwrap, engine_dir, project, engine_args=engine_args)
+
+
+def sandbox_command(bwrap, engine_dir, project, *, display_socket=None,
+                    engine_args=("run", "--trusted", "/project")):
     command = [
         str(bwrap), "--unshare-all", "--unshare-user", "--disable-userns",
         "--die-with-parent", "--clearenv", "--cap-drop", "ALL",
@@ -102,7 +108,7 @@ def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted"
         elif path.is_dir():
             command += ["--ro-bind", name, name]
 
-    return command + [
+    command += [
         "--dir", "/etc",
         "--ro-bind-try", "/etc/fonts", "/etc/fonts",
         "--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache",
@@ -112,7 +118,6 @@ def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted"
         "--dir", "/tmp/config", "--dir", "/tmp/cache",
         "--ro-bind", str(engine_dir), "/runtime",
         "--ro-bind", str(project), "/project",
-        "--remount-ro", "/",
         "--chdir", "/project",
         "--setenv", "HOME", "/tmp/home",
         "--setenv", "XDG_DATA_HOME", "/tmp/data",
@@ -121,11 +126,77 @@ def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted"
         "--setenv", "PATH", "/usr/bin:/bin",
         "--setenv", "LANG", "C.UTF-8",
         "--setenv", "LD_LIBRARY_PATH", "/runtime/lib",
-        "--setenv", "SDL_VIDEODRIVER", "dummy",
-        "--setenv", "SDL_RENDER_DRIVER", "software",
         "--setenv", "SDL_AUDIO_DRIVER", "dummy",
-        "--", "/runtime/neomink", *engine_args,
     ]
+    if display_socket is None:
+        command += ["--setenv", "SDL_VIDEODRIVER", "dummy",
+                    "--setenv", "SDL_RENDER_DRIVER", "software"]
+    else:
+        command += [
+            "--perms", "0700", "--dir", "/tmp/wayland",
+            "--ro-bind", str(display_socket), "/tmp/wayland/neomink",
+            "--tmpfs", "/dev/shm",
+            "--setenv", "XDG_RUNTIME_DIR", "/tmp/wayland",
+            "--setenv", "WAYLAND_DISPLAY", "neomink",
+            "--setenv", "SDL_VIDEODRIVER", "wayland",
+            "--setenv", "SDL_RENDER_DRIVER", "opengles2",
+            "--setenv", "LIBGL_ALWAYS_SOFTWARE", "1",
+            "--setenv", "LP_NUM_THREADS", "2",
+        ]
+    return command + ["--remount-ro", "/", "--", "/runtime/neomink", *engine_args]
+
+
+class DisplayUnavailable(Exception):
+    pass
+
+
+@contextmanager
+def nested_wayland(weston, directory):
+    if "WAYLAND_SOCKET" in os.environ:
+        raise DisplayUnavailable("A named host Wayland socket is required.")
+    host = Path(os.environ.get("WAYLAND_DISPLAY") or "wayland-0")
+    if not host.is_absolute():
+        runtime = os.environ.get("XDG_RUNTIME_DIR")
+        if not runtime or not Path(runtime).is_absolute():
+            raise DisplayUnavailable("Windowed smoke tests require a Wayland session.")
+        host = Path(runtime) / host
+    try:
+        valid = stat.S_ISSOCK(host.stat().st_mode)
+    except OSError:
+        valid = False
+    if not valid:
+        raise DisplayUnavailable("Windowed smoke tests could not find the host Wayland socket.")
+
+    directory.mkdir(mode=0o700)
+    socket = directory / "neomink"
+    log = directory / "weston.log"
+    env = os.environ | {"XDG_RUNTIME_DIR": str(directory), "WAYLAND_DISPLAY": str(host)}
+    command = [weston, "--backend=wayland-backend.so", "--renderer=pixman",
+               "--shell=kiosk-shell.so", "--no-config", "--socket=neomink", f"--log={log}"]
+    try:
+        process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, start_new_session=True)
+    except OSError as error:
+        raise DisplayUnavailable(f"Could not start Weston: {error}") from error
+
+    try:
+        deadline = monotonic() + 5
+        while monotonic() < deadline and process.poll() is None:
+            if socket.is_socket():
+                break
+            sleep(0.05)
+        else:
+            detail = ""
+            if log.is_file():
+                with log.open("rb") as stream:
+                    stream.seek(max(0, log.stat().st_size - 4096))
+                    detail = stream.read(4096).decode("utf-8", "replace").strip()
+            raise DisplayUnavailable("The nested Wayland compositor did not start." +
+                                     ("\n" + detail if detail else ""))
+        yield socket
+    finally:
+        if process.poll() is None:
+            stop_worker(process, signal.SIGTERM)
 
 
 def exec_limited(args):

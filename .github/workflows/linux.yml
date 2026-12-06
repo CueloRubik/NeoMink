@@ -69,6 +69,7 @@ jobs:
             exit 1
           fi
           LIBGL_ALWAYS_SOFTWARE=1 SDL_RENDER_DRIVER=opengles2 bash tests/desktop.sh wayland || { cat "$XDG_RUNTIME_DIR/weston.log" >&2; exit 1; }
+          bash tests/windowed-isolation.sh "$RUNNER_TEMP/neomink-results/NeoMink"
       - name: Show test results and failure logs
         if: always()
         shell: bash

@@ -1,4 +1,4 @@
-# NeoMink 0.0.62 API reference
+# NeoMink 0.0.63 API reference
 
 ## Lifecycle
 
@@ -326,7 +326,7 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
 | `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
 | `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
-| `neomink smoke --trusted [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
+| `neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
 | `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
 | `neomink verify-export [--json] <file.zip>` | Checks a portable ZIP, the project SHA-256, and the packaged manifest without running its contents. |
 | `neomink extract-export [--json] <file.zip> -o <new-directory>` | Verifies a portable export and extracts it to a new directory with executable permissions restored. |
@@ -338,3 +338,5 @@ The required fields in a present manifest are the schema key, title, width, and 
 Exit codes are 0 for success, 2 for command usage, 3 for a project or package error, 4 for compilation or callback signatures, 5 for guest/API errors, and 6 for platform and runtime setup errors. Located Nim diagnostics use `path(line, column)` and are recognized by the VS Code problem matcher.
 
 See the [extension instructions](../extensions/vscode/README.md), [programming guide](programming-guide.md), and [roadmap](roadmap.md).
+
+On a Wayland session with Weston installed, `neomink smoke --trusted --windowed <project>` runs the smoke test in a nested compositor. It retains a read-only project snapshot, private network and temporary state. Requires a project you trust.
