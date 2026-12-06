@@ -2,6 +2,8 @@
 
 La 0.0.59 es el borrador Pre-Alpha más reciente. La promoción a Alpha depende de estas comprobaciones en Linux.
 
+La rama de validación `pre-alpha-linux-validation` ejecuta [Linux runtime](../../actions/workflows/linux.yml) en Ubuntu 24.04. El resumen registra por separado lanzador, motor, apps, instalación y aislamiento.
+
 En Linux, después de compilar con `./scripts/build.sh`, ejecuta `./tests/pre-alpha.sh /ruta/a/resultados-nuevos`. El directorio debe ser nuevo. Consulta `summary.tsv` para ver el estado de cada comprobación y los archivos `.log` para diagnosticar fallos. La suite requiere Bubblewrap y conserva el bundle usado para comprobar el aislamiento. Las pruebas de escritorio y de audio real se realizan aparte.
 
 | Área | Comprobación pendiente |

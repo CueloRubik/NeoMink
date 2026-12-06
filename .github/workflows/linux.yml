@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
-            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
+            desktop-file-utils shared-mime-info xdg-utils bubblewrap libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
       - name: Prepare Nim and SDL3
         run: |
           mkdir -p .deps
@@ -31,10 +31,28 @@ jobs:
           cmake --build .deps/sdl-build --parallel 2
           cmake --install .deps/sdl-build
           install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
-      - name: Build and verify the installed runtime
+      - name: Build the runtime
+        run: bash scripts/build.sh
+      - name: Verify launcher, runtime, and distribution
+        shell: bash
         run: |
-          bash scripts/build.sh
-          bash tests/home.sh
-          bash tests/integration.sh
-          bash tests/app.sh
-          bash tests/bundle.sh
+          bash tests/pre-alpha.sh "$RUNNER_TEMP/neomink-results"
+      - name: Show test results and failure logs
+        if: always()
+        shell: bash
+        run: |
+          results="$RUNNER_TEMP/neomink-results"
+          if [[ ! -f "$results/summary.tsv" ]]; then exit 0; fi
+          {
+            echo '### NeoMink Linux verification'
+            echo '~~~text'
+            cat "$results/summary.tsv"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS=\t' read -r suite status code; do
+            if [[ "$status" == failed && -f "$results/$suite.log" ]]; then
+              echo "::group::$suite (exit $code)"
+              tail -n 160 "$results/$suite.log"
+              echo '::endgroup::'
+            fi
+          done < "$results/summary.tsv"
