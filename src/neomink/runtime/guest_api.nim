@@ -1,10 +1,13 @@
-import std/json
+import std/[json, math]
 import compiler/[nimeval, vm, vmdef]
 import ../platform/[display, gamepads]
 import ../project/json_assets
 import ./session
 
 proc registerGuestApi*(interpreter: Interpreter; session: Session) =
+  interpreter.implementRoutine("stdlib", "math", "sqrt", proc (args: VmArgs) =
+    args.setResult(BiggestFloat(sqrt(args.getFloat(0))))
+  )
   template expose(name, body: untyped) =
     interpreter.implementRoutine("neominkguest", "mink", name, proc (args {.inject.}: VmArgs) =
       body

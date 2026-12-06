@@ -12,9 +12,13 @@ for module in mink_assets mink_csv mink_input mink_minimap mink_replay mink_spri
     timeout 20s "$binary" run --trusted "$fixture"
 done
 cat > "$fixture/main.nim" <<'NIM'
+import std/math
 import mink, mink_input
 
 proc load*() =
+  doAssert not compiles(mink.width(1))
+  let value = mink.toFloat(mink.width())
+  doAssert sqrt(value * value) == value
   let controls = parseActions("action,source,control\nmove,key,a\nmove,axis,leftx-")
   doAssert controls.actionCount() == 1 and controls.hasAction("move")
   mink.quit()

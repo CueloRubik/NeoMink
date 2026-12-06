@@ -13,7 +13,8 @@ type
 
 proc reportError(config: ConfigRef; info: TLineInfo; message: string;
                  severity: Severity) {.gcsafe.} =
-  if severity == Error:
+  # Nim suppresses diagnostics while probing expressions with compiles().
+  if severity == Error and config.m.errorOutputs != {}:
     raise newException(ScriptError, toFileLineCol(config, info) & " " & message)
 
 proc openScript*(project: Project; session: Session): Script =

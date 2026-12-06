@@ -79,9 +79,7 @@ proc parseActions*(csv: string): ActionMap =
       index = result.actions.len
       result.actions.add(InputAction(name: name))
     for existing in result.actions[index].bindings:
-      let duplicate = existing.source == binding.source and existing.control == binding.control and
-        existing.direction == binding.direction
-      doAssert not duplicate, "Duplicate binding for action: " & name
+      doAssert existing != binding, "Duplicate binding for action: " & name
     result.actions[index].bindings.add(binding)
 
 proc loadActions*(path: string): ActionMap =
