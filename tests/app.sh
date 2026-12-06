@@ -65,7 +65,7 @@ NIM
 status=0
 timeout 20s "$runner" run --trusted "$fixture/Juego" 2>"$fixture/diagnostico" || status=$?
 test "$status" -eq 5
-grep -Fx 'NF05 Persistent state requires an app project' "$fixture/diagnostico"
+grep -Fx 'NF05 Persistent state requires an app project or persistentState: true' "$fixture/diagnostico"
 printf '%s\n' 'Proyectos de aplicación, texto y persistencia verificados.'
 
 cp -R examples/quick-card "$fixture/Formulario"

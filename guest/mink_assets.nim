@@ -27,17 +27,17 @@ proc readUnsigned(reader: var AssetReader; count: int; order: ByteOrder; value: 
   if count > reader.remaining(): return false
   var decoded = 0
   for i in 0..<count:
-    let shift = if order == littleEndian: 8 * i else: 8 * (count - 1 - i)
+    let shift = if order == ByteOrder.littleEndian: 8 * i else: 8 * (count - 1 - i)
     decoded = decoded or (ord(reader.bytes[reader.offset + i]) shl shift)
   value = decoded
   reader.offset += count
   true
 
 proc readU8*(reader: var AssetReader; value: var int): bool =
-  reader.readUnsigned(1, littleEndian, value)
+  reader.readUnsigned(1, ByteOrder.littleEndian, value)
 
-proc readU16*(reader: var AssetReader; value: var int; order = littleEndian): bool =
+proc readU16*(reader: var AssetReader; value: var int; order: ByteOrder = ByteOrder.littleEndian): bool =
   reader.readUnsigned(2, order, value)
 
-proc readU32*(reader: var AssetReader; value: var int; order = littleEndian): bool =
+proc readU32*(reader: var AssetReader; value: var int; order: ByteOrder = ByteOrder.littleEndian): bool =
   reader.readUnsigned(4, order, value)
