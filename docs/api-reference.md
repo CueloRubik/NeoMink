@@ -1,4 +1,4 @@
-# NeoMink 0.0.46 API reference
+# NeoMink 0.0.47 API reference
 
 ## Lifecycle
 
@@ -89,6 +89,23 @@ Coordinates start at the upper left. Colors range from 0 to 255 per channel. Rec
 Pango draws single UTF-8 lines with up to 2048 bytes and without ASCII control characters. Scale is an integer from 1 to 8. `textCursorX` accepts a byte index on a code point boundary, including zero and the total byte length. `textIndexAt` maps back from logical X relative to the line origin. Both use the same font as `drawText`.
 
 PNG textures decode to 8-bit RGBA and preserve transparency. JPEG inputs in RGB, YCbCr or grayscale decode to opaque RGB. EXIF orientation is ignored. Still WebP accepts lossless and lossy data with optional alpha. Animated WebP is rejected. Raster formats are limited to 4096 pixels per axis and are detected from their headers. SVG uses `mink.loadSvgTexture`, with a 256 KiB source limit and each output dimension between 1 and 4096 pixels. SVG documents are intended to be self-contained. Rendering produces a fixed-size texture, so load again at another resolution if needed. BMP textures use Windows BI_RGB, with 24 or 32 bits per pixel and at most 4096 pixels per axis. The runtime uses nearest-neighbor sampling, ignores the unused fourth BI_RGB byte, and limits each session to 256 textures and 128 MiB of RGBA accounting. Texture atlas source rectangles must fit within the texture. Releasing a handle revokes every copy of that handle. Remaining textures are freed at exit.
+
+### Sprite sheets and animation
+
+Import `mink_sprites` alongside `mink`. The module uses the existing texture handle and region drawing API.
+
+| Operation | Behavior |
+|---|---|
+| `initSpriteSheet(texture, cellWidth, cellHeight)` | Creates a view of a live texture. Each dimension must be an exact multiple of the positive cell size. |
+| `frameCount(sheet)` | Returns the number of cells. Frames start at zero and proceed left to right, then top to bottom. |
+| `drawSprite(sheet, frame, x, y, w, h)` | Draws a cell in the draw callback at the specified destination rectangle. |
+| `initSpriteAnimation(sheet, first, count, fps, looping = true)` | Creates a contiguous animation at 0.125–120 frames per second. Playback begins at the first frame. |
+| `advance(animation, dt)` | Advances playback using a delta in seconds from 0 to 60. Accepts the time supplied by `update`. |
+| `currentFrame(animation)` | Returns the frame index to pass to `drawSprite`. |
+| `finished(animation)` | Returns true once a one-shot animation has spent its allotted time on the last frame. A finished animation holds that frame. |
+| `restart(animation)` | Clears elapsed time and returns to the first frame. |
+
+Call `mink.freeTexture` when all sheets using the texture are done. Sheets borrow the handle and do not allocate or free textures.
 
 ### Native text-file dialog
 

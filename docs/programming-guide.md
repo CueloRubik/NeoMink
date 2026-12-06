@@ -72,6 +72,10 @@ Use **New project** to start with a game or application template. Choose a name 
 
 Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just as for a BMP. Transparent PNG pixels blend with the scene. [PNG Gallery](../examples/png-gallery/) draws one texture over two backgrounds. For JPEG, use the same `mink.loadTexture` call. [Photo Study](../examples/photo-study/) renders a JPEG and uses texture regions to preview a crop. [WebP Swatch](../examples/webp-swatch/) loads a still WebP with transparency using the same API. For a vector asset, use `mink.loadSvgTexture("compass.svg", 200, 200)`. It rasterizes at the requested resolution and returns a normal texture. [Vector Plate](../examples/vector-plate/) renders the same source at two sizes.
 
+## Sprite animation
+
+Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, then create a grid using `initSpriteSheet` from `mink_sprites`. Create an animation from a range of cells, advance it in `update(dt)` and draw its current frame in `draw`. [Beacon Workshop](../examples/sprite-lab/) demonstrates looping, one-shot replay and pause with a shared texture.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

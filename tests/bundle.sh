@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.46 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.47 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -580,7 +580,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.46 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.47 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -693,11 +693,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.0.46", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.0.47", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.0.46' '0.0.99'; do
+for version in '../0.0.47' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -721,8 +721,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.0.46/NeoMink"
-installed_icon="$root/0.0.46/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.0.47/NeoMink"
+installed_icon="$root/0.0.47/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -731,9 +731,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.0.46"
+assert report["active"] == "0.0.47"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.46")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.47")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -749,8 +749,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.0.46/NeoMink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.46 Pre-Alpha"
+test "$(readlink "$root/current")" = "$root/0.0.47/NeoMink"
+"$launcher" --version | grep -Fx "NeoMink 0.0.47 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 
@@ -822,6 +822,42 @@ finally:
         monitor.terminate()
         monitor.wait(timeout=5)
 PY
+
+cp -R examples/sprite-lab "$temporary/Sprite Lab"
+python3 - "$temporary/Sprite Lab/main.nim" <<'PY'
+from pathlib import Path
+from sys import argv
+
+path = Path(argv[1])
+source = path.read_text().replace("proc update*(dt: float) =", "proc animate(dt: float) =")
+path.write_text(source + """
+var checked = false
+proc update*(dt: float) =
+  if checked:
+    mink.quit()
+    return
+  doAssert sheet.frameCount() == 8
+  var loop = initSpriteAnimation(sheet, 0, 4, 4.0)
+  loop.advance(0.125)
+  doAssert loop.currentFrame() == 0
+  loop.advance(0.625)
+  doAssert loop.currentFrame() == 3
+  loop.advance(0.25)
+  doAssert loop.currentFrame() == 0 and not loop.finished()
+  var once = initSpriteAnimation(sheet, 4, 4, 8.0, looping = false)
+  once.advance(0.375)
+  doAssert once.currentFrame() == 7 and not once.finished()
+  once.advance(0.125)
+  once.advance(1.0)
+  doAssert once.currentFrame() == 7 and once.finished()
+  once.restart()
+  doAssert once.currentFrame() == 4 and not once.finished()
+  animate(dt)
+  checked = true
+""")
+PY
+"$launcher" pack "$temporary/Sprite Lab" -o "$temporary/sprite-lab.mink"
+timeout 30s "$launcher" run --trusted "$temporary/sprite-lab.mink"
 
 "$launcher" doctor --project "$temporary/juego.mink" --json > "$temporary/doctor-project.json"
 status=0

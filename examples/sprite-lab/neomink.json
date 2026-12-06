@@ -1,0 +1,10 @@
+{
+  "neomink": "0.1.0",
+  "id": "sprite-lab",
+  "version": "0.1.0",
+  "title": "Beacon Workshop",
+  "width": 480,
+  "height": 288,
+  "maintainer": "NeoMink Team <games@example.org>",
+  "resizable": true
+}

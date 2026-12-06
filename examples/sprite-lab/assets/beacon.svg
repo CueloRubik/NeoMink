@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+  <g transform="translate(0 0)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 12l4 4L16 20l-4 -4z" fill="#b484ef"/>
+    <path d="M11 25h10" stroke="#b484ef" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(32 0)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 9l7 7L16 23l-7 -7z" fill="#d2adff"/>
+    <path d="M11 25h10" stroke="#d2adff" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(64 0)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 6l8 10L16 26l-8 -10z" fill="#f2cbff"/>
+    <path d="M11 25h10" stroke="#f2cbff" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(96 0)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 9l7 7L16 23l-7 -7z" fill="#d2adff"/>
+    <path d="M11 25h10" stroke="#d2adff" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(0 32)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 14l2 2L16 18l-2 -2z" fill="#80c9ec"/>
+    <path d="M11 25h10" stroke="#80c9ec" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(32 32)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 8l8 8L16 24l-8 -8z" fill="#a5f2e0"/>
+    <path d="M11 25h10" stroke="#a5f2e0" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(64 32)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 3l8 13L16 29l-8 -13z" fill="#f9e48c"/>
+    <path d="M11 25h10" stroke="#f9e48c" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(96 32)">
+    <path d="M16 4 27 11v13l-11 6L5 24V11z" fill="#493664" stroke="#8c71af"/>
+    <path d="M16 7 24 12v9l-8 5-8-5v-9z" fill="#22182f"/>
+    <path d="M16 14l2 2L16 18l-2 -2z" fill="#80c9ec"/>
+    <path d="M11 25h10" stroke="#80c9ec" stroke-linecap="round"/>
+  </g>
+</svg>
