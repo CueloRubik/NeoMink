@@ -7,16 +7,16 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from neomink_dispatch import CURRENT, DISPATCHER, activate, managed_link, replace_link, valid_version
+from neomink_dispatch import (
+    BUNDLE_SCRIPTS, CURRENT, DISPATCHER, ICON_SIZES, ICONS, INSTALL_RECEIPT,
+    activate, managed_link, replace_link, valid_version, validate_bundle,
+)
 
 SOURCE = Path(__file__).resolve().parent
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
 BIN = Path.home() / ".local/bin"
 MIME = "application/x-neomink-app"
 APP_ID = "neomink.desktop"
-BUNDLE_SCRIPTS = ("NeoMink", "neomink_package.py", "neomink_export.py", "neomink_worker.py")
-ICON_SIZES = (32, 48, 64, 128, 256)
-ICONS = (("apps", "neomink-app-008"), ("mimetypes", "neomink-project-014"))
 
 
 def desktop_exec(path):
@@ -34,24 +34,11 @@ def put(source, destination):
         os.replace(staged, destination)
 
 
-def validate_bundle(bundle):
-    for directory in ("motor", "Linux"):
-        path = bundle / directory
-        if path.is_symlink() or not path.is_dir():
-            raise ValueError(f"Incomplete NeoMink bundle: {path}")
-
-    files = (
-        *BUNDLE_SCRIPTS, "motor/neomink", "motor/runtime/nim/system.nim",
-        "motor/runtime/guest/mink.nim", "motor/lib/libSDL3.so.0", "Linux/neomink.xml",
-        *(f"Linux/{name}-{size}.png" for _, name in ICONS for size in ICON_SIZES),
-    )
-    for name in files:
-        path = bundle / name
-        if path.is_symlink() or not path.is_file():
-            raise ValueError(f"Incomplete NeoMink bundle: {path}")
-    for name in ("NeoMink", "motor/neomink"):
-        if not os.access(bundle / name, os.X_OK):
-            raise ValueError(f"NeoMink executable lacks execute permission: {bundle / name}")
+def write_receipt(bundle, version):
+    with tempfile.TemporaryDirectory(dir=bundle) as temp:
+        staged = Path(temp) / INSTALL_RECEIPT
+        staged.write_text(version + "\n", encoding="ascii")
+        os.replace(staged, bundle / INSTALL_RECEIPT)
 
 
 def refresh(command, *args):
@@ -94,6 +81,7 @@ def install():
         raise ValueError(f"Installation directory is a symbolic link: {destination}")
     if destination.exists():
         validate_bundle(destination)
+        write_receipt(destination, version)
     else:
         with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
             staged = Path(temp) / "bundle"
@@ -103,6 +91,7 @@ def install():
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             validate_bundle(staged)
+            write_receipt(staged, version)
             staged.rename(destination)
 
     put(destination / "Linux/neomink.xml", DATA / "mime/packages/neomink.xml")

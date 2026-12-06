@@ -42,6 +42,8 @@ Use `neomink run --trusted --timeout 30 --memory-mib 768 MyApp.mink` for a bound
 
 After installing NeoMink, run `neomink versions` to see the active runtime and previous installations. Run `neomink use 0.0.37`, for example, to switch to that version if it is installed. The change applies to future terminal launches and to the installed desktop entry. Running projects keep their current runtime. A portable export continues to use the runtime contained in its own archive.
 
+Run `neomink rollback` to switch to the newest usable installation older than the active version. Run `neomink use --latest` to select the highest usable version. When an installation has missing required files, `neomink versions --json` includes it under `unavailable` and reports the missing file. Installations created before the receipt was introduced can still be selected using their original launcher and engine checks.
+
 The Linux installer checks the source bundle before changing the active version. It reuses an existing complete installation of the same version. A desktop cache warning indicates that the application menu or file association may need a refresh after the runtime is installed.
 
 ## Exporting a portable Linux project

@@ -225,8 +225,9 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
 | `neomink smoke --trusted [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
 | `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
-| `neomink versions [--json]` | Lists the versions present in the managed installation and identifies the active version. |
-| `neomink use <installed-version>` | Switches future launches to an installed version while preserving other installations. |
+| `neomink versions [--json]` | Lists usable and unavailable installations and identifies the active version. JSON includes an `unavailable` list with diagnostics. |
+| `neomink use <installed-version\|--latest>` | Switches future launches to the requested version or to the newest usable installation. |
+| `neomink rollback` | Switches future launches to the newest usable installation older than the active version. Returns status 3 if none qualifies. |
 | `neomink --version`, `neomink --help` | Reports the version or command usage. |
 
 Exit codes are 0 for success, 2 for command usage, 3 for a project or package error, 4 for compilation or callback signatures, 5 for guest/API errors, and 6 for platform and runtime setup errors. Located Nim diagnostics use `path(line, column)` and are recognized by the VS Code problem matcher.

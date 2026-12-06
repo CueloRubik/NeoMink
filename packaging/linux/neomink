@@ -645,7 +645,8 @@ def main(args):
               "\n     neomink new [--app] <new-folder>"
               "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
               "\n     neomink versions [--json] (installed launcher)"
-              "\n     neomink use <installed-version> (installed launcher)")
+              "\n     neomink use <installed-version|--latest> (installed launcher)"
+              "\n     neomink rollback (installed launcher)")
         return 0
     if args[0] == "doctor":
         return doctor_command(args[1:])

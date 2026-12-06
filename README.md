@@ -18,7 +18,7 @@ neomink verify MyApp.mink
 neomink export MyApp.mink -o MyApp-Linux.zip
 ```
 
-Use `~/.local/bin/neomink` if the command is outside your PATH. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
+Use `~/.local/bin/neomink` if the command is outside your PATH. With multiple versions installed, `neomink rollback` selects a usable older version and `neomink use --latest` returns to the newest usable version. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
 
 ## Build and install
 

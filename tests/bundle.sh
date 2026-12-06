@@ -583,6 +583,7 @@ report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.40", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
+assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
 for version in '../0.0.40' '0.0.99'; do
     status=0
@@ -609,8 +610,33 @@ PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
 test "$(readlink "$root/current")" = "$root/0.0.40/NeoMink"
-"$launcher" use 0.0.37
-"$launcher" use 0.0.40
+installed_icon="$root/0.0.40/Linux/neomink-app-008-48.png"
+mv "$installed_icon" "$installed_icon.disabled"
+"$launcher" versions --json > "$temporary/versions-damaged.json"
+python3 - "$temporary/versions-damaged.json" <<'PY'
+from json import loads
+from pathlib import Path
+from sys import argv
+
+report = loads(Path(argv[1]).read_text())
+assert report["active"] == "0.0.40"
+assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.40")
+assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
+PY
+status=0
+"$launcher" --version > "$temporary/damaged-launch.log" 2>&1 || status=$?
+test "$status" -eq 3
+grep -F 'neomink-app-008-48.png' "$temporary/damaged-launch.log"
+"$launcher" rollback
+test "$(readlink "$root/current")" = "$legacy/NeoMink"
+status=0
+"$launcher" rollback > "$temporary/rollback-error.log" 2>&1 || status=$?
+test "$status" -eq 3
+"$launcher" use --latest
+test "$(readlink "$root/current")" = "$legacy/NeoMink"
+mv "$installed_icon.disabled" "$installed_icon"
+"$launcher" use --latest
 test "$(readlink "$root/current")" = "$root/0.0.40/NeoMink"
 "$launcher" --version | grep -Fx "NeoMink 0.0.40 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
