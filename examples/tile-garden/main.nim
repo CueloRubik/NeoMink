@@ -1,5 +1,6 @@
 import std/math
 import mink, mink_sprites, mink_tiles, mink_zones, mink_input, mink_timing, mink_replay
+import mink_minimap
 import routes
 
 const
@@ -15,6 +16,8 @@ var
   sheet: SpriteSheet
   garden: TileMap
   world: TileWorld
+  overview: Minimap
+  showMinimap = true
   course: Course
   courseZones: array[Course, ZoneMap]
   checkpoints: ZoneMap
@@ -52,6 +55,7 @@ proc load*() =
   garden = loadTileMap("garden.csv", sheet, tileSize, [1, 2])
   let canopy = loadTileMap("canopy.csv", sheet, tileSize)
   world = initTileWorld([garden, canopy])
+  overview = initMinimap(world)
   marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
   echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
   for option in Course:
@@ -59,7 +63,7 @@ proc load*() =
     doAssert courseZones[option].zoneCount() > 0, "A course needs checkpoints"
   selectCourse(gardenCourse)
   controls = loadActions("controls.csv")
-  for action in ["left", "right", "up", "down", "reset", "quit", "course"]:
+  for action in ["left", "right", "up", "down", "reset", "quit", "course", "minimap"]:
     doAssert controls.hasAction(action), "Missing action: " & action
 
 proc update*(dt: float) =
@@ -72,6 +76,8 @@ proc update*(dt: float) =
     return
   if controls.actionPressed("reset"):
     resetRoute()
+  if controls.actionPressed("minimap"):
+    showMinimap = not showMinimap
   let dx = controls.actionValue("right") - controls.actionValue("left")
   let dy = controls.actionValue("down") - controls.actionValue("up")
   let step = 160.0 * dt / max(1.0, sqrt(dx * dx + dy * dy))
@@ -105,6 +111,30 @@ proc update*(dt: float) =
             best = elapsed
             ghost = recording
 
+proc drawOverview(camera: TileCamera; ghostVisible: bool; ghostPosition: ReplayPosition) =
+  let view = overview.fitMinimap(mink.toFloat(mink.width() - 128), 8.0, 120.0, 82.0)
+  mink.fillRect(view.x - 2.0, view.y - 2.0, view.w + 4.0, view.h + 4.0, 18, 30, 40, 240)
+  overview.drawMinimap(view)
+  let viewport = view.projectMinimapRect(camera.x, camera.y, mink.toFloat(mink.width()),
+                                        mink.toFloat(mink.height()))
+  const border = 1.0
+  mink.fillRect(viewport.x, viewport.y, viewport.w, border, 225, 245, 235, 170)
+  mink.fillRect(viewport.x, viewport.y + viewport.h - border, viewport.w, border, 225, 245, 235, 170)
+  mink.fillRect(viewport.x, viewport.y, border, viewport.h, 225, 245, 235, 170)
+  mink.fillRect(viewport.x + viewport.w - border, viewport.y, border, viewport.h, 225, 245, 235, 170)
+  if visited < checkpoints.zoneCount():
+    let zone = checkpoints.zoneAt(visited)
+    let area = view.projectMinimapRect(mink.toFloat(zone.x), mink.toFloat(zone.y),
+                                      mink.toFloat(zone.w), mink.toFloat(zone.h))
+    if area.w > 0.0 and area.h > 0.0:
+      mink.drawTexture(marker, area.x, area.y, area.w, area.h)
+  if ghostVisible:
+    let area = view.projectMinimapRect(ghostPosition.x, ghostPosition.y, playerSize, playerSize)
+    if area.w > 0.0 and area.h > 0.0:
+      mink.drawTexture(echoMarker, area.x, area.y, area.w, area.h)
+  let player = view.projectMinimapRect(x, y, playerSize, playerSize)
+  sheet.drawSprite(3, player.x, player.y, player.w, player.h)
+
 proc draw*() =
   mink.clear(26, 33, 44, 255)
   let camera = world.followTileCamera(x + playerSize / 2.0, y + playerSize / 2.0,
@@ -114,12 +144,16 @@ proc draw*() =
     let zone = checkpoints.zoneAt(visited)
     mink.drawTexture(marker, mink.toFloat(zone.x) + 6.0 - camera.x,
                      mink.toFloat(zone.y) + 6.0 - camera.y, 24.0, 24.0)
-  if attemptStarted and visited < checkpoints.zoneCount() and ghost.replayPointCount() > 0:
-    let position = ghost.positionAt(timer.runMillis())
-    mink.drawTexture(echoMarker, position.x - camera.x, position.y - camera.y,
+  let ghostVisible = attemptStarted and visited < checkpoints.zoneCount() and ghost.replayPointCount() > 0
+  var ghostPosition: ReplayPosition
+  if ghostVisible:
+    ghostPosition = ghost.positionAt(timer.runMillis())
+    mink.drawTexture(echoMarker, ghostPosition.x - camera.x, ghostPosition.y - camera.y,
                      playerSize, playerSize)
   sheet.drawSprite(3, x - camera.x, y - camera.y, playerSize, playerSize)
   world.drawTileLayer(1, sheet, camera)
+  if showMinimap:
+    drawOverview(camera, ghostVisible, ghostPosition)
   let footer = mink.toFloat(mink.height() - 28)
   mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 28.0, 26, 33, 44, 225)
   let progress = if visited == checkpoints.zoneCount(): "Complete"

@@ -21,3 +21,5 @@ quit,key,escape
 quit,button,back
 course,key,tab
 course,button,north
+minimap,key,m
+minimap,button,west

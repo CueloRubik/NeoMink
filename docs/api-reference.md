@@ -1,4 +1,4 @@
-# NeoMink 0.0.55 API reference
+# NeoMink 0.0.56 API reference
 
 ## Lifecycle
 
@@ -158,6 +158,19 @@ Import `mink_replay` for a position track tied to a timed run. Use `recordReplay
 `loadReplayRecord` and `saveReplayRecord` use the project's state slot. A record contains `time` in milliseconds and a `track`. Old time-only records remain readable, with an empty track. Save falls back to a time-only record when the track exceeds 1,200 samples or lacks a finish sample. The track stores positions for display and does not reproduce input or interactions.
 
 Call `formatReplayRecord(record)` to serialize a record without writing project state. Pair it with `parseReplayRecord(text)` to store multiple independent records inside a single project state value. An absent record formats as an empty string.
+
+### Tile-world minimaps
+
+Import `mink_minimap` alongside `mink_tiles`. The minimap snapshots solid cells, including solid cells on any layer. For large worlds it aggregates blocks into a grid of at most 48 columns and 32 rows. Call initialization again if the world changes.
+
+| Operation | Behavior |
+|---|---|
+| `worldColumns(world)`, `worldRows(world)`, `worldTileSize(world)` | Return the tile-world dimensions. |
+| `tileSolid(world, column, row)` | Tests a cell across all layers. Out-of-range cells are solid. |
+| `initMinimap(world)` | Builds the terrain overview once. |
+| `fitMinimap(map, x, y, w, h)` | Fits the overview into a screen rectangle and preserves its aspect ratio. |
+| `drawMinimap(map, view, ground, solid)` | Draws the terrain with optional RGBA colors. |
+| `projectMinimapRect(view, x, y, w, h)` | Clips and converts a world rectangle into screen coordinates. A fully outside rectangle has zero size. |
 
 ### Native text-file dialog
 

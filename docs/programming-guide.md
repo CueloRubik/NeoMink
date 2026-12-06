@@ -98,6 +98,10 @@ Tile Garden stores the best route as sampled positions with the completion time.
 
 Press Tab or the top face button in Tile Garden to switch between Garden and Canal. Each route uses its own checkpoint CSV and its own saved replay. The example's `routes.nim` formats both records into one project state value and assigns a legacy single-route record to Garden.
 
+## Adding a minimap
+
+Build the overview with `initMinimap` when loading a world. In `draw`, fit it into the HUD and project the camera, player and checkpoint rectangles using the same view. Tile Garden demonstrates the overlay and lets players toggle it without resetting the race.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

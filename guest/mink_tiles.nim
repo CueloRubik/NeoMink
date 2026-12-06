@@ -116,6 +116,25 @@ proc initTileWorld*(layers: openArray[TileMap]): TileWorld =
 
 proc layerCount*(world: TileWorld): int = world.layers.len
 
+proc worldColumns*(world: TileWorld): int =
+  if world.layers.len == 0: 0 else: world.layers[0].columns
+
+proc worldRows*(world: TileWorld): int =
+  if world.layers.len == 0: 0 else: world.layers[0].rows
+
+proc worldTileSize*(world: TileWorld): int =
+  if world.layers.len == 0: 0 else: world.layers[0].tileSize
+
+proc tileSolid*(world: TileWorld; column, row: int): bool =
+  let columns = world.worldColumns()
+  if column < 0 or column >= columns or row < 0 or row >= world.worldRows():
+    return true
+  let index = row * columns + column
+  for layer in world.layers:
+    if layer.solids[index]:
+      return true
+  false
+
 proc blocked*(world: TileWorld; x, y, w, h: float): bool =
   if world.layers.len == 0:
     return true
