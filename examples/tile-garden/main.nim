@@ -27,7 +27,7 @@ proc update*(dt: float) =
   if mink.keyDown("r"):
     x = startX
     y = startY
-  let step = 160.0 * min(dt, 0.1)
+  let step = 160.0 * dt
   var dx, dy: float
   if mink.keyDown("left"): dx -= step
   if mink.keyDown("right"): dx += step
@@ -36,10 +36,9 @@ proc update*(dt: float) =
   if dx != 0.0 and dy != 0.0:
     dx *= 0.70710678118
     dy *= 0.70710678118
-  if not world.blocked(x + dx, y, playerSize, playerSize):
-    x += dx
-  if not world.blocked(x, y + dy, playerSize, playerSize):
-    y += dy
+  let next = world.moveTileRect(x, y, playerSize, playerSize, dx, dy)
+  x = next.x
+  y = next.y
 
 proc draw*() =
   mink.clear(26, 33, 44, 255)

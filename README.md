@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.49 Pre-Alpha** adds tile layers and a following camera in `mink_tiles`. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.50 Pre-Alpha** adds continuous rectangle movement against tile maps in `mink_tiles`. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.50 release notes](docs/releases/0.0.50.md)
 - [0.0.49 release notes](docs/releases/0.0.49.md)
 - [0.0.48 release notes](docs/releases/0.0.48.md)
 - [0.0.47 release notes](docs/releases/0.0.47.md)

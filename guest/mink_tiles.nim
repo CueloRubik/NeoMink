@@ -141,3 +141,57 @@ proc followTileCamera*(world: TileWorld; focusX, focusY: float;
 proc drawTileLayer*(world: TileWorld; layer: int; sheet: SpriteSheet; camera: TileCamera) =
   doAssert layer >= 0 and layer < world.layers.len, "Tile layer index out of range"
   world.layers[layer].drawTileMap(sheet, camera.x, camera.y)
+
+type TileMotion* = object
+  x*, y*: float
+  hitX*, hitY*: bool
+
+proc solidLine(map: TileMap; line, first, last: int; horizontal: bool): bool =
+  for cross in first .. last:
+    let index = if horizontal: cross * map.columns + line else: line * map.columns + cross
+    if map.solids[index]:
+      return true
+  false
+
+proc sweepAxis(map: TileMap; origin, extent, crossOrigin, crossExtent, delta: float;
+               horizontal: bool): float =
+  let size = mink.toFloat(map.tileSize)
+  let length = mink.toFloat(if horizontal: map.columns else: map.rows) * size
+  let firstCross = firstTile(crossOrigin, size)
+  let lastCross = lastTile(crossOrigin + crossExtent, size)
+  if delta > 0.0:
+    let leading = origin + extent
+    result = min(delta, length - leading)
+    let first = lastTile(leading, size) + 1
+    let last = lastTile(min(length, leading + result), size)
+    for line in first .. last:
+      if map.solidLine(line, firstCross, lastCross, horizontal):
+        return mink.toFloat(line) * size - leading
+  elif delta < 0.0:
+    result = max(delta, -origin)
+    let first = firstTile(origin, size) - 1
+    let last = firstTile(max(0.0, origin + result), size)
+    for line in countdown(first, last):
+      if map.solidLine(line, firstCross, lastCross, horizontal):
+        return mink.toFloat(line + 1) * size - origin
+
+proc moveTileRect*(world: TileWorld; x, y, w, h, dx, dy: float): TileMotion =
+  doAssert dx >= -1048576.0 and dx <= 1048576.0 and
+    dy >= -1048576.0 and dy <= 1048576.0, "Tile movement delta is out of range"
+  result = TileMotion(x: x, y: y)
+  if world.blocked(x, y, w, h):
+    result.hitX = dx != 0.0
+    result.hitY = dy != 0.0
+    return
+
+  var moveX = dx
+  for layer in world.layers:
+    moveX = layer.sweepAxis(x, w, y, h, moveX, true)
+  result.x = x + moveX
+  result.hitX = moveX != dx
+
+  var moveY = dy
+  for layer in world.layers:
+    moveY = layer.sweepAxis(y, h, result.x, w, moveY, false)
+  result.y = y + moveY
+  result.hitY = moveY != dy
