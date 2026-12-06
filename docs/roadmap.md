@@ -78,8 +78,8 @@ The draft 0.1 profile defines a conformance target. It sets no release date or f
 
 | Stage | Planning estimate | Exit criteria |
 |---|---|---|
-| Pre-Alpha | 0.0.64 is the current draft | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
-| 0.1.0 Alpha | Three candidate releases, alpha.1–alpha.3 | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
+| Pre-Alpha | 0.0.64 was the final Pre-Alpha in this cycle | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
+| 0.1.0 Alpha | 0.1.0-alpha.1, with further candidates as needed | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
 | 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
 | 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
 

@@ -2,7 +2,7 @@ name: Linux runtime
 
 on:
   push:
-    branches: [main, 'pre-alpha-*']
+    branches: [main, 'pre-alpha-*', 'alpha-*']
   pull_request:
     branches: [main]
 
@@ -89,3 +89,19 @@ jobs:
               echo '::endgroup::'
             fi
           done < "$results/summary.tsv"
+
+      - name: Archive the tested Alpha bundle
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.1'
+        shell: bash
+        run: |
+          bundle="$RUNNER_TEMP/neomink-results/NeoMink"
+          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.1'
+          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.1-linux-amd64.tar.gz" NeoMink
+      - name: Upload the Alpha bundle
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: NeoMink-0.1.0-alpha.1-linux-amd64
+          path: ${{ runner.temp }}/NeoMink-0.1.0-alpha.1-linux-amd64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
