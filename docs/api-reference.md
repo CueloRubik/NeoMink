@@ -1,4 +1,4 @@
-# NeoMink 0.0.50 API reference
+# NeoMink 0.0.51 API reference
 
 ## Lifecycle
 
@@ -130,6 +130,20 @@ Use the tile-world movement function below when moving a rectangle across multip
 | `moveTileRect(world, x, y, w, h, dx, dy)` | Sweeps the rectangle along X and then Y. Returns `x`, `y`, `hitX` and `hitY`. It stops at solid cells or world edges. If the initial rectangle is blocked it stays put. Each requested delta must be between ±1,048,576 logical pixels. |
 | `followTileCamera(world, focusX, focusY, viewWidth, viewHeight)` | Centers on a point within the world and clamps the resulting offset to its edges. If the world is smaller than the viewport on an axis, that offset is zero. |
 | `drawTileLayer(world, layer, sheet, camera)` | Draws visible tiles in a zero-based layer. Draw layers and actors in the order they should appear. The camera exposes `x` and `y` offsets for drawing actors. |
+
+### Trigger zones
+
+Import `mink_zones` to detect when an actor enters or exits a named rectangle. The CSV header is `id,x,y,w,h`. Supply up to 128 rows with unique IDs of 1–32 lowercase letters, digits or hyphens, starting with a letter. Positions are nonnegative integers and sizes are positive. Right and bottom edges may reach 1,048,576 logical pixels.
+
+| Operation | Behavior |
+|---|---|
+| `parseZones(csv)`, `loadZones(path)` | Read zones in CSV order. The latter reads a project text asset. Invalid rows raise an assertion. |
+| `zoneCount(map)`, `zoneAt(map, index)` | Inspect zone geometry and IDs. Indices start at zero. |
+| `initZoneTracker(map)` | Starts independent tracking for one actor. |
+| `sampleZones(tracker, x, y, w, h)` | Returns `zoneEntered` and `zoneExited` transitions in CSV order. Rectangles that only touch an edge are outside. Repeated samples in the same zone emit no additional entry. |
+| `resetZones(tracker)` | Clears tracked membership. The next sample can emit entries again. |
+
+Sample the actor after movement. The test uses overlap at the sampled position, so crossing an entire zone between samples does not emit an event.
 
 ### Native text-file dialog
 

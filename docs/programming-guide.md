@@ -80,6 +80,10 @@ Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, 
 
 [Tile Garden](../examples/tile-garden/) loads an editable CSV and draws it with a shared SVG sprite sheet. Pass the frame IDs of walls or water as solid frames when loading the map. Use `moveTileRect` to slide along walls and stop at the first obstacle even when a frame moves the player across several tiles. Use `blocked` to check starting positions and placement. For multiple layers, load separate CSV files with matching dimensions and pass them to `initTileWorld`. `followTileCamera` centers on the player within the world bounds. Draw the ground, the player at world coordinates minus `camera.x` and `camera.y`, then the foreground with the same camera. Collision coordinates stay relative to the map.
 
+## Checkpoints and trigger zones
+
+[Tile Garden](../examples/tile-garden/) loads an ordered route from `assets/checkpoints.csv`. It creates a tracker for the explorer and samples the explorer's rectangle after movement. The game advances only when the explorer enters the next zone. The same zone map can be shared by actors with independent trackers.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.
