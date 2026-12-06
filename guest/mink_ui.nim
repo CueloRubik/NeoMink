@@ -94,6 +94,11 @@ proc initMenuList*(box: Bounds; captions: openArray[string]; rowHeight, gap: int
 proc menuSelection*(menu: MenuList): int =
   if menu.items.len == 0: -1 else: menu.focus
 
+proc setMenuCaption*(menu: var MenuList; index: int; caption: string) =
+  doAssert index >= 0 and index < menu.items.len, "Menu item is out of range"
+  if menu.items[index].caption != caption:
+    menu.items[index] = initButton(menu.items[index].bounds, caption)
+
 proc moveMenu*(menu: var MenuList; backwards = false) =
   menu.focus = nextFocus(menu.focus, menu.items.len, backwards)
 

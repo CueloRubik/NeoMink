@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.57 Pre-Alpha** adds reusable UI menus and a pause screen for Tile Garden. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.58 Pre-Alpha** adds persistent display settings to Tile Garden. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.58 release notes](docs/releases/0.0.58.md)
 - [0.0.57 release notes](docs/releases/0.0.57.md)
 - [0.0.56 release notes](docs/releases/0.0.56.md)
 - [0.0.55 release notes](docs/releases/0.0.55.md)

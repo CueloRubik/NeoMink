@@ -1,4 +1,4 @@
-# NeoMink 0.0.57 API reference
+# NeoMink 0.0.58 API reference
 
 ## Lifecycle
 
@@ -283,6 +283,7 @@ Import `mink_ui`. Initialize controls in `load` so the window and text geometry 
 | `nextFocus(current, count, backwards)` | Wrap an index around a row of focusable controls. |
 | `initMenuList(bounds, captions, rowHeight, gap)` | Builds a vertical menu with 1–16 buttons and selects the first item. The bounds must fit the rows and gaps. |
 | `menuSelection(menu)` | Returns the selected zero-based index, or -1 for an uninitialized menu. |
+| `setMenuCaption(menu, index, caption)` | Updates a zero-based item's label and centers the text while retaining focus. |
 | `moveMenu(menu, backwards = false)` | Moves focus, wrapping at either end. |
 | `clickMenu(menu)` | Selects the clicked item and returns its index. Returns -1 when no item was clicked. |
 | `drawMenu(menu)` | Draws the menu with its focused item highlighted. |

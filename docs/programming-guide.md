@@ -106,6 +106,8 @@ Build the overview with `initMinimap` when loading a world. In `draw`, fit it in
 
 Build a `MenuList` from `mink_ui` in `load`. When the menu is active, move focus or handle clicks in `update`, then draw it over the game. Tile Garden still samples controls while paused so it can resume with the same input bindings. Its pause branch returns before updating the explorer, route timer, checkpoints or ghost recording.
 
+Use `setMenuCaption` to reflect a setting while keeping the menu selection. Tile Garden updates its Minimap and Ghost labels in the display submenu and writes the settings alongside the course records.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

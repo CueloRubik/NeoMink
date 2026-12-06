@@ -7,3 +7,5 @@ Edit `assets/garden.csv` for terrain or `assets/canopy.csv` for the foreground. 
 Edit `assets/checkpoints.csv` or `assets/canal.csv` to change checkpoint order and world-space rectangles.
 
 Edit `assets/controls.csv` to customize bindings. Use the controller assigned to slot 1.
+
+Open **Display settings** from the pause menu to show or hide the minimap and ghost. The M shortcut also saves the minimap setting. Settings apply to both courses and carry over between launches.

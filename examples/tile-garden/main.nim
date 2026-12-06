@@ -10,17 +10,18 @@ const
   startY = 48.0
   courseName = ["Garden", "Canal"]
   coursePath = ["checkpoints.csv", "canal.csv"]
-  pauseItems = ["Resume", "Restart course", "Switch course", "Exit Tile Garden"]
+  pauseItems = ["Resume", "Restart course", "Switch course", "Display settings", "Exit Tile Garden"]
 
 var
   atlas, marker, echoMarker, pauseEmblem: mink.Texture
-  pauseMenu: MenuList
+  pauseMenu, displayMenu: MenuList
+  inDisplayMenu = false
   paused = false
   sheet: SpriteSheet
   garden: TileMap
   world: TileWorld
   overview: Minimap
-  showMinimap = true
+  display: DisplayOptions
   course: Course
   courseZones: array[Course, ZoneMap]
   checkpoints: ZoneMap
@@ -47,10 +48,14 @@ proc selectCourse(selected: Course) =
   course = selected
   checkpoints = courseZones[course]
   tracker = initZoneTracker(checkpoints)
-  let saved = readCourseRecords(mink.loadState())[course]
+  let saved = parseGardenSave(mink.loadState()).records[course]
   best = saved.time
   ghost = saved.track
   resetRoute()
+
+proc refreshDisplayMenu() =
+  displayMenu.setMenuCaption(0, (if display.minimap: "Minimap: on" else: "Minimap: off"))
+  displayMenu.setMenuCaption(1, (if display.ghost: "Ghost: on" else: "Ghost: off"))
 
 proc load*() =
   atlas = mink.loadSvgTexture("garden.svg", 160, 32)
@@ -62,7 +67,10 @@ proc load*() =
   marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
   echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
   pauseEmblem = mink.loadSvgTexture("pause.svg", 40, 40)
-  pauseMenu = initMenuList((88, 77, 184, 114), pauseItems, 24, 5)
+  pauseMenu = initMenuList((88, 74, 184, 133), pauseItems, 23, 4)
+  displayMenu = initMenuList((88, 74, 184, 133), ["Minimap", "Ghost", "Back"], 23, 4)
+  display = parseGardenSave(mink.loadState()).display
+  refreshDisplayMenu()
   for option in Course:
     courseZones[option] = loadZones(coursePath[ord(option)])
     doAssert courseZones[option].zoneCount() > 0, "A course needs checkpoints"
@@ -83,28 +91,55 @@ proc activatePauseItem(item: int) =
   of 2:
     nextCourse()
     paused = false
-  of 3: mink.quit()
+  of 3: inDisplayMenu = true
+  of 4: mink.quit()
   else: discard
+
+proc saveDisplay() =
+  var saved = parseGardenSave(mink.loadState())
+  saved.display = display
+  mink.saveState(formatGardenSave(saved))
+  refreshDisplayMenu()
+
+proc activateDisplayItem(item: int) =
+  case item
+  of 0:
+    display.minimap = not display.minimap
+    saveDisplay()
+  of 1:
+    display.ghost = not display.ghost
+    saveDisplay()
+  of 2: inDisplayMenu = false
+  else: discard
+
+proc updateMenu(menu: var MenuList): int =
+  if controls.actionPressed("up"):
+    menu.moveMenu(backwards = true)
+  elif controls.actionPressed("down"):
+    menu.moveMenu()
+  let clicked = menu.clickMenu()
+  if clicked >= 0:
+    return clicked
+  if controls.actionPressed("confirm"):
+    return menu.menuSelection()
+  -1
 
 proc update*(dt: float) =
   controls.updateActions()
   if controls.actionPressed("pause"):
     paused = not paused
+    inDisplayMenu = false
     return
   if controls.actionPressed("quit"):
-    if paused: paused = false
+    if inDisplayMenu: inDisplayMenu = false
+    elif paused: paused = false
     else: mink.quit()
     return
   if paused:
-    if controls.actionPressed("up"):
-      pauseMenu.moveMenu(backwards = true)
-    elif controls.actionPressed("down"):
-      pauseMenu.moveMenu()
-    let clicked = pauseMenu.clickMenu()
-    if clicked >= 0:
-      activatePauseItem(clicked)
-    elif controls.actionPressed("confirm"):
-      activatePauseItem(pauseMenu.menuSelection())
+    if inDisplayMenu:
+      activateDisplayItem(updateMenu(displayMenu))
+    else:
+      activatePauseItem(updateMenu(pauseMenu))
     return
   if controls.actionPressed("course"):
     nextCourse()
@@ -112,7 +147,7 @@ proc update*(dt: float) =
   if controls.actionPressed("reset"):
     resetRoute()
   if controls.actionPressed("minimap"):
-    showMinimap = not showMinimap
+    activateDisplayItem(0)
   let dx = controls.actionValue("right") - controls.actionValue("left")
   let dy = controls.actionValue("down") - controls.actionValue("up")
   let step = 160.0 * dt / max(1.0, sqrt(dx * dx + dy * dy))
@@ -134,15 +169,15 @@ proc update*(dt: float) =
         timer.stopRun()
         let elapsed = timer.runMillis()
         if elapsed > 0:
-          var records = readCourseRecords(mink.loadState())
-          let saved = records[course]
+          var progress = parseGardenSave(mink.loadState())
+          let saved = progress.records[course]
           if saved.time > 0 and (best == 0 or saved.time < best):
             best = saved.time
             ghost = saved.track
           if best == 0 or elapsed < best:
             recording.recordReplayPoint(elapsed, x, y, final = true)
-            records[course] = ReplayRecord(time: elapsed, track: recording)
-            mink.saveState(formatCourseRecords(records))
+            progress.records[course] = ReplayRecord(time: elapsed, track: recording)
+            mink.saveState(formatGardenSave(progress))
             best = elapsed
             ghost = recording
 
@@ -179,7 +214,7 @@ proc draw*() =
     let zone = checkpoints.zoneAt(visited)
     mink.drawTexture(marker, mink.toFloat(zone.x) + 6.0 - camera.x,
                      mink.toFloat(zone.y) + 6.0 - camera.y, 24.0, 24.0)
-  let ghostVisible = attemptStarted and visited < checkpoints.zoneCount() and ghost.replayPointCount() > 0
+  let ghostVisible = display.ghost and attemptStarted and visited < checkpoints.zoneCount() and ghost.replayPointCount() > 0
   var ghostPosition: ReplayPosition
   if ghostVisible:
     ghostPosition = ghost.positionAt(timer.runMillis())
@@ -187,7 +222,7 @@ proc draw*() =
                      playerSize, playerSize)
   sheet.drawSprite(3, x - camera.x, y - camera.y, playerSize, playerSize)
   world.drawTileLayer(1, sheet, camera)
-  if showMinimap:
+  if display.minimap:
     drawOverview(camera, ghostVisible, ghostPosition)
   let footer = mink.toFloat(mink.height() - 28)
   mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 28.0, 26, 33, 44, 225)
@@ -202,10 +237,13 @@ proc draw*() =
     mink.fillRect(0.0, 0.0, mink.toFloat(mink.width()), mink.toFloat(mink.height()), 12, 20, 33, 205)
     mink.fillRect(72.0, 14.0, 216.0, 208.0, 35, 48, 69, 255)
     mink.drawTexture(pauseEmblem, 88.0, 26.0, 40.0, 40.0)
-    mink.drawText("Paused", 139.0, 29.0, 2, 228, 250, 237, 255)
+    let heading = if inDisplayMenu: "Display settings" else: "Paused"
+    mink.drawText(heading, 139.0, 29.0, 1, 228, 250, 237, 255)
     mink.drawText(courseName[ord(course)], 142.0, 53.0, 1, 185, 224, 214, 255)
-    pauseMenu.drawMenu()
-    mink.drawText("Enter / South to select", 100.0, 199.0, 1, 185, 224, 214, 255)
+    if inDisplayMenu:
+      displayMenu.drawMenu()
+    else:
+      pauseMenu.drawMenu()
 
 proc shutdown*() =
   mink.freeTexture(pauseEmblem)
