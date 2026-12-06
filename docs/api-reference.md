@@ -1,4 +1,4 @@
-# NeoMink 0.0.54 API reference
+# NeoMink 0.0.55 API reference
 
 ## Lifecycle
 
@@ -156,6 +156,8 @@ Import `mink_timing` alongside `mink`. Start a `RunTimer` with `startRun`, advan
 Import `mink_replay` for a position track tied to a timed run. Use `recordReplayPoint(track, ms, x, y)` to record from time zero, and use `final = true` to include the precise finish sample. Samples are quantized to quarter pixels. Intermediate points are recorded at least 50 ms apart. `replayPointCount(track)` reports the number of stored samples, and `positionAt(track, ms)` interpolates the position for a nonempty track. It clamps time to the first or last sample.
 
 `loadReplayRecord` and `saveReplayRecord` use the project's state slot. A record contains `time` in milliseconds and a `track`. Old time-only records remain readable, with an empty track. Save falls back to a time-only record when the track exceeds 1,200 samples or lacks a finish sample. The track stores positions for display and does not reproduce input or interactions.
+
+Call `formatReplayRecord(record)` to serialize a record without writing project state. Pair it with `parseReplayRecord(text)` to store multiple independent records inside a single project state value. An absent record formats as an empty string.
 
 ### Native text-file dialog
 

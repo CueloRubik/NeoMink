@@ -19,3 +19,5 @@ reset,key,r
 reset,button,south
 quit,key,escape
 quit,button,back
+course,key,tab
+course,button,north

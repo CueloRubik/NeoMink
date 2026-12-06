@@ -101,12 +101,16 @@ proc parseReplayRecord*(text: string): ReplayRecord =
 proc loadReplayRecord*(): ReplayRecord =
   parseReplayRecord(mink.loadState())
 
+proc formatReplayRecord*(record: ReplayRecord): string =
+  if record.time == 0:
+    return ""
+  doAssert record.time > 0 and record.time <= maximumRunMillis, "Replay time out of range"
+  if record.track.points.len < 2 or record.track.points[^1].ms != record.time:
+    return "mink-time-v1:" & $record.time
+  result = signature & "," & $record.time & ",0\n"
+  for point in record.track.points:
+    result.add($point.ms & "," & $point.qx & "," & $point.qy & "\n")
+
 proc saveReplayRecord*(milliseconds: int; track: ReplayTrack) =
-  doAssert milliseconds > 0 and milliseconds <= maximumRunMillis, "Replay time out of range"
-  if track.points.len < 2 or track.points[^1].ms != milliseconds:
-    saveTimeRecord(milliseconds)
-    return
-  var text = signature & "," & $milliseconds & ",0\n"
-  for point in track.points:
-    text.add($point.ms & "," & $point.qx & "," & $point.qy & "\n")
-  mink.saveState(text)
+  doAssert milliseconds > 0, "Replay time must be positive"
+  mink.saveState(formatReplayRecord(ReplayRecord(time: milliseconds, track: track)))

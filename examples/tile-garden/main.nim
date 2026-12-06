@@ -1,17 +1,22 @@
 import std/math
 import mink, mink_sprites, mink_tiles, mink_zones, mink_input, mink_timing, mink_replay
+import routes
 
 const
   tileSize = 40
   playerSize = 24.0
   startX = 48.0
   startY = 48.0
+  courseName = ["Garden", "Canal"]
+  coursePath = ["checkpoints.csv", "canal.csv"]
 
 var
   atlas, marker, echoMarker: mink.Texture
   sheet: SpriteSheet
   garden: TileMap
   world: TileWorld
+  course: Course
+  courseZones: array[Course, ZoneMap]
   checkpoints: ZoneMap
   tracker: ZoneTracker
   controls: ActionMap
@@ -23,23 +28,6 @@ var
   x = startX
   y = startY
 
-proc load*() =
-  atlas = mink.loadSvgTexture("garden.svg", 160, 32)
-  sheet = initSpriteSheet(atlas, 32, 32)
-  garden = loadTileMap("garden.csv", sheet, tileSize, [1, 2])
-  let canopy = loadTileMap("canopy.csv", sheet, tileSize)
-  world = initTileWorld([garden, canopy])
-  marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
-  echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
-  checkpoints = loadZones("checkpoints.csv")
-  tracker = initZoneTracker(checkpoints)
-  let saved = loadReplayRecord()
-  best = saved.time
-  ghost = saved.track
-  controls = loadActions("controls.csv")
-  for action in ["left", "right", "up", "down", "reset", "quit"]:
-    doAssert controls.hasAction(action), "Missing action: " & action
-
 proc resetRoute() =
   x = startX
   y = startY
@@ -49,10 +37,38 @@ proc resetRoute() =
   recording = ReplayTrack()
   attemptStarted = false
 
+proc selectCourse(selected: Course) =
+  course = selected
+  checkpoints = courseZones[course]
+  tracker = initZoneTracker(checkpoints)
+  let saved = readCourseRecords(mink.loadState())[course]
+  best = saved.time
+  ghost = saved.track
+  resetRoute()
+
+proc load*() =
+  atlas = mink.loadSvgTexture("garden.svg", 160, 32)
+  sheet = initSpriteSheet(atlas, 32, 32)
+  garden = loadTileMap("garden.csv", sheet, tileSize, [1, 2])
+  let canopy = loadTileMap("canopy.csv", sheet, tileSize)
+  world = initTileWorld([garden, canopy])
+  marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
+  echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
+  for option in Course:
+    courseZones[option] = loadZones(coursePath[ord(option)])
+    doAssert courseZones[option].zoneCount() > 0, "A course needs checkpoints"
+  selectCourse(gardenCourse)
+  controls = loadActions("controls.csv")
+  for action in ["left", "right", "up", "down", "reset", "quit", "course"]:
+    doAssert controls.hasAction(action), "Missing action: " & action
+
 proc update*(dt: float) =
   controls.updateActions()
   if controls.actionDown("quit"):
     mink.quit()
+    return
+  if controls.actionPressed("course"):
+    selectCourse(if course == gardenCourse: canalCourse else: gardenCourse)
     return
   if controls.actionPressed("reset"):
     resetRoute()
@@ -77,13 +93,15 @@ proc update*(dt: float) =
         timer.stopRun()
         let elapsed = timer.runMillis()
         if elapsed > 0:
-          let saved = loadReplayRecord()
+          var records = readCourseRecords(mink.loadState())
+          let saved = records[course]
           if saved.time > 0 and (best == 0 or saved.time < best):
             best = saved.time
             ghost = saved.track
           if best == 0 or elapsed < best:
             recording.recordReplayPoint(elapsed, x, y, final = true)
-            saveReplayRecord(elapsed, recording)
+            records[course] = ReplayRecord(time: elapsed, track: recording)
+            mink.saveState(formatCourseRecords(records))
             best = elapsed
             ghost = recording
 
@@ -104,8 +122,9 @@ proc draw*() =
   world.drawTileLayer(1, sheet, camera)
   let footer = mink.toFloat(mink.height() - 28)
   mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 28.0, 26, 33, 44, 225)
-  let status = if visited == checkpoints.zoneCount(): "Route complete"
-               else: "Checkpoints " & $visited & "/" & $checkpoints.zoneCount()
+  let progress = if visited == checkpoints.zoneCount(): "Complete"
+                 else: $visited & "/" & $checkpoints.zoneCount()
+  let status = courseName[ord(course)] & " " & progress
   let record = if best > 0: "   Best " & formatRunTime(best) else: ""
   mink.drawText(status & "   " & formatRunTime(timer.runMillis()) & record,
                 12.0, footer + 4.0, 1, 224, 242, 228, 255)

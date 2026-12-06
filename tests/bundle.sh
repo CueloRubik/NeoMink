@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.54 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.55 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -580,7 +580,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.54 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.55 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -693,11 +693,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.0.54", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.0.55", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.0.54' '0.0.99'; do
+for version in '../0.0.55' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -721,8 +721,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.0.54/NeoMink"
-installed_icon="$root/0.0.54/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.0.55/NeoMink"
+installed_icon="$root/0.0.55/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -731,9 +731,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.0.54"
+assert report["active"] == "0.0.55"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.54")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.55")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -749,8 +749,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.0.54/NeoMink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.54 Pre-Alpha"
+test "$(readlink "$root/current")" = "$root/0.0.55/NeoMink"
+"$launcher" --version | grep -Fx "NeoMink 0.0.55 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 
@@ -961,7 +961,7 @@ proc update*(dt: float) =
   doAssert parseReplayRecord("unknown").time == 0
   timer.advanceRun(0.25)
   doAssert timer.runMillis() == 125
-  doAssert controls.actionCount() == 6 and controls.hasAction("left")
+  doAssert controls.actionCount() == 7 and controls.hasAction("course")
   doAssert not controls.hasAction("unknown")
   doAssert controls.actionValue("unknown") == 0.0
   doAssert not controls.actionPressed("unknown") and not controls.actionReleased("unknown")
@@ -972,6 +972,22 @@ proc update*(dt: float) =
   resetRoute()
   doAssert visited == 0 and x == startX and y == startY
   doAssert timer.runMillis() == 0 and best == 125
+  let migrated = readCourseRecords("mink-time-v1:500")
+  doAssert migrated[gardenCourse].time == 500 and migrated[canalCourse].time == 0
+  selectCourse(canalCourse)
+  doAssert checkpoints.zoneCount() == 4 and best == 0 and visited == 0
+  doAssert ghost.replayPointCount() == 0 and timer.runMillis() == 0
+  timer.startRun()
+  attemptStarted = true
+  recording.recordReplayPoint(0, startX, startY)
+  for point in [(40.0, 160.0), (200.0, 160.0), (320.0, 200.0), (400.0, 80.0)]:
+    x = point[0]
+    y = point[1]
+    movePlayer(0.0625)
+  doAssert visited == 4 and best == 250
+  doAssert ghost.positionAt(250) == (400.0, 80.0)
+  selectCourse(gardenCourse)
+  doAssert best == 125 and visited == 0 and checkpoints.zoneCount() == 3
   x = 420.0
   y = 192.0
   movePlayer(dt)
@@ -989,15 +1005,18 @@ info = loads(Path(argv[1]).read_text())["project"]
 assert info["kind"] == "game" and info["id"] == "tile-garden" and info["persistentState"]
 PY
 timeout 30s "$launcher" run --trusted "$temporary/tile-garden.mink"
-grep -Fx 'mink-ghost-v1,125,0' "$XDG_DATA_HOME/neomink/state/game.tile-garden/state.txt"
+grep -Fx 'tile-garden-routes-v1' "$XDG_DATA_HOME/neomink/state/game.tile-garden/state.txt"
 cat > "$temporary/Tile Garden/main.nim" <<'NIM'
-import mink, mink_replay
+import mink, mink_replay, routes
 
 proc load*() =
   doAssert not mink.isApplication()
-  let saved = loadReplayRecord()
-  doAssert saved.time == 125 and saved.track.replayPointCount() == 2
-  doAssert saved.track.positionAt(125) == (400.0, 200.0)
+  let saved = readCourseRecords(mink.loadState())
+  doAssert saved[gardenCourse].time == 125
+  doAssert saved[gardenCourse].track.replayPointCount() == 2
+  doAssert saved[gardenCourse].track.positionAt(125) == (400.0, 200.0)
+  doAssert saved[canalCourse].time == 250
+  doAssert saved[canalCourse].track.positionAt(250) == (400.0, 80.0)
   mink.quit()
 NIM
 timeout 30s "$launcher" run --trusted "$temporary/Tile Garden"

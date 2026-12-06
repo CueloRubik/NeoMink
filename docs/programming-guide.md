@@ -96,6 +96,8 @@ Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, 
 
 Tile Garden stores the best route as sampled positions with the completion time. During a new attempt, the ghost follows that position track at the current elapsed time. Existing time-only records are displayed until a faster run supplies a ghost.
 
+Press Tab or the top face button in Tile Garden to switch between Garden and Canal. Each route uses its own checkpoint CSV and its own saved replay. The example's `routes.nim` formats both records into one project state value and assigns a legacy single-route record to Garden.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.
