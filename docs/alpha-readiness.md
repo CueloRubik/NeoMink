@@ -1,6 +1,6 @@
 # Verificación previa a Alpha
 
-La 0.0.60 es el borrador Pre-Alpha más reciente. La promoción a Alpha depende de estas comprobaciones en Linux.
+La 0.0.61 es el borrador Pre-Alpha más reciente. La promoción a Alpha depende de estas comprobaciones en Linux.
 
 La rama de validación `pre-alpha-linux-validation` ejecuta [Linux runtime](https://github.com/CueloRubik/NeoMink/actions/workflows/linux.yml) en Ubuntu 24.04. El resumen registra por separado lanzador, motor, apps, instalación y aislamiento.
 

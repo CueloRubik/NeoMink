@@ -1,4 +1,3 @@
-import std/sets
 import mink, mink_csv, mink_sprites
 
 type TileMap* = object
@@ -43,17 +42,17 @@ proc parseTileMap*(source: string; sheet: SpriteSheet; tileSize: int;
   result = TileMap(columns: columns, rows: rows, tileSize: tileSize)
   result.frames = newSeq[int](rows * columns)
   result.solids = newSeq[bool](rows * columns)
-  var solid = initHashSet[int]()
+  var solid = newSeq[bool](frameLimit)
   for frame in solidFrames:
     doAssert frame >= 0 and frame < frameLimit, "Solid tile frame out of range"
-    solid.incl(frame)
+    solid[frame] = true
   for row in 0 ..< rows:
     for column in 0 ..< columns:
       let frame = decodeFrame(table.cell(row, column), frameLimit)
       doAssert frame >= emptyTile, "Invalid tile at row " & $(row + 1) & ", column " & $(column + 1)
       let index = row * columns + column
       result.frames[index] = frame
-      result.solids[index] = frame in solid
+      result.solids[index] = frame >= 0 and solid[frame]
 
 proc loadTileMap*(path: string; sheet: SpriteSheet; tileSize: int;
                   solidFrames: openArray[int] = []): TileMap =

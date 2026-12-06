@@ -53,6 +53,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.58 | Saved display settings and dynamic menu captions | Change minimap and ghost visibility, then reopen the game and recover both settings and course records. |
 | 0.0.59 | Tile Garden checkpoint split times and personal-best comparisons | Compare checkpoint pace and reload the splits for both courses. |
 | 0.0.60 | Linux validation and binary reader compatibility | Rerun the launcher, runtime, apps and distribution suites on GitHub-hosted Ubuntu. |
+| 0.0.61 | Embedded VM compatibility and individual SDK checks | Load shipped modules independently and recheck the installed runtime on Ubuntu. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
@@ -76,7 +77,7 @@ The draft 0.1 profile defines a conformance target. It sets no release date or f
 
 | Stage | Planning estimate | Exit criteria |
 |---|---|---|
-| Pre-Alpha | 0.0.60 is the current draft | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
+| Pre-Alpha | 0.0.61 is the current draft | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
 | 0.1.0 Alpha | Three candidate releases, alpha.1–alpha.3 | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
 | 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
 | 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
