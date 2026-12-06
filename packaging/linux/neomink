@@ -504,6 +504,51 @@ def run_command(args):
     return launch(Path(flags.project), limits=WorkerLimits(flags.timeout or 0, flags.memory_mib or 0))
 
 
+def smoke_command(args):
+    try:
+        from neomink_worker import MAX_TIMEOUT_SECONDS, WorkerLimits, headless_command, supervise
+    except ImportError as error:
+        print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
+        return 6
+
+    parser = argparse.ArgumentParser(prog="neomink smoke", allow_abbrev=False)
+    parser.add_argument("--trusted", action="store_true", required=True)
+    parser.add_argument("--timeout", type=int, default=15, metavar="SECONDS")
+    parser.add_argument("project")
+    flags = parser.parse_args(args)
+    if not 1 <= flags.timeout <= MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds")
+
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        print("NF06 The isolated smoke test requires Bubblewrap (bwrap).", file=sys.stderr)
+        return 6
+
+    try:
+        source = Path(flags.project).resolve(strict=True)
+        kind = describe(source)
+        with tempfile.TemporaryDirectory(prefix="neomink-smoke-") as temporary:
+            root = Path(temporary)
+            snapshot = source
+            if kind == "folder":
+                snapshot = root / "project.mink"
+                pack(source, snapshot)
+            project = root / "isolated-project"
+            project.mkdir()
+            read_package(snapshot, project)
+
+            status, diagnostic = supervise(
+                headless_command(Path(bwrap).resolve(), ENGINE.parent, project),
+                WorkerLimits(timeout=flags.timeout, memory_mib=1024),
+                stdin=subprocess.DEVNULL,
+            )
+            if diagnostic:
+                print(("NF06 " if status == 6 else "") + diagnostic, file=sys.stderr)
+            return status
+    except PACKAGE_ERRORS as error:
+        return report(str(error), graphical=False)
+
+
 def launch(source, graphical=False, limits=None):
     source = source.absolute()
     try:
@@ -539,6 +584,7 @@ def main(args):
     if args == ["--help"]:
         print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
               "\n     neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
+              "\n     neomink smoke --trusted [--timeout SECONDS] <project>"
               "\n     neomink pack <folder> [-o <file.mink>]"
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|file.mink>"
@@ -563,6 +609,8 @@ def main(args):
         return pack_command(args[1:])
     if args[0] == "verify":
         return verify_command(args[1:])
+    if args[0] == "smoke":
+        return smoke_command(args[1:])
     if args[0] == "run":
         return run_command(args[1:])
     if len(args) == 1 and not args[0].startswith("-"):

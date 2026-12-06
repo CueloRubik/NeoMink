@@ -46,7 +46,7 @@ Las seis versiones de la 0.0.18 a la 0.0.23 pasaron las suites automatizadas en 
 
 | **0.0.39** | Supervisor de procesos con cancelación y límites opcionales de tiempo y espacio de direcciones. | Borrador. Pruebas de señales, límites y ejecución pendientes. [Notas](releases/0.0.39.md) |
 
-| **0.0.40** | Diagnóstico combinado de instalación y proyecto, con salida JSON y lista de requisitos para Alpha. | Borrador. Compilación y verificación pendientes. [Notas](releases/0.0.40.md) |
+| **0.0.40** | Diagnóstico combinado, prueba sin pantalla con Bubblewrap y lista de requisitos para Alpha. | Borrador. Compilación y verificación pendientes. [Notas](releases/0.0.40.md) |
 
 ## Qué falta verificar
 

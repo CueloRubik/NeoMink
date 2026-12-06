@@ -57,14 +57,14 @@ def stop_worker(process, first_signal):
     process.wait()
 
 
-def supervise(command, limits, stderr=None):
+def supervise(command, limits, stderr=None, stdin=None):
     if limits.memory_mib:
         helper = Path(__file__).resolve()
         command = [sys.executable, str(helper), str(limits.memory_mib), *map(str, command)]
     with stop_signals() as requested:
         started = monotonic()
         try:
-            process = subprocess.Popen(command, stderr=stderr, start_new_session=True)
+            process = subprocess.Popen(command, stderr=stderr, stdin=stdin, start_new_session=True)
         except OSError as error:
             return 6, f"Could not start the project worker: {error}"
 
@@ -86,6 +86,45 @@ def supervise(command, limits, stderr=None):
         except BaseException:
             stop_worker(process, signal.SIGTERM)
             raise
+
+
+def headless_command(bwrap, engine_dir, project):
+    command = [
+        str(bwrap), "--unshare-all", "--unshare-user", "--disable-userns",
+        "--die-with-parent", "--clearenv", "--cap-drop", "ALL",
+        "--ro-bind", "/usr", "/usr",
+    ]
+    for name in ("/bin", "/sbin", "/lib", "/lib64"):
+        path = Path(name)
+        if path.is_symlink():
+            command += ["--symlink", os.readlink(path), name]
+        elif path.is_dir():
+            command += ["--ro-bind", name, name]
+
+    return command + [
+        "--dir", "/etc",
+        "--ro-bind-try", "/etc/fonts", "/etc/fonts",
+        "--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache",
+        "--proc", "/proc", "--dev", "/dev",
+        "--size", str(64 * MIB), "--tmpfs", "/tmp",
+        "--dir", "/tmp/home", "--dir", "/tmp/data",
+        "--dir", "/tmp/config", "--dir", "/tmp/cache",
+        "--ro-bind", str(engine_dir), "/runtime",
+        "--ro-bind", str(project), "/project",
+        "--remount-ro", "/",
+        "--chdir", "/project",
+        "--setenv", "HOME", "/tmp/home",
+        "--setenv", "XDG_DATA_HOME", "/tmp/data",
+        "--setenv", "XDG_CONFIG_HOME", "/tmp/config",
+        "--setenv", "XDG_CACHE_HOME", "/tmp/cache",
+        "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "LANG", "C.UTF-8",
+        "--setenv", "LD_LIBRARY_PATH", "/runtime/lib",
+        "--setenv", "SDL_VIDEODRIVER", "dummy",
+        "--setenv", "SDL_RENDER_DRIVER", "software",
+        "--setenv", "SDL_AUDIO_DRIVER", "dummy",
+        "--", "/runtime/neomink", "run", "--trusted", "/project",
+    ]
 
 
 def exec_limited(args):
