@@ -9,3 +9,5 @@ Edit `assets/checkpoints.csv` or `assets/canal.csv` to change checkpoint order a
 Edit `assets/controls.csv` to customize bindings. Use the controller assigned to slot 1.
 
 Open **Display settings** from the pause menu to show or hide the minimap and ghost. The M shortcut also saves the minimap setting. Settings apply to both courses and carry over between launches.
+
+Each checkpoint compares your elapsed time against the corresponding time from your fastest completed attempt. An older record starts showing comparisons after you set a new best with this version.

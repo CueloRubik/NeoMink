@@ -31,6 +31,9 @@ var
   timer: RunTimer
   attemptStarted = false
   best = 0
+  bestSplits, attemptSplits: seq[int]
+  splitDelta = 0
+  hasSplitDelta = false
   ghost, recording: ReplayTrack
   x = startX
   y = startY
@@ -42,13 +45,17 @@ proc resetRoute() =
   tracker.resetZones()
   timer = RunTimer()
   recording = ReplayTrack()
+  attemptSplits = @[]
+  hasSplitDelta = false
   attemptStarted = false
 
 proc selectCourse(selected: Course) =
   course = selected
   checkpoints = courseZones[course]
   tracker = initZoneTracker(checkpoints)
-  let saved = parseGardenSave(mink.loadState()).records[course]
+  let progress = parseGardenSave(mink.loadState())
+  let saved = progress.records[course]
+  bestSplits = progress.splits[course]
   best = saved.time
   ghost = saved.track
   resetRoute()
@@ -164,20 +171,28 @@ proc update*(dt: float) =
   for event in tracker.sampleZones(x, y, playerSize, playerSize):
     if event.kind == zoneEntered and visited < checkpoints.zoneCount() and
         event.id == checkpoints.zoneAt(visited).id:
+      let split = timer.runMillis()
+      attemptSplits.add(split)
+      if bestSplits.len == checkpoints.zoneCount():
+        splitDelta = split - bestSplits[visited]
+        hasSplitDelta = true
       inc visited
       if visited == checkpoints.zoneCount():
         timer.stopRun()
-        let elapsed = timer.runMillis()
+        let elapsed = split
         if elapsed > 0:
           var progress = parseGardenSave(mink.loadState())
           let saved = progress.records[course]
           if saved.time > 0 and (best == 0 or saved.time < best):
             best = saved.time
             ghost = saved.track
+            bestSplits = progress.splits[course]
           if best == 0 or elapsed < best:
             recording.recordReplayPoint(elapsed, x, y, final = true)
             progress.records[course] = ReplayRecord(time: elapsed, track: recording)
+            progress.splits[course] = attemptSplits
             mink.saveState(formatGardenSave(progress))
+            bestSplits = attemptSplits
             best = elapsed
             ghost = recording
 
@@ -224,14 +239,20 @@ proc draw*() =
   world.drawTileLayer(1, sheet, camera)
   if display.minimap:
     drawOverview(camera, ghostVisible, ghostPosition)
-  let footer = mink.toFloat(mink.height() - 28)
-  mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 28.0, 26, 33, 44, 225)
+  let footer = mink.toFloat(mink.height() - 44)
+  mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 44.0, 26, 33, 44, 225)
   let progress = if visited == checkpoints.zoneCount(): "Complete"
                  else: $visited & "/" & $checkpoints.zoneCount()
   let status = courseName[ord(course)] & " " & progress
   let record = if best > 0: "   Best " & formatRunTime(best) else: ""
   mink.drawText(status & "   " & formatRunTime(timer.runMillis()) & record,
                 12.0, footer + 4.0, 1, 224, 242, 228, 255)
+
+  if hasSplitDelta:
+    let label = if splitDelta < 0: "Ahead " & formatRunTime(-splitDelta)
+                elif splitDelta > 0: "Behind " & formatRunTime(splitDelta)
+                else: "On record pace"
+    mink.drawText(label, 12.0, footer + 21.0, 1, 178, 228, 214, 255)
 
   if paused:
     mink.fillRect(0.0, 0.0, mink.toFloat(mink.width()), mink.toFloat(mink.height()), 12, 20, 33, 205)

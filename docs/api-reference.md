@@ -1,4 +1,4 @@
-# NeoMink 0.0.58 API reference
+# NeoMink 0.0.59 API reference
 
 ## Lifecycle
 
