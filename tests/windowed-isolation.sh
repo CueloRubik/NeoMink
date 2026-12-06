@@ -29,9 +29,9 @@ proc draw*() =
 NIM
 "$bundle/NeoMink" pack "$fixture/project" -o "$fixture/project.mink"
 for project in "$fixture/project" "$fixture/project.mink"; do
-    "$bundle/NeoMink" smoke --trusted --windowed --timeout 20 "$project" ||
+    "$bundle/NeoMink" smoke --trusted --windowed --timeout 20 "$project" >> "$fixture/smoke.log" 2>&1 ||
         { cat "$fixture/smoke.log" >&2; exit 1; }
-done > "$fixture/smoke.log" 2>&1
+done
 cat "$fixture/smoke.log"
 test "$(grep -cFx 'Isolated window rendered' "$fixture/smoke.log")" -eq 2
 test ! -e "$XDG_DATA_HOME/neomink/state/windowed-isolation/state.txt"
