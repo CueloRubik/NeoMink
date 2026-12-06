@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.47 Pre-Alpha** adds sprite sheets and animation in `mink_sprites`. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.48 Pre-Alpha** adds CSV tile maps and tile collision in `mink_tiles`. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.48 release notes](docs/releases/0.0.48.md)
 - [0.0.47 release notes](docs/releases/0.0.47.md)
 - [0.0.46 release notes](docs/releases/0.0.46.md)
 - [0.0.45 release notes](docs/releases/0.0.45.md)

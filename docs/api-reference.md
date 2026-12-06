@@ -1,4 +1,4 @@
-# NeoMink 0.0.47 API reference
+# NeoMink 0.0.48 API reference
 
 ## Lifecycle
 
@@ -106,6 +106,21 @@ Import `mink_sprites` alongside `mink`. The module uses the existing texture han
 | `restart(animation)` | Clears elapsed time and returns to the first frame. |
 
 Call `mink.freeTexture` when all sheets using the texture are done. Sheets borrow the handle and do not allocate or free textures.
+
+### Tile maps
+
+Import `mink_tiles` with `mink` and `mink_sprites`. Maps use rectangular comma-separated rows. Tile IDs match zero-based sheet frames. Use `-1` for an empty cell. Tile size is 1–256 logical pixels and CSV resource limits apply.
+
+| Operation | Behavior |
+|---|---|
+| `parseTileMap(csv, sheet, tileSize, solidFrames = [])` | Builds a map and marks cells whose frame is listed as solid. Asserts on invalid CSV, tile IDs or dimensions. |
+| `loadTileMap(path, sheet, tileSize, solidFrames = [])` | Reads the same format from the project's assets. |
+| `tileColumns(map)`, `tileRows(map)` | Return the grid dimensions. |
+| `tileAt(map, column, row)` | Returns the frame or `emptyTile` for empty and out-of-range cells. |
+| `blocked(map, x, y, w, h)` | Tests a proposed rectangle in map coordinates. Touching a solid edge is allowed. Overlap, invalid rectangles and positions outside the map are blocked. |
+| `drawTileMap(map, sheet, cameraX = 0.0, cameraY = 0.0)` | Draws nonempty cells visible on the canvas. Camera offsets are in map pixels. Use the sheet whose frames the map references. |
+
+Movement code should test candidate positions in small steps when crossing long distances.
 
 ### Native text-file dialog
 

@@ -40,6 +40,7 @@ Each release should include a runtime capability, an application that uses it, d
 | 0.0.45 | Verified extraction of portable Linux exports | Extract to a new directory with executable permissions and reject corrupt archives or occupied destinations. |
 | 0.0.46 | Shared project template catalog with two interactive starters | Create each starter from the CLI and launcher, package the bundled resources and check the generated projects on Linux. |
 | 0.0.47 | Sprite sheet and animation helpers plus Beacon Workshop | Verify row-major frames, loop wrap, one-shot completion, replay and drawing from a packaged atlas. |
+| 0.0.48 | CSV tile maps, visible-cell drawing and rectangle collision | Package Tile Garden and check movement, empty tiles, boundary contact and solid overlap. |
 | Runtime isolation | Worker process, resource limits, and explicit access to host services | A blocked or failed project leaves the host responsive. Verify the actual worker restrictions. |
 | Distribution | Versioned manifests, resources, application upgrades, and a virtual package filesystem | Install, update, and remove a utility in a clean Linux environment while preserving state across upgrades. |
 | Native integration | Versioned C ABI with buffer ownership, errors, and an optional auxiliary process | Load a small module, test incompatible versions and recover from module errors. |
@@ -63,7 +64,7 @@ The draft 0.1 profile defines a conformance target. It sets no release date or f
 
 | Stage | Planning estimate | Exit criteria |
 |---|---|---|
-| Pre-Alpha | 0.0.47 is the current draft | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
+| Pre-Alpha | 0.0.48 is the current draft | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
 | 0.1.0 Alpha | Three candidate releases, alpha.1–alpha.3 | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
 | 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
 | 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
@@ -72,6 +73,6 @@ Android and the native C ABI have their own milestones. The estimate above cover
 
 ## Scope of 1.0
 
-The original estimate was 18–22 releases from 0.0.36 through 1.0.0. Seven additional Pre-Alpha iterations through 0.0.47 have expanded that sequence. The remaining count depends on Linux verification, the planned Alpha and Beta candidates, and stabilization of the SDK.
+The original estimate was 18–22 releases from 0.0.36 through 1.0.0. Eight additional Pre-Alpha iterations through 0.0.48 have expanded that sequence. The remaining count depends on Linux verification, the planned Alpha and Beta candidates, and stabilization of the SDK.
 
 1.0.0 is the target for a complete, supported Linux SDK. Its scope is a stable API, a reliable editor-to-package workflow, worker isolation with explicit host access, reproducible installation and upgrades, compatibility guidance, and tested samples and documentation. Android and expanded native integration retain separate readiness criteria. A major 2.0 is appropriate for an intentional incompatible change, rather than a required step for completing the Linux feature set.

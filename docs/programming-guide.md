@@ -76,6 +76,10 @@ Put a PNG in `assets/` and call `mink.loadTexture` with its relative name, just 
 
 Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, then create a grid using `initSpriteSheet` from `mink_sprites`. Create an animation from a range of cells, advance it in `update(dt)` and draw its current frame in `draw`. [Beacon Workshop](../examples/sprite-lab/) demonstrates looping, one-shot replay and pause with a shared texture.
 
+## Building a tile map
+
+[Tile Garden](../examples/tile-garden/) loads an editable CSV and draws it with a shared SVG sprite sheet. Pass the frame IDs of walls or water as solid frames when loading the map. Test the next position with `blocked` before moving the player, and test the two axes separately to slide along an edge. The optional camera offsets change the draw position while collision coordinates stay relative to the map.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.
