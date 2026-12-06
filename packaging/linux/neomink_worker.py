@@ -57,14 +57,15 @@ def stop_worker(process, first_signal):
     process.wait()
 
 
-def supervise(command, limits, stderr=None, stdin=None):
+def supervise(command, limits, stderr=None, stdin=None, stdout=None):
     if limits.memory_mib:
         helper = Path(__file__).resolve()
         command = [sys.executable, str(helper), str(limits.memory_mib), *map(str, command)]
     with stop_signals() as requested:
         started = monotonic()
         try:
-            process = subprocess.Popen(command, stderr=stderr, stdin=stdin, start_new_session=True)
+            process = subprocess.Popen(command, stderr=stderr, stdin=stdin, stdout=stdout,
+                                       start_new_session=True)
         except OSError as error:
             return 6, f"Could not start the project worker: {error}"
 
@@ -88,7 +89,7 @@ def supervise(command, limits, stderr=None, stdin=None):
             raise
 
 
-def headless_command(bwrap, engine_dir, project):
+def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted", "/project")):
     command = [
         str(bwrap), "--unshare-all", "--unshare-user", "--disable-userns",
         "--die-with-parent", "--clearenv", "--cap-drop", "ALL",
@@ -123,7 +124,7 @@ def headless_command(bwrap, engine_dir, project):
         "--setenv", "SDL_VIDEODRIVER", "dummy",
         "--setenv", "SDL_RENDER_DRIVER", "software",
         "--setenv", "SDL_AUDIO_DRIVER", "dummy",
-        "--", "/runtime/neomink", "run", "--trusted", "/project",
+        "--", "/runtime/neomink", *engine_args,
     ]
 
 

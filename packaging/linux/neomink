@@ -404,14 +404,62 @@ def installation_check():
     }
 
 
+def sandbox_check(expected_version):
+    result = {"ok": False, "version": None, "diagnostic": None}
+    if not expected_version:
+        result["diagnostic"] = "Sandbox check skipped because the engine is unavailable."
+        return 6, result
+
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        result["diagnostic"] = "Bubblewrap (bwrap) was not found on PATH."
+        return 6, result
+
+    try:
+        from neomink_worker import WorkerLimits, headless_command, supervise
+
+        with tempfile.TemporaryDirectory(prefix="neomink-doctor-") as project:
+            with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+                status, diagnostic = supervise(
+                    headless_command(Path(bwrap).resolve(), ENGINE.parent, Path(project),
+                                     engine_args=("--version",)),
+                    WorkerLimits(timeout=5, memory_mib=1024),
+                    stdout=output, stderr=errors, stdin=subprocess.DEVNULL,
+                )
+                output.seek(0)
+                errors.seek(0)
+                version = output.read(4096).decode("utf-8", "replace").strip()
+                detail = errors.read(4096).decode("utf-8", "replace").strip()
+    except (ImportError, OSError) as error:
+        result["diagnostic"] = str(error)
+        return 6, result
+
+    if status:
+        result["diagnostic"] = diagnostic or detail or f"Sandbox exited with status {status}."
+        return status if status in (130, 143) else 6, result
+
+    result["version"] = version or None
+    if version != expected_version:
+        result["diagnostic"] = "The isolated engine did not report the installed version."
+        return 6, result
+
+    result["ok"] = True
+    return 0, result
+
+
 def doctor_command(args):
     parser = argparse.ArgumentParser(prog="neomink doctor", allow_abbrev=False)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--project", metavar="PATH")
+    parser.add_argument("--sandbox", action="store_true", help="check headless Bubblewrap startup")
     flags = parser.parse_args(args)
     report_data = installation_check()
     status = 0 if report_data["ok"] else 6
-    if flags.project:
+    if flags.sandbox:
+        sandbox_status, report_data["sandbox"] = sandbox_check(report_data["version"])
+        if sandbox_status:
+            status = sandbox_status
+    if flags.project and status not in (130, 143):
         if report_data["checks"]["engine"]:
             project_status, project = project_check(Path(flags.project))
             report_data["project"] = project
@@ -434,7 +482,11 @@ def doctor_command(args):
         print(f"Zenity: {'available' if desktop['zenity'] else 'not found (optional)'}")
         if report_data["detail"]:
             print(report_data["detail"])
-        if flags.project:
+        if flags.sandbox:
+            sandbox = report_data["sandbox"]
+            print(f"Headless sandbox: {sandbox['version']}" if sandbox["ok"]
+                  else f"Headless sandbox: {sandbox['diagnostic']}")
+        if "project" in report_data:
             project = report_data["project"]
             print(f"Project: {project['source']}")
             print("Project checks passed. Guest code was not executed." if project["ok"]
@@ -591,7 +643,7 @@ def main(args):
               "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink new [--app] <new-folder>"
-              "\n     neomink doctor [--json] [--project PATH]"
+              "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
               "\n     neomink versions [--json] (installed launcher)"
               "\n     neomink use <installed-version> (installed launcher)")
         return 0

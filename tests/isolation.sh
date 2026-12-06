@@ -11,6 +11,18 @@ temporary="$(mktemp -d)"
 trap 'rm -r -- "$temporary"' EXIT
 mkdir -p "$temporary/project" "$temporary/data" "$temporary/outside"
 export XDG_DATA_HOME="$temporary/data"
+"$bundle/NeoMink" doctor --json --sandbox > "$temporary/doctor.json"
+python3 -B - "$temporary/doctor.json" <<'PY'
+import json
+from pathlib import Path
+from sys import argv
+
+report = json.loads(Path(argv[1]).read_text())
+assert report["ok"] and report["version"], report
+assert report["sandbox"] == {
+    "ok": True, "version": report["version"], "diagnostic": None,
+}, report
+PY
 printf 'test fixture\n' > "$temporary/outside/sentinel.txt"
 
 cat > "$temporary/project/neomink.json" <<'JSON'
@@ -41,7 +53,6 @@ from neomink_worker import headless_command
 import os
 
 bundle, root = map(Path, argv[1:])
-command = headless_command(which("bwrap"), bundle / "motor", root / "project")
 env = os.environ | {"NEOMINK_HOST_TEST": "host-only"}
 test = """
 from pathlib import Path
@@ -62,6 +73,7 @@ else:
     raise AssertionError("Project mount was writable")
 Path("/tmp/data/writable-check").write_text("test")
 """
+command = headless_command(which("bwrap"), bundle / "motor", root / "project")
 run(command[:command.index("--") + 1] + ["/usr/bin/python3", "-B", "-c", test,
     os.readlink("/proc/self/ns/net"), str(root / "outside/sentinel.txt")],
     env=env, check=True, timeout=10)

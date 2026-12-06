@@ -50,6 +50,8 @@ Use `neomink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. 
 
 Run `neomink doctor --project MyApp.mink` to check the installation and its project in one step. Use `--json` for a machine-readable report. Desktop session detection and Zenity availability are advisory. The project probe verifies structure, package integrity and configuration. It does not execute Nim source.
 
+Use `neomink doctor --sandbox --json` to check whether the headless Bubblewrap environment can start the installed engine. It runs the engine with `--version` in an empty temporary directory with a five-second deadline. The JSON report includes `sandbox.ok`, `sandbox.version` and `sandbox.diagnostic`. An unavailable sandbox returns exit status 6. You can combine this option with `--project`.
+
 ## Checking a project
 
 Run `neomink check MyApp` before packaging or `neomink check MyApp.mink` before opening a package. Add `--json` immediately after `check` for scripts or an editor. The report includes the project type, effective window dimensions and which checks completed. It covers structure, package integrity and the manifest. Nim source compilation and runtime behavior still need separate testing.

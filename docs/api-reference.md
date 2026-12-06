@@ -224,7 +224,7 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
 | `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
 | `neomink smoke --trusted [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
-| `neomink doctor [--json] [--project PATH]` | Checks the runtime installation and optionally validates a project or package without loading guest code. |
+| `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
 | `neomink versions [--json]` | Lists the versions present in the managed installation and identifies the active version. |
 | `neomink use <installed-version>` | Switches future launches to an installed version while preserving other installations. |
 | `neomink --version`, `neomink --help` | Reports the version or command usage. |
