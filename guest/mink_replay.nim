@@ -63,7 +63,7 @@ proc positionAt*(track: ReplayTrack; ms: int): ReplayPosition =
    (mink.toFloat(left.qy) + ratio * mink.toFloat(right.qy - left.qy)) / 4.0)
 
 proc number(text: string; limit: int): int =
-  if text.len == 0 or text.len > 8:
+  if system.len(text) == 0 or system.len(text) > 8:
     return -1
   for ch in text:
     if ch notin {'0'..'9'}:
@@ -76,7 +76,7 @@ proc parseReplayRecord*(text: string): ReplayRecord =
   let previous = parseTimeRecord(text)
   if previous > 0:
     return ReplayRecord(time: previous)
-  if text.len > 65536:
+  if system.len(text) > 65536:
     return
   let table = parseCsv(text)
   if not table.ok() or table.columnCount() != 3 or table.rowCount() < 3 or

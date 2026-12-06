@@ -31,11 +31,11 @@ proc formatRunTime*(milliseconds: int): string =
     (if centis < 10: "0" else: "") & $centis
 
 proc parseTimeRecord*(text: string): int =
-  if text.len <= recordPrefix.len or text.len > recordPrefix.len + 8:
+  if system.len(text) <= system.len(recordPrefix) or system.len(text) > system.len(recordPrefix) + 8:
     return 0
-  if text[0 ..< recordPrefix.len] != recordPrefix:
+  if text[0 ..< system.len(recordPrefix)] != recordPrefix:
     return 0
-  for index in recordPrefix.len ..< text.len:
+  for index in system.len(recordPrefix) ..< system.len(text):
     let ch = text[index]
     if ch notin {'0'..'9'}:
       return 0

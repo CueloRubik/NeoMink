@@ -34,7 +34,7 @@ proc hasAction*(map: ActionMap; name: string): bool =
   map.actionIndex(name) >= 0
 
 proc validName(name: string): bool =
-  if name.len < 1 or name.len > 32 or name[0] notin {'a'..'z'}:
+  if system.len(name) < 1 or system.len(name) > 32 or name[0] notin {'a'..'z'}:
     return false
   for ch in name:
     if ch notin {'a'..'z', '0'..'9', '-'}:
@@ -44,16 +44,16 @@ proc validName(name: string): bool =
 proc parseBinding(source, control: string): InputBinding =
   case source
   of "key":
-    doAssert (control.len == 1 and control[0] in {'a'..'z', '0'..'9'}) or control in extraKeys,
+    doAssert (system.len(control) == 1 and control[0] in {'a'..'z', '0'..'9'}) or control in extraKeys,
       "Unknown action key: " & control
     InputBinding(source: inputKey, control: control)
   of "button":
     doAssert control in padButtons, "Unknown action button: " & control
     InputBinding(source: inputButton, control: control)
   of "axis":
-    doAssert control.len >= 2 and control[^1] in {'+', '-'},
+    doAssert system.len(control) >= 2 and control[^1] in {'+', '-'},
       "An action axis needs a + or - suffix"
-    let axis = control[0 ..< control.len - 1]
+    let axis = control[0 ..< system.len(control) - 1]
     doAssert axis in padAxes, "Unknown action axis: " & axis
     doAssert control[^1] == '+' or axis notin ["lefttrigger", "righttrigger"],
       "Gamepad triggers only support the positive direction"

@@ -19,7 +19,7 @@ proc tileAt*(map: TileMap; column, row: int): int =
 proc decodeFrame(text: string; frameLimit: int): int =
   if text == "-1":
     return emptyTile
-  if text.len > 0:
+  if system.len(text) > 0:
     var value = 0
     for ch in text:
       if ch < '0' or ch > '9':

@@ -26,7 +26,7 @@ proc zoneAt*(map: ZoneMap; index: int): Zone =
   map.zones[index]
 
 proc validId(id: string): bool =
-  if id.len < 1 or id.len > 32 or id[0] notin {'a'..'z'}:
+  if system.len(id) < 1 or system.len(id) > 32 or id[0] notin {'a'..'z'}:
     return false
   for ch in id:
     if ch notin {'a'..'z', '0'..'9', '-'}:
@@ -34,7 +34,7 @@ proc validId(id: string): bool =
   true
 
 proc coordinate(text: string): int =
-  doAssert text.len > 0 and text.len <= 7, "Invalid zone coordinate"
+  doAssert system.len(text) > 0 and system.len(text) <= 7, "Invalid zone coordinate"
   for ch in text:
     doAssert ch in {'0'..'9'}, "Invalid zone coordinate"
     result = result * 10 + ord(ch) - ord('0')
