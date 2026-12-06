@@ -95,13 +95,13 @@ nonzero      = "1"…"9" ;
 | `string` | Immutable UTF-8, byte equality, no indexing. |
 | `array[N, T]` | Fixed value array, literal 1–65,535 length, zero-based indexing. |
 | `object` | Nominal record by value. |
-| `neomink.Texture` | Opaque copyable handle with identity equality. |
+| `mink.Texture` | Opaque copyable handle with identity equality. |
 
 No nil, uninitialized values, subtyping, reflection, unions, or implicit conversions. Equality requires matching types, and aggregates compare structurally in order. An aggregate has at most 65,535 scalar leaves. Record fields are unique, constructor arguments cover each field exactly once, and evaluation follows the written argument order. Recursive value types are excluded. Arrays infer their element type from consistent members and evaluate left to right.
 
-Declarations require initializers. `let` is immutable and `var` is mutable. `const` and all global initializers use literal expressions, checked operators, aggregates, field and index access, previously declared constants, and `neomink.noTexture`. Procedure calls are excluded from initializers. Assignment, argument passing and returning aggregates copy their value. Mutation requires a `var` root. Parameters and loop variables are immutable.
+Declarations require initializers. `let` is immutable and `var` is mutable. `const` and all global initializers use literal expressions, checked operators, aggregates, field and index access, previously declared constants, and `mink.noTexture`. Procedure calls are excluded from initializers. Assignment, argument passing and returning aggregates copy their value. Mutation requires a `var` root. Parameters and loop variables are immutable.
 
-Modules and blocks have lexical scope. Types, routines, values and imports share a namespace. Overloading and shadowing are excluded. Intrinsics, `main`, `neomink`, and callback names in the main module are reserved. All module signatures and types are available when checking bodies. Local bindings become visible after their initializer.
+Modules and blocks have lexical scope. Types, routines, values and imports share a namespace. Overloading and shadowing are excluded. Intrinsics, `main`, `mink`, and callback names in the main module are reserved. All module signatures and types are available when checking bodies. Local bindings become visible after their initializer.
 
 ## Evaluation
 
@@ -113,7 +113,7 @@ Conditions require bool. A for loop evaluates its bounds once, left to right, in
 
 ## Imports
 
-Imports resolve from the project VFS root, using components matching `[a-z][a-z0-9_]*`. `import game/player` loads `game/player.nim` and binds `player`. `neomink` is the built-in module. Reject self-import, `main` imports, cycles, duplicate imports and alias collisions. Traverse dependencies in textual order and initialize each module once in postorder. Reachable modules are limited to 256, including main and excluding the built-in module, with a maximum import depth of 32.
+Imports resolve from the project VFS root, using components matching `[a-z][a-z0-9_]*`. `import game/player` loads `game/player.nim` and binds `player`. Use `import mink` to bind the built-in module as `mink`. Reject self-import, `main` imports, cycles, duplicate imports and alias collisions. Traverse dependencies in textual order and initialize each module once in postorder. Reachable modules are limited to 256, including main and excluding the built-in module, with a maximum import depth of 32.
 
 An asterisk exports types and procedures. Private types must not escape in public signatures or exported fields. Imports are not re-exported. Check all reachable procedure bodies, including uncalled routines. Assets, standard Nim packages and environment variables are outside import resolution.
 

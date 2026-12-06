@@ -36,6 +36,8 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, 
 
 The bundle includes the SDL3 shared library, Nim VM modules, guest APIs and third-party notices. Linux provides Python 3, Cairo, Pango, libpng 1.6, TurboJPEG, mpg123, libwebp, libvorbis, libFLAC and librsvg. Zenity provides the file picker. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
+To collect the automated Pre-Alpha results from an existing Linux build, run `./tests/pre-alpha.sh "$PWD/build/pre-alpha-results"` with Bubblewrap available. See the [Alpha readiness checklist](docs/alpha-readiness.md) for desktop and media checks.
+
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)

@@ -2,9 +2,11 @@
 
 La 0.0.40 cierra la numeración prevista de Pre-Alpha. La promoción a Alpha depende de estas comprobaciones en Linux.
 
+En Linux, después de compilar con `./scripts/build.sh`, ejecuta `./tests/pre-alpha.sh /ruta/a/resultados-nuevos`. El directorio debe ser nuevo. Consulta `summary.tsv` para ver el estado de cada comprobación y los archivos `.log` para diagnosticar fallos. La suite requiere Bubblewrap y conserva el bundle usado para comprobar el aislamiento. Las pruebas de escritorio y de audio real se realizan aparte.
+
 | Área | Comprobación pendiente |
 |---|---|
-| Runtime | Compilar la rama más reciente y ejecutar `tests/home.sh`, `tests/integration.sh`, `tests/app.sh` y `tests/bundle.sh`. Registrar los fallos y repetir las suites tras corregirlos. |
+| Runtime | Compilar la rama más reciente, ejecutar `tests/pre-alpha.sh`, resolver los fallos y repetir las suites. |
 | Escritorio | Arrancar con una sesión X11 y otra Wayland. Revisar el icono y la escala del lanzador, el teclado, el touchpad, los mandos y los diálogos de Zenity. |
 | Multimedia | Abrir imágenes JPEG, PNG, BMP, WebP y SVG desde paquetes. Probar WAV, MP3, Ogg Vorbis y FLAC con una salida de audio real. |
 | Distribución | Instalar en un entorno limpio, usar `neomink doctor --project Aplicacion.mink`, abrir un ZIP portátil y comprobar el cambio entre versiones sin perder estado. |

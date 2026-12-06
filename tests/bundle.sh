@@ -581,16 +581,17 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.0.38", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.0.40", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 PY
-for version in '../0.0.38' '0.0.99'; do
+for version in '../0.0.40' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
     test "$(readlink "$root/current")" = "$legacy/NeoMink"
 done
-"$launcher" use 0.0.38
+"$launcher" use 0.0.40
+test "$(readlink "$root/current")" = "$root/0.0.40/NeoMink"
 "$launcher" --version | grep -Fx "NeoMink 0.0.40 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
