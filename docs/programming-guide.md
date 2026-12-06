@@ -92,6 +92,10 @@ Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, 
 
 [Tile Garden](../examples/tile-garden/) uses `mink_timing` to time its checkpoint route and preserve the fastest completed attempt. A game opts into the existing `mink.loadState` and `mink.saveState` calls with `"persistentState": true` and a valid `id` in `neomink.json`. The example starts timing on the first movement and clears the attempt on reset while retaining the record.
 
+## Racing a saved ghost
+
+Tile Garden stores the best route as sampled positions with the completion time. During a new attempt, the ghost follows that position track at the current elapsed time. Existing time-only records are displayed until a faster run supplies a ghost.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

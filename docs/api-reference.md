@@ -1,4 +1,4 @@
-# NeoMink 0.0.53 API reference
+# NeoMink 0.0.54 API reference
 
 ## Lifecycle
 
@@ -150,6 +150,12 @@ Sample the actor after movement. The test uses overlap at the sampled position, 
 Import `mink_timing` alongside `mink`. Start a `RunTimer` with `startRun`, advance it with `advanceRun(timer, dt)` in update, and freeze it with `stopRun`. `runMillis` returns elapsed milliseconds, capped at 24 hours. `formatRunTime` displays minutes, seconds and hundredths.
 
 `loadTimeRecord` returns the saved time or zero for missing or unrecognized data. `saveTimeRecord(milliseconds)` writes one positive time to the project's state slot using the versioned `mink-time-v1` format. Use these helpers when the entire state slot is reserved for the time record.
+
+### Ghost replays
+
+Import `mink_replay` for a position track tied to a timed run. Use `recordReplayPoint(track, ms, x, y)` to record from time zero, and use `final = true` to include the precise finish sample. Samples are quantized to quarter pixels. Intermediate points are recorded at least 50 ms apart. `replayPointCount(track)` reports the number of stored samples, and `positionAt(track, ms)` interpolates the position for a nonempty track. It clamps time to the first or last sample.
+
+`loadReplayRecord` and `saveReplayRecord` use the project's state slot. A record contains `time` in milliseconds and a `track`. Old time-only records remain readable, with an empty track. Save falls back to a time-only record when the track exceeds 1,200 samples or lacks a finish sample. The track stores positions for display and does not reproduce input or interactions.
 
 ### Native text-file dialog
 

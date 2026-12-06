@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.53 Pre-Alpha"
+"$launcher" --version | grep -Fx "NeoMink 0.0.54 Pre-Alpha"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -580,7 +580,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.53 Pre-Alpha"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.0.54 Pre-Alpha"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -693,11 +693,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.0.53", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.0.54", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.0.53' '0.0.99'; do
+for version in '../0.0.54' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -721,8 +721,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.0.53/NeoMink"
-installed_icon="$root/0.0.53/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.0.54/NeoMink"
+installed_icon="$root/0.0.54/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -731,9 +731,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.0.53"
+assert report["active"] == "0.0.54"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.53")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.0.54")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -749,8 +749,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.0.53/NeoMink"
-"$launcher" --version | grep -Fx "NeoMink 0.0.53 Pre-Alpha"
+test "$(readlink "$root/current")" = "$root/0.0.54/NeoMink"
+"$launcher" --version | grep -Fx "NeoMink 0.0.54 Pre-Alpha"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 
@@ -931,6 +931,7 @@ proc update*(dt: float) =
   doAssert parseTimeRecord("mink-time-v1:42x") == 0
   doAssert formatRunTime(61230) == "1:01.23"
   timer.startRun()
+  recording.recordReplayPoint(0, startX, startY)
   attemptStarted = true
   x = 320.0
   y = 164.0
@@ -949,6 +950,15 @@ proc update*(dt: float) =
   movePlayer(0.0)
   doAssert visited == checkpoints.zoneCount()
   doAssert timer.runMillis() == 125 and best == 125
+  doAssert ghost.replayPointCount() == 2
+  doAssert ghost.positionAt(0) == (startX, startY)
+  doAssert ghost.positionAt(125) == (400.0, 200.0)
+  let midpoint = ghost.positionAt(50)
+  doAssert abs(midpoint.x - 188.8) < 0.001
+  doAssert abs(midpoint.y - 108.8) < 0.001
+  let legacyReplay = parseReplayRecord("mink-time-v1:1234")
+  doAssert legacyReplay.time == 1234 and legacyReplay.track.replayPointCount() == 0
+  doAssert parseReplayRecord("unknown").time == 0
   timer.advanceRun(0.25)
   doAssert timer.runMillis() == 125
   doAssert controls.actionCount() == 6 and controls.hasAction("left")
@@ -979,13 +989,15 @@ info = loads(Path(argv[1]).read_text())["project"]
 assert info["kind"] == "game" and info["id"] == "tile-garden" and info["persistentState"]
 PY
 timeout 30s "$launcher" run --trusted "$temporary/tile-garden.mink"
-grep -Fx 'mink-time-v1:125' "$XDG_DATA_HOME/neomink/state/game.tile-garden/state.txt"
+grep -Fx 'mink-ghost-v1,125,0' "$XDG_DATA_HOME/neomink/state/game.tile-garden/state.txt"
 cat > "$temporary/Tile Garden/main.nim" <<'NIM'
-import mink, mink_timing
+import mink, mink_replay
 
 proc load*() =
   doAssert not mink.isApplication()
-  doAssert loadTimeRecord() == 125
+  let saved = loadReplayRecord()
+  doAssert saved.time == 125 and saved.track.replayPointCount() == 2
+  doAssert saved.track.positionAt(125) == (400.0, 200.0)
   mink.quit()
 NIM
 timeout 30s "$launcher" run --trusted "$temporary/Tile Garden"

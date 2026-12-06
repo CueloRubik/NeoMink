@@ -1,5 +1,5 @@
 import std/math
-import mink, mink_sprites, mink_tiles, mink_zones, mink_input, mink_timing
+import mink, mink_sprites, mink_tiles, mink_zones, mink_input, mink_timing, mink_replay
 
 const
   tileSize = 40
@@ -8,7 +8,7 @@ const
   startY = 48.0
 
 var
-  atlas, marker: mink.Texture
+  atlas, marker, echoMarker: mink.Texture
   sheet: SpriteSheet
   garden: TileMap
   world: TileWorld
@@ -19,6 +19,7 @@ var
   timer: RunTimer
   attemptStarted = false
   best = 0
+  ghost, recording: ReplayTrack
   x = startX
   y = startY
 
@@ -29,9 +30,12 @@ proc load*() =
   let canopy = loadTileMap("canopy.csv", sheet, tileSize)
   world = initTileWorld([garden, canopy])
   marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
+  echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
   checkpoints = loadZones("checkpoints.csv")
   tracker = initZoneTracker(checkpoints)
-  best = loadTimeRecord()
+  let saved = loadReplayRecord()
+  best = saved.time
+  ghost = saved.track
   controls = loadActions("controls.csv")
   for action in ["left", "right", "up", "down", "reset", "quit"]:
     doAssert controls.hasAction(action), "Missing action: " & action
@@ -42,6 +46,7 @@ proc resetRoute() =
   visited = 0
   tracker.resetZones()
   timer = RunTimer()
+  recording = ReplayTrack()
   attemptStarted = false
 
 proc update*(dt: float) =
@@ -57,10 +62,13 @@ proc update*(dt: float) =
   let next = world.moveTileRect(x, y, playerSize, playerSize, dx * step, dy * step)
   if not attemptStarted and (x != next.x or y != next.y):
     timer.startRun()
+    recording.recordReplayPoint(0, x, y)
     attemptStarted = true
   timer.advanceRun(dt)
   x = next.x
   y = next.y
+  if attemptStarted and visited < checkpoints.zoneCount():
+    recording.recordReplayPoint(timer.runMillis(), x, y)
   for event in tracker.sampleZones(x, y, playerSize, playerSize):
     if event.kind == zoneEntered and visited < checkpoints.zoneCount() and
         event.id == checkpoints.zoneAt(visited).id:
@@ -69,12 +77,15 @@ proc update*(dt: float) =
         timer.stopRun()
         let elapsed = timer.runMillis()
         if elapsed > 0:
-          let saved = loadTimeRecord()
-          if saved > 0 and (best == 0 or saved < best):
-            best = saved
+          let saved = loadReplayRecord()
+          if saved.time > 0 and (best == 0 or saved.time < best):
+            best = saved.time
+            ghost = saved.track
           if best == 0 or elapsed < best:
-            saveTimeRecord(elapsed)
+            recording.recordReplayPoint(elapsed, x, y, final = true)
+            saveReplayRecord(elapsed, recording)
             best = elapsed
+            ghost = recording
 
 proc draw*() =
   mink.clear(26, 33, 44, 255)
@@ -85,6 +96,10 @@ proc draw*() =
     let zone = checkpoints.zoneAt(visited)
     mink.drawTexture(marker, mink.toFloat(zone.x) + 6.0 - camera.x,
                      mink.toFloat(zone.y) + 6.0 - camera.y, 24.0, 24.0)
+  if attemptStarted and visited < checkpoints.zoneCount() and ghost.replayPointCount() > 0:
+    let position = ghost.positionAt(timer.runMillis())
+    mink.drawTexture(echoMarker, position.x - camera.x, position.y - camera.y,
+                     playerSize, playerSize)
   sheet.drawSprite(3, x - camera.x, y - camera.y, playerSize, playerSize)
   world.drawTileLayer(1, sheet, camera)
   let footer = mink.toFloat(mink.height() - 28)
@@ -96,5 +111,6 @@ proc draw*() =
                 12.0, footer + 4.0, 1, 224, 242, 228, 255)
 
 proc shutdown*() =
+  mink.freeTexture(echoMarker)
   mink.freeTexture(marker)
   mink.freeTexture(atlas)

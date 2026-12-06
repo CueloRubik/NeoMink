@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.53 Pre-Alpha** adds optional game saves and timed runs. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.54 Pre-Alpha** adds saved ghost replays for timed runs. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.54 release notes](docs/releases/0.0.54.md)
 - [0.0.53 release notes](docs/releases/0.0.53.md)
 - [0.0.52 release notes](docs/releases/0.0.52.md)
 - [0.0.51 release notes](docs/releases/0.0.51.md)

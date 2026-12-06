@@ -1,6 +1,6 @@
 # Verificación previa a Alpha
 
-La 0.0.53 es el borrador Pre-Alpha más reciente. La promoción a Alpha depende de estas comprobaciones en Linux.
+La 0.0.54 es el borrador Pre-Alpha más reciente. La promoción a Alpha depende de estas comprobaciones en Linux.
 
 En Linux, después de compilar con `./scripts/build.sh`, ejecuta `./tests/pre-alpha.sh /ruta/a/resultados-nuevos`. El directorio debe ser nuevo. Consulta `summary.tsv` para ver el estado de cada comprobación y los archivos `.log` para diagnosticar fallos. La suite requiere Bubblewrap y conserva el bundle usado para comprobar el aislamiento. Las pruebas de escritorio y de audio real se realizan aparte.
 

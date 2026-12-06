@@ -1,6 +1,6 @@
 # Tile Garden
 
-Run `neomink run --trusted examples/tile-garden`. Move with the arrow keys, WASD, the left stick or the D-pad. Press R or the bottom face button to reset, and Escape or Back to close. Follow the illuminated markers in order. The camera follows the explorer. The timer starts when the explorer moves and stops at the last checkpoint. Your fastest time remains after restart. Movement stops at the first solid tile in each direction and slides along obstacles on diagonal input.
+Run `neomink run --trusted examples/tile-garden`. Move with the arrow keys, WASD, the left stick or the D-pad. Press R or the bottom face button to reset, and Escape or Back to close. Follow the illuminated markers in order. The camera follows the explorer. The timer starts when the explorer moves and stops at the last checkpoint. Your fastest time remains after restart. When a saved run has replay data, a blue ghost follows that previous route while you attempt the course. Movement stops at the first solid tile in each direction and slides along obstacles on diagonal input.
 
 Edit `assets/garden.csv` for terrain or `assets/canopy.csv` for the foreground. Grass is frame 0, stone is frame 1, water is frame 2, and foliage is frame 4. Stone and water block movement. Foliage draws over the explorer and can be crossed. Use -1 for an empty cell.
 
