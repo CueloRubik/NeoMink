@@ -396,8 +396,9 @@ static void test_home_logo(const char *icon)
     SDL_Quit();
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    const bool launcher_only = argc == 2 && SDL_strcmp(argv[1], "--launcher-only") == 0;
     char *path = NULL;
     const char *icon = "packaging/linux/neomink-app-008-128.png";
     assert(SDL_Init(SDL_INIT_EVENTS));
@@ -426,6 +427,10 @@ int main(void)
     assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, recent, 1) == 1);
     assert(path && SDL_strcmp(path, "::recent:0") == 0);
     neomink_free_path(path);
+    if (launcher_only) {
+        test_home_logo(icon);
+        return 0;
+    }
     test_game_events();
     test_text_events();
     test_text_geometry();

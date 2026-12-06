@@ -19,7 +19,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
-            desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
+            desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+            libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
       - name: Load Ubuntu's Bubblewrap profile
         run: |
           profile=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
@@ -45,6 +46,29 @@ jobs:
         shell: bash
         run: |
           NEOMINK_TEST_TRACE=1 bash tests/pre-alpha.sh "$RUNNER_TEMP/neomink-results"
+      - name: Verify X11 launcher and runtime
+        if: success() || failure()
+        run: xvfb-run -a -s '-screen 0 1280x800x24' bash tests/desktop.sh x11
+      - name: Verify Wayland launcher and runtime
+        if: success() || failure()
+        shell: bash
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)" WAYLAND_DISPLAY=neomink-ci
+          unset DISPLAY
+          weston --backend=headless-backend.so --renderer=pixman --socket="$WAYLAND_DISPLAY" \
+            --no-config --log="$XDG_RUNTIME_DIR/weston.log" &
+          compositor=$!
+          trap 'kill "$compositor" 2>/dev/null || true; rm -rf -- "$XDG_RUNTIME_DIR"' EXIT
+          for attempt in {1..100}; do
+            if [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then break; fi
+            if ! kill -0 "$compositor" 2>/dev/null; then break; fi
+            sleep 0.1
+          done
+          if [[ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then
+            cat "$XDG_RUNTIME_DIR/weston.log" >&2
+            exit 1
+          fi
+          bash tests/desktop.sh wayland || { cat "$XDG_RUNTIME_DIR/weston.log" >&2; exit 1; }
       - name: Show test results and failure logs
         if: always()
         shell: bash

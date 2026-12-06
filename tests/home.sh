@@ -8,5 +8,10 @@ trap 'rm -r -- "$test_dir"' EXIT
     tests/home.c src/neomink/platform/sdl_bridge.c src/neomink/platform/text_linux.c \
     src/neomink/platform/gamepads_linux.c src/neomink/platform/home_linux.c -L"$sdl/lib" \
     -Wl,-rpath,"$sdl/lib" -lSDL3 -Wl,-l:libpng16.so.16 -Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0 -o "$test_dir/home"
-SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software timeout 15s "$test_dir/home"
-echo "Verified launcher, drop, input events, clipping and clipboard."
+if [[ "${1:-}" == --launcher-only ]]; then
+    timeout 20s "$test_dir/home" --launcher-only
+    printf 'Verified graphical launcher using %s.\n' "$SDL_VIDEODRIVER"
+else
+    SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software timeout 15s "$test_dir/home"
+    echo "Verified launcher, drop, input events, clipping and clipboard."
+fi
