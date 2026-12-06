@@ -19,7 +19,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
-            desktop-file-utils shared-mime-info xdg-utils bubblewrap libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
+            desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
+      - name: Load Ubuntu's Bubblewrap profile
+        run: |
+          profile=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          if [[ -r "$profile" ]]; then
+            sudo apparmor_parser -r "$profile"
+          else
+            echo "::notice::Ubuntu's extra Bubblewrap profile is unavailable. Using the runner's installed profiles."
+          fi
       - name: Prepare Nim and SDL3
         run: |
           mkdir -p .deps
