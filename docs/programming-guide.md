@@ -50,6 +50,8 @@ The Linux installer checks the source bundle before changing the active version.
 
 Use `neomink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It uses the same trusted-project prompt as the desktop launcher. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
 
+Run `neomink verify-export MyApp-Linux.zip` before handing off a portable export. It verifies the archive layout, CRCs, project SHA-256 and package metadata. Use `--json` for a structured report. The verification runs with your installed NeoMink, and the reported runtime version comes from the archive's metadata. Keep the usual trust check before launching projects from another source.
+
 ## Checking an installation and project
 
 Run `neomink doctor --project MyApp.mink` to check the installation and its project in one step. Use `--json` for a machine-readable report. Desktop session detection and Zenity availability are advisory. The project probe verifies structure, package integrity and configuration. It does not execute Nim source.

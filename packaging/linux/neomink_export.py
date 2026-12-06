@@ -11,8 +11,18 @@ MIB = 1024 * 1024
 ARCHIVE_LIMIT = 512 * MIB
 PROJECT_LIMIT = 256 * MIB
 RUNTIME_ENTRY_LIMIT = 8192
+METADATA_LIMIT = 64 * 1024
 BUNDLE_FILES = ("NeoMink", "neomink_package.py", "neomink_export.py", "neomink_worker.py")
+PACKAGE_NAMES = {"project.mink", "project.nfapp", "project.nfp", "project.nfgame"}
+PACKAGE_PATHS = {"project/" + name for name in PACKAGE_NAMES}
 BUNDLE_DIRS = ("motor", "Linux")
+REQUIRED_ENTRIES = {
+    "README.txt", "Run-NeoMink", "export.json", "NeoMink", "neomink_package.py", "neomink_export.py",
+    "motor/neomink", "motor/lib/libSDL3.so.0", "motor/runtime/nim/system.nim",
+    "motor/runtime/guest/mink.nim", "Linux/neomink-app-008-128.png",
+}
+EXECUTABLES = {"Run-NeoMink", "NeoMink", "motor/neomink"}
+
 
 PORTABLE_README = """NeoMink portable project
 
@@ -95,8 +105,108 @@ def archive_entry(name, mode, size):
     return info
 
 
+def launcher_script(package_name):
+    return (
+        '#!/bin/sh\n'
+        'set -eu\n'
+        'base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
+        f'exec "$base/NeoMink" "$base/{package_name}"\n'
+    ).encode("utf-8")
+
+
+def export_members(archive):
+    entries = archive.infolist()
+    if len(entries) > RUNTIME_ENTRY_LIMIT + 4:
+        raise ValueError("Portable export has too many entries.")
+    members = {}
+    total = 0
+    for info in entries:
+        name = info.orig_filename
+        parts = name.split("/")
+        if (len(name) > 1024 or len(parts) > 32 or any(part in ("", ".", "..") for part in parts)
+                or "\\" in name or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)):
+            raise ValueError("Portable export contains an invalid file path.")
+        if name in members:
+            raise ValueError(f"Duplicate portable export entry: {name}")
+        if (name not in REQUIRED_ENTRIES and name not in BUNDLE_FILES and name not in PACKAGE_PATHS
+                and (len(parts) == 1 or parts[0] not in BUNDLE_DIRS)):
+            raise ValueError(f"Unexpected portable export entry: {name}")
+        mode = info.external_attr >> 16
+        if not stat.S_ISREG(mode) or info.compress_type != ZIP_STORED or info.flag_bits & 1:
+            raise ValueError(f"Unsupported portable export entry: {name}")
+        if info.compress_size != info.file_size:
+            raise ValueError(f"Inconsistent portable export entry size: {name}")
+        if name in EXECUTABLES and not mode & stat.S_IXUSR:
+            raise ValueError(f"Missing executable permission: {name}")
+        total += info.file_size
+        if total > ARCHIVE_LIMIT:
+            raise ValueError("Portable export exceeds 512 MiB.")
+        members[name] = info
+    missing = REQUIRED_ENTRIES - members.keys()
+    if missing:
+        raise ValueError(f"Missing portable export entry: {min(missing)}")
+    for name in members:
+        parent = name.rpartition("/")[0]
+        while parent:
+            if parent in members:
+                raise ValueError(f"Portable export file collides with a directory: {parent}")
+            parent = parent.rpartition("/")[0]
+    return members
+
+
+def export_metadata(archive, members):
+    if members["export.json"].file_size > METADATA_LIMIT:
+        raise ValueError("Portable export metadata exceeds 64 KiB.")
+    metadata = json.loads(archive.read(members["export.json"]))
+    if (not isinstance(metadata, dict) or type(metadata.get("format")) is not int
+            or metadata["format"] != 1):
+        raise ValueError("Unsupported portable export format.")
+    version = metadata.get("runtimeVersion")
+    digest = metadata.get("packageSha256")
+    package = metadata.get("package")
+    if not isinstance(version, str) or not version or not isinstance(metadata.get("project"), dict):
+        raise ValueError("Invalid portable export metadata.")
+    if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+        raise ValueError("Invalid portable export package digest.")
+    if not isinstance(package, str) or PACKAGE_PATHS.intersection(members) != {package}:
+        raise ValueError("Portable export package does not match its metadata.")
+    if members[package].file_size > PROJECT_LIMIT:
+        raise ValueError("Package exceeds 256 MiB.")
+    return {"format": 1, "runtimeVersion": version, "package": package,
+            "packageSha256": digest, "project": metadata["project"]}
+
+
+def stage_verified_export(source, directory):
+    with regular_file(source) as (stream, info):
+        if info.st_size > ARCHIVE_LIMIT:
+            raise ValueError("Portable export exceeds 512 MiB.")
+        with ZipFile(stream) as archive:
+            members = export_members(archive)
+            metadata = export_metadata(archive, members)
+            package_name = metadata["package"]
+            expected = launcher_script(package_name)
+            if (members["Run-NeoMink"].file_size != len(expected)
+                    or archive.read(members["Run-NeoMink"]) != expected):
+                raise ValueError("Portable launcher does not match its package.")
+            snapshot = directory / Path(package_name).name
+            digest = sha256()
+            with archive.open(members[package_name]) as package, snapshot.open("xb") as staged:
+                while block := package.read(MIB):
+                    digest.update(block)
+                    staged.write(block)
+            if digest.hexdigest() != metadata["packageSha256"]:
+                raise ValueError("Portable export package SHA-256 does not match.")
+            for name, entry in members.items():
+                if name in ("export.json", "Run-NeoMink", package_name):
+                    continue
+                with archive.open(entry) as payload:
+                    while payload.read(MIB):
+                        pass
+    return metadata, snapshot, len(members)
+
+
 def write_portable(bundle, project, output, runtime_version, project_info):
-    if project.name not in {"project.mink", "project.nfapp", "project.nfp", "project.nfgame"}:
+    if project.name not in PACKAGE_NAMES:
         raise ValueError("Invalid staged package name.")
     package_name = "project/" + project.name
     digest = sha256()
@@ -107,12 +217,7 @@ def write_portable(bundle, project, output, runtime_version, project_info):
                             "project": project_info, "package": package_name,
                             "packageSha256": digest.hexdigest()},
                            sort_keys=True, ensure_ascii=True, indent=2) + "\n").encode("utf-8")
-    command = (
-        '#!/bin/sh\n'
-        'set -eu\n'
-        'base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
-        f'exec "$base/NeoMink" "$base/{package_name}"\n'
-    ).encode("utf-8")
+    command = launcher_script(package_name)
     readme = PORTABLE_README.replace("project/<package-file>", package_name).encode("utf-8")
     entries = [*bundle_entries(bundle), (package_name, project, 0o644)]
     total = len(command) + len(readme) + len(metadata)

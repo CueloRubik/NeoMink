@@ -1,4 +1,4 @@
-# NeoMink 0.0.40 API reference
+# NeoMink 0.0.44 API reference
 
 ## Lifecycle
 
@@ -225,6 +225,7 @@ The required fields in a present manifest are the schema key, title, width, and 
 | `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
 | `neomink smoke --trusted [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
 | `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
+| `neomink verify-export [--json] <file.zip>` | Checks a portable ZIP, the project SHA-256, and the packaged manifest without running its contents. |
 | `neomink versions [--json]` | Lists usable and unavailable installations and identifies the active version. JSON includes an `unavailable` list with diagnostics. |
 | `neomink use <installed-version\|--latest>` | Switches future launches to the requested version or to the newest usable installation. |
 | `neomink rollback` | Switches future launches to the newest usable installation older than the active version. Returns status 3 if none qualifies. |

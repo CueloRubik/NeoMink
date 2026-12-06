@@ -369,6 +369,44 @@ def export_command(args):
     return 0
 
 
+def verify_export_command(args):
+    parser = argparse.ArgumentParser(prog="neomink verify-export", allow_abbrev=False)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("archive", metavar="FILE.zip")
+    flags = parser.parse_args(args)
+    result = {"ok": False, "source": flags.archive, "entries": None, "export": None,
+              "executed": False, "diagnostic": None}
+    status = 0
+    try:
+        from neomink_export import stage_verified_export
+
+        with tempfile.TemporaryDirectory(prefix="neomink-verify-export-") as temporary:
+            metadata, snapshot, count = stage_verified_export(Path(flags.archive), Path(temporary))
+            result["entries"] = count
+            status, project = project_check(snapshot)
+            if status:
+                result["diagnostic"] = project["diagnostic"]
+            elif project["project"] != metadata["project"]:
+                status = 3
+                result["diagnostic"] = "Portable export project metadata does not match the package."
+            else:
+                result["export"] = {**metadata, "project": project["project"]}
+    except ImportError as error:
+        status = 6
+        result["diagnostic"] = f"Export helper unavailable: {error}"
+    except PACKAGE_ERRORS as error:
+        status = 3
+        result["diagnostic"] = str(error)
+    result["ok"] = status == 0
+    if flags.json:
+        print(json.dumps(result, ensure_ascii=True, indent=2))
+    elif status:
+        print(f"NF0{status} {result['diagnostic']}", file=sys.stderr)
+    else:
+        print(f"Valid portable export. Files: {result['entries']}. Runtime: {metadata['runtimeVersion']}.")
+    return status
+
+
 def installation_check():
     bundle = ENGINE.parent.parent
     checks = {
@@ -642,6 +680,7 @@ def main(args):
               "\n     neomink info <folder|file.mink>"
               "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
+              "\n     neomink verify-export [--json] <file.zip>"
               "\n     neomink new [--app] <new-folder>"
               "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
               "\n     neomink versions [--json] (installed launcher)"
@@ -654,6 +693,8 @@ def main(args):
         return new_command(args[1:])
     if args[0] == "export":
         return export_command(args[1:])
+    if args[0] == "verify-export":
+        return verify_export_command(args[1:])
     if args[0] == "check":
         return check_command(args[1:])
     if args[0] == "info":
