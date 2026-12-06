@@ -403,7 +403,9 @@ int main(int argc, char **argv)
     const char *icon = "packaging/linux/neomink-app-008-128.png";
     assert(SDL_Init(SDL_INIT_EVENTS));
     assert(SDL_AddEventWatch(watch_window, &path));
-    assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0) == 1);
+    const int opened = neomink_home(&path, "0.0.33 Pre-Alpha", icon, NULL, 0);
+    if (opened < 0) SDL_Log("Could not open the launcher: %s", neomink_error());
+    assert(opened == 1);
     assert(path && SDL_strcmp(path, "/tmp/NeoMink example/main.mink") == 0);
     neomink_free_path(path);
 
