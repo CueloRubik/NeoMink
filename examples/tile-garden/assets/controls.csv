@@ -23,3 +23,7 @@ course,key,tab
 course,button,north
 minimap,key,m
 minimap,button,west
+pause,key,p
+pause,button,start
+confirm,key,enter
+confirm,button,south

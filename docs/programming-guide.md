@@ -102,6 +102,10 @@ Press Tab or the top face button in Tile Garden to switch between Garden and Can
 
 Build the overview with `initMinimap` when loading a world. In `draw`, fit it into the HUD and project the camera, player and checkpoint rectangles using the same view. Tile Garden demonstrates the overlay and lets players toggle it without resetting the race.
 
+## Pause menus
+
+Build a `MenuList` from `mink_ui` in `load`. When the menu is active, move focus or handle clicks in `update`, then draw it over the game. Tile Garden still samples controls while paused so it can resume with the same input bindings. Its pause branch returns before updating the explorer, route timer, checkpoints or ghost recording.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

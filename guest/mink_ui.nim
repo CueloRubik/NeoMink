@@ -11,6 +11,9 @@ type
     bounds: Bounds
     caption: string
     labelX, labelY: int
+  MenuList* = object
+    items: seq[Button]
+    focus: int
   TextField* = object
     bounds: Bounds
     value, composition: string
@@ -80,6 +83,31 @@ proc drawButton*(button: Button; focused = false; primary = false) =
 proc nextFocus*(current, count: int; backwards: bool): int =
   if count <= 0 or current < 0 or current >= count: return 0
   (current + (if backwards: count - 1 else: 1)) mod count
+
+proc initMenuList*(box: Bounds; captions: openArray[string]; rowHeight, gap: int): MenuList =
+  doAssert captions.len > 0 and captions.len <= 16, "A menu needs one to sixteen items"
+  doAssert rowHeight >= 20 and gap >= 0, "Invalid menu spacing"
+  var stack = verticalStack(box, gap)
+  for caption in captions:
+    result.items.add(initButton(stack.takeRow(rowHeight), caption))
+
+proc menuSelection*(menu: MenuList): int =
+  if menu.items.len == 0: -1 else: menu.focus
+
+proc moveMenu*(menu: var MenuList; backwards = false) =
+  menu.focus = nextFocus(menu.focus, menu.items.len, backwards)
+
+proc clickMenu*(menu: var MenuList): int =
+  for index, item in menu.items:
+    if item.clicked():
+      menu.focus = index
+      return index
+  -1
+
+proc drawMenu*(menu: MenuList) =
+  for index, item in menu.items:
+    let selected = index == menu.focus
+    item.drawButton(focused = selected, primary = selected)
 
 proc validLine(text: string; limit: int): bool =
   if system.len(text) > limit or validateUtf8(text) != -1:

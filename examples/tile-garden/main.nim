@@ -1,6 +1,6 @@
 import std/math
 import mink, mink_sprites, mink_tiles, mink_zones, mink_input, mink_timing, mink_replay
-import mink_minimap
+import mink_minimap, mink_ui
 import routes
 
 const
@@ -10,9 +10,12 @@ const
   startY = 48.0
   courseName = ["Garden", "Canal"]
   coursePath = ["checkpoints.csv", "canal.csv"]
+  pauseItems = ["Resume", "Restart course", "Switch course", "Exit Tile Garden"]
 
 var
-  atlas, marker, echoMarker: mink.Texture
+  atlas, marker, echoMarker, pauseEmblem: mink.Texture
+  pauseMenu: MenuList
+  paused = false
   sheet: SpriteSheet
   garden: TileMap
   world: TileWorld
@@ -58,21 +61,53 @@ proc load*() =
   overview = initMinimap(world)
   marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
   echoMarker = mink.loadSvgTexture("ghost.svg", 32, 32)
+  pauseEmblem = mink.loadSvgTexture("pause.svg", 40, 40)
+  pauseMenu = initMenuList((88, 77, 184, 114), pauseItems, 24, 5)
   for option in Course:
     courseZones[option] = loadZones(coursePath[ord(option)])
     doAssert courseZones[option].zoneCount() > 0, "A course needs checkpoints"
   selectCourse(gardenCourse)
   controls = loadActions("controls.csv")
-  for action in ["left", "right", "up", "down", "reset", "quit", "course", "minimap"]:
+  for action in ["left", "right", "up", "down", "reset", "quit", "course", "minimap", "pause", "confirm"]:
     doAssert controls.hasAction(action), "Missing action: " & action
+
+proc nextCourse() =
+  selectCourse(if course == gardenCourse: canalCourse else: gardenCourse)
+
+proc activatePauseItem(item: int) =
+  case item
+  of 0: paused = false
+  of 1:
+    resetRoute()
+    paused = false
+  of 2:
+    nextCourse()
+    paused = false
+  of 3: mink.quit()
+  else: discard
 
 proc update*(dt: float) =
   controls.updateActions()
-  if controls.actionDown("quit"):
-    mink.quit()
+  if controls.actionPressed("pause"):
+    paused = not paused
+    return
+  if controls.actionPressed("quit"):
+    if paused: paused = false
+    else: mink.quit()
+    return
+  if paused:
+    if controls.actionPressed("up"):
+      pauseMenu.moveMenu(backwards = true)
+    elif controls.actionPressed("down"):
+      pauseMenu.moveMenu()
+    let clicked = pauseMenu.clickMenu()
+    if clicked >= 0:
+      activatePauseItem(clicked)
+    elif controls.actionPressed("confirm"):
+      activatePauseItem(pauseMenu.menuSelection())
     return
   if controls.actionPressed("course"):
-    selectCourse(if course == gardenCourse: canalCourse else: gardenCourse)
+    nextCourse()
     return
   if controls.actionPressed("reset"):
     resetRoute()
@@ -163,7 +198,17 @@ proc draw*() =
   mink.drawText(status & "   " & formatRunTime(timer.runMillis()) & record,
                 12.0, footer + 4.0, 1, 224, 242, 228, 255)
 
+  if paused:
+    mink.fillRect(0.0, 0.0, mink.toFloat(mink.width()), mink.toFloat(mink.height()), 12, 20, 33, 205)
+    mink.fillRect(72.0, 14.0, 216.0, 208.0, 35, 48, 69, 255)
+    mink.drawTexture(pauseEmblem, 88.0, 26.0, 40.0, 40.0)
+    mink.drawText("Paused", 139.0, 29.0, 2, 228, 250, 237, 255)
+    mink.drawText(courseName[ord(course)], 142.0, 53.0, 1, 185, 224, 214, 255)
+    pauseMenu.drawMenu()
+    mink.drawText("Enter / South to select", 100.0, 199.0, 1, 185, 224, 214, 255)
+
 proc shutdown*() =
+  mink.freeTexture(pauseEmblem)
   mink.freeTexture(echoMarker)
   mink.freeTexture(marker)
   mink.freeTexture(atlas)

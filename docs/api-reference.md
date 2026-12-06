@@ -1,4 +1,4 @@
-# NeoMink 0.0.56 API reference
+# NeoMink 0.0.57 API reference
 
 ## Lifecycle
 
@@ -281,6 +281,11 @@ Import `mink_ui`. Initialize controls in `load` so the window and text geometry 
 | `field.startPointer(x)`, `field.movePointer(x)`, `field.stopPointer()` | Place the caret or select by dragging. `field.syncInputArea()` updates the candidate position. |
 | `field.drawField(focused)`, `field.drawComposition(x, y)` | Draw an editor with scrolling and clipping, or its current composition preview. |
 | `nextFocus(current, count, backwards)` | Wrap an index around a row of focusable controls. |
+| `initMenuList(bounds, captions, rowHeight, gap)` | Builds a vertical menu with 1–16 buttons and selects the first item. The bounds must fit the rows and gaps. |
+| `menuSelection(menu)` | Returns the selected zero-based index, or -1 for an uninitialized menu. |
+| `moveMenu(menu, backwards = false)` | Moves focus, wrapping at either end. |
+| `clickMenu(menu)` | Selects the clicked item and returns its index. Returns -1 when no item was clicked. |
+| `drawMenu(menu)` | Draws the menu with its focused item highlighted. |
 | `area(box, color)`, `label(text, x, y, scale, color)` | Draw a solid area or a text label. |
 
 Field navigation and deletion work by Unicode code point. Selection painting assumes a single left-to-right run. See [Note Desk](../examples/note-desk/main.nim) for putting editing and preview views together.
