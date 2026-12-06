@@ -1,4 +1,4 @@
-# NeoMink 0.0.51 API reference
+# NeoMink 0.0.52 API reference
 
 ## Lifecycle
 
@@ -189,6 +189,20 @@ Sound handles identify loaded clips. Voice handles identify individual playbacks
 | `stopVoice(voice)` | load, input, update, shutdown | Stops one voice. A stale or zero handle has no effect. |
 
 Volumes are finite values from 0.0 to 1.0. WAV assets must contain signed 16-bit PCM, one or two channels, and a sample rate from 8 to 96 kHz. MP3 accepts mono or stereo MPEG Layer III decoded to 16-bit PCM. Ogg Vorbis accepts a single mono or stereo Vorbis stream. Native FLAC accepts mono or stereo at 8–96 kHz with 8–24 bits per sample. Both codecs decode to 16-bit PCM for playback, so higher FLAC bit depths are reduced. Limits are 2 MiB per input file, 16 MiB decoded per clip, 32 loaded clips and 32 MiB total stored samples. Up to 16 simultaneous voices share a separate 32 MiB queued-data budget. NeoMink opens the playback device on demand and releases audio resources when the project exits.
+
+### Input actions
+
+Import `mink_input` to share game logic between a keyboard and gamepad. The CSV header is `action,source,control`. Actions may have several bindings. Names start with a lowercase letter and use up to 32 letters, digits or hyphens. The limits are 64 actions and 256 bindings.
+
+| Source | Control |
+|---|---|
+| `key` | A lowercase key name such as `left`, `a` or `escape`. |
+| `button` | A gamepad button such as `dpadleft` or `south`. |
+| `axis` | An axis plus a direction, for example `leftx-` or `lefty+`. Triggers use `+`. |
+
+Load the map with `loadActions(path)` or `parseActions(csv)`. Inspect it with `actionCount(map)` and `hasAction(map, name)`. Call `updateActions(map, slot = 1, deadzone = 0.2)` once per `update` before querying. Each action takes the highest strength among its bindings. `actionValue` returns 0–1, `actionDown` tests for positive strength, and `actionPressed` and `actionReleased` report transitions between sampled frames. Unknown actions return zero or false. A disconnected gamepad contributes zero.
+
+`actionAxisValue(value, deadzone)` converts a directed axis in [-1, 1] to an analog strength in [0, 1]. Values at or below the deadzone give zero. The remaining range is rescaled up to one.
 
 ### CSV tables
 

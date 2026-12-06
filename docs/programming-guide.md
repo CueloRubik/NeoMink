@@ -14,6 +14,10 @@ Use `import mink` for the runtime and `import mink_ui` for controls. To migrate 
 
 Read `mink.gamepadConnected`, `mink.gamepadAxis` and `mink.gamepadDown` in `update`. Use `mink.gamepadPressed` for actions that should happen once per press. Slots are numbered 1 to 4. Keep a keyboard path where appropriate and apply a small dead zone if your game needs to ignore stick drift. [Pad Lab](../examples/pad-lab/) displays sticks, triggers, and button transitions live.
 
+## Configurable input
+
+[Tile Garden](../examples/tile-garden/) loads six actions from `assets/controls.csv`. The same action queries drive movement for arrow keys, WASD, the D-pad and the analog stick. To change a control, edit the binding rows and keep the action names used by the game. Check required actions with `hasAction` during loading.
+
 ## CSV tables
 
 Import `mink_csv` and call `parseCsv(mink.readBytes("observations.csv"))`. Check `table.ok()` before reading `rowCount`, `columnCount` or `cell`. For a semicolon-separated table, pass `';'` as the delimiter. [Observatory Log](../examples/observatory-log/) combines JSON configuration with a paged, filterable CSV table.

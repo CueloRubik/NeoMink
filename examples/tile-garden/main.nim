@@ -1,4 +1,5 @@
-import mink, mink_sprites, mink_tiles, mink_zones
+import std/math
+import mink, mink_sprites, mink_tiles, mink_zones, mink_input
 
 const
   tileSize = 40
@@ -13,6 +14,7 @@ var
   world: TileWorld
   checkpoints: ZoneMap
   tracker: ZoneTracker
+  controls: ActionMap
   visited = 0
   x = startX
   y = startY
@@ -26,27 +28,27 @@ proc load*() =
   marker = mink.loadSvgTexture("checkpoint.svg", 32, 32)
   checkpoints = loadZones("checkpoints.csv")
   tracker = initZoneTracker(checkpoints)
+  controls = loadActions("controls.csv")
+  for action in ["left", "right", "up", "down", "reset", "quit"]:
+    doAssert controls.hasAction(action), "Missing action: " & action
 
-proc keyPressed*(key: string) =
-  if key == "r":
-    x = startX
-    y = startY
-    visited = 0
-    tracker.resetZones()
+proc resetRoute() =
+  x = startX
+  y = startY
+  visited = 0
+  tracker.resetZones()
 
 proc update*(dt: float) =
-  if mink.keyDown("escape"):
+  controls.updateActions()
+  if controls.actionDown("quit"):
     mink.quit()
-  let step = 160.0 * dt
-  var dx, dy: float
-  if mink.keyDown("left"): dx -= step
-  if mink.keyDown("right"): dx += step
-  if mink.keyDown("up"): dy -= step
-  if mink.keyDown("down"): dy += step
-  if dx != 0.0 and dy != 0.0:
-    dx *= 0.70710678118
-    dy *= 0.70710678118
-  let next = world.moveTileRect(x, y, playerSize, playerSize, dx, dy)
+    return
+  if controls.actionPressed("reset"):
+    resetRoute()
+  let dx = controls.actionValue("right") - controls.actionValue("left")
+  let dy = controls.actionValue("down") - controls.actionValue("up")
+  let step = 160.0 * dt / max(1.0, sqrt(dx * dx + dy * dy))
+  let next = world.moveTileRect(x, y, playerSize, playerSize, dx * step, dy * step)
   x = next.x
   y = next.y
   for event in tracker.sampleZones(x, y, playerSize, playerSize):
@@ -69,7 +71,7 @@ proc draw*() =
   mink.fillRect(0.0, footer, mink.toFloat(mink.width()), 28.0, 26, 33, 44, 225)
   let status = if visited == checkpoints.zoneCount(): "Route complete"
                else: "Checkpoints " & $visited & "/" & $checkpoints.zoneCount()
-  mink.drawText(status & "    Arrows to move    R to reset",
+  mink.drawText(status & "    Arrows / Stick    R / South",
                 12.0, footer + 4.0, 1, 224, 242, 228, 255)
 
 proc shutdown*() =
