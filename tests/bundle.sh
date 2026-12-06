@@ -332,8 +332,10 @@ proc update*(dt: float) =
   checked = true
 NIM
 "$launcher" pack "$temporary/Observatory Log" -o "$temporary/observatory-log.mink"
-timeout 30s "$launcher" run --trusted "$temporary/observatory-log.mink" 2>&1 |
-    grep -Fx "Verified Observatory Log paging and filter"
+timeout 30s "$launcher" run --trusted "$temporary/observatory-log.mink" > "$temporary/observatory.log" 2>&1 ||
+    { cat "$temporary/observatory.log" >&2; exit 1; }
+grep -Fx "Verified Observatory Log paging and filter" "$temporary/observatory.log" ||
+    { cat "$temporary/observatory.log" >&2; exit 1; }
 
 cp -R examples/pad-lab "$temporary/Pad Lab"
 python3 - "$temporary/Pad Lab/main.nim" <<'PY'
