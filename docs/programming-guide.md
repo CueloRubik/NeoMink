@@ -88,6 +88,10 @@ Load a sprite atlas with `mink.loadTexture` or `mink.loadSvgTexture` in `load`, 
 
 [Tile Garden](../examples/tile-garden/) loads an ordered route from `assets/checkpoints.csv`. It creates a tracker for the explorer and samples the explorer's rectangle after movement. The game advances only when the explorer enters the next zone. The same zone map can be shared by actors with independent trackers.
 
+## Timed runs and saved records
+
+[Tile Garden](../examples/tile-garden/) uses `mink_timing` to time its checkpoint route and preserve the fastest completed attempt. A game opts into the existing `mink.loadState` and `mink.saveState` calls with `"persistentState": true` and a valid `id` in `neomink.json`. The example starts timing on the first movement and clears the attempt on reset while retaining the record.
+
 ## Keyboard navigation
 
 In Note Desk, Tab and Shift+Tab cycle through the title, note, preview, import and export controls. Enter or Space activates a focused button. In the preview, Page Up and Page Down move a screen at a time, Home and End jump to the ends, and Escape returns to the editor.

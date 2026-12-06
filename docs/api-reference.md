@@ -1,4 +1,4 @@
-# NeoMink 0.0.52 API reference
+# NeoMink 0.0.53 API reference
 
 ## Lifecycle
 
@@ -50,8 +50,8 @@ Import `mink` and qualify calls as `mink.loadTexture(...)`. The compatibility mo
 | `mink.mousePressed(button: string): bool` | Active | Returns whether the button was pressed this frame. |
 | `mink.mouseReleased(button: string): bool` | Active | Returns whether the button was released this frame. |
 | `mink.isApplication(): bool` | All | Returns whether the manifest declares kind: app. |
-| `mink.loadState(): string` | load, update | Reads up to 64 KiB of application state. |
-| `mink.saveState(text: string)` | load, update, shutdown | Saves UTF-8 state for the application ID. |
+| `mink.loadState(): string` | load, update | Reads up to 64 KiB of project state. |
+| `mink.saveState(text: string)` | load, update, shutdown | Saves UTF-8 state for the project's persistence namespace. |
 | `mink.setTextInput(enabled: bool)` | load, input, update | Enables or disables system text input. |
 | `mink.setTextInputArea(x: int, y: int, w: int, h: int, cursor: int)` | load, input, update | Positions the input method candidate area in logical coordinates. |
 | `mink.clipboardText(): string` | input | Reads up to 64 KiB of plain text from the clipboard. |
@@ -145,6 +145,12 @@ Import `mink_zones` to detect when an actor enters or exits a named rectangle. T
 
 Sample the actor after movement. The test uses overlap at the sampled position, so crossing an entire zone between samples does not emit an event.
 
+### Timed runs
+
+Import `mink_timing` alongside `mink`. Start a `RunTimer` with `startRun`, advance it with `advanceRun(timer, dt)` in update, and freeze it with `stopRun`. `runMillis` returns elapsed milliseconds, capped at 24 hours. `formatRunTime` displays minutes, seconds and hundredths.
+
+`loadTimeRecord` returns the saved time or zero for missing or unrecognized data. `saveTimeRecord(milliseconds)` writes one positive time to the project's state slot using the versioned `mink-time-v1` format. Use these helpers when the entire state slot is reserved for the time record.
+
 ### Native text-file dialog
 
 `mink.openTextDialog(): TextDialogResult` runs from `update` in application projects on Linux. It opens Zenity and waits for the user's selection. The result reports `textOpened`, `textCancelled` or `textUnavailable`. A successful result contains up to 64 KiB of UTF-8 text, with an optional BOM removed. Empty files are valid. The guest receives the contents of the selected regular file. Read errors, unavailable Zenity and invalid text report `textUnavailable`. The dialog does not grant access to other files.
@@ -234,7 +240,7 @@ Seek and read operations return false if the requested range is outside the buff
 
 ### Resources and state
 
-Pass asset paths relative to `assets/`. Paths are ASCII segments, with no absolute paths, backslashes, or dot segments. Text assets are UTF-8 without BOM or NUL and at most 1 MiB. Project state is UTF-8 without NUL, at most 64 KiB, and is atomically replaced under the manifest's application ID. On Linux the state root is `$XDG_DATA_HOME/neomink/state`, or `~/.local/share/neomink/state` by default. A missing state file reads as an empty string.
+Pass asset paths relative to `assets/`. Paths are ASCII segments, with no absolute paths, backslashes, or dot segments. Text assets are UTF-8 without BOM or NUL and at most 1 MiB. Project state is UTF-8 without NUL, at most 64 KiB, and is atomically replaced under the project's persistence namespace. Apps use the manifest ID. Games with `persistentState: true` use `game.<id>`. On Linux the state root is `$XDG_DATA_HOME/neomink/state`, or `~/.local/share/neomink/state` by default. A missing state file reads as an empty string.
 
 ## UI module
 
@@ -274,7 +280,7 @@ The root contains `main.nim` and may contain a `neomink.json` manifest, modules 
 }
 ```
 
-The required fields in a present manifest are the schema key, title, width, and height. If present, `kind` is `app` or `game`. An app must use a 1–64 character lowercase ASCII ID made of letters, digits and hyphens, with an alphanumeric first and last character. Titles are 1–120 UTF-8 bytes with no ASCII controls. Each window dimension is 1–4096. A manifestless project opens as an 800×450 game.
+The required fields in a present manifest are the schema key, title, width, and height. If present, `kind` is `app` or `game`. Apps and games that opt into `persistentState: true` must use a 1–64 character lowercase ASCII ID made of letters, digits and hyphens, with an alphanumeric first and last character. Titles are 1–120 UTF-8 bytes with no ASCII controls. Each window dimension is 1–4096. A manifestless project opens as an 800×450 game.
 
 `pack` emits a deterministic `.mink` package. It starts with `NEOMINK1` and stores a ZIP with sorted entries and fixed timestamps. Files are stored without compression and `.git` and `.vscode` folders are omitted. Packages have at most 4096 entries, 64 MiB per file and 256 MiB in total on disk and expanded. Verification checks entry paths, limits and CRCs. Execution prepares a private temporary folder. Old package signatures and the older project manifest and import names remain readable for compatibility.
 

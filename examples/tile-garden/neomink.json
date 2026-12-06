@@ -1,6 +1,7 @@
 {
   "neomink": "0.1.0",
   "id": "tile-garden",
+  "persistentState": true,
   "version": "0.1.0",
   "title": "Tile Garden",
   "width": 360,

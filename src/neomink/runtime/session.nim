@@ -17,7 +17,7 @@ type
     phase*: Phase
     quitRequested*: bool
     width*, height*: int
-    root, applicationId: string
+    root, applicationId, stateId: string
     held*: seq[string]
     audioState: AudioState
     jsonStore: JsonStore
@@ -47,7 +47,8 @@ proc visibleLog(message: string): string =
       result.add(ch)
 
 proc newSession*(project: Project): Session =
-  Session(width: project.width, height: project.height, root: project.root, applicationId: project.applicationId)
+  Session(width: project.width, height: project.height, root: project.root,
+          applicationId: project.applicationId, stateId: project.stateId)
 
 proc log*(args: VmArgs) =
   stderr.writeLine(visibleLog(args.getString(0)))
@@ -254,23 +255,23 @@ proc mouseButtonState*(session: Session; name: string; state: MouseState): bool 
 proc application*(session: Session): bool =
   session.applicationId.len != 0
 
-proc needApplication(session: Session) =
-  if not session.application():
-    raise newException(GameError, "Persistent state requires an app project")
+proc needPersistentState(session: Session) =
+  if session.stateId.len == 0:
+    raise newException(GameError, "Persistent state requires an app project or persistentState: true")
 
 proc loadState*(session: Session): string =
   session.requirePhase("neomink.loadState", {loading, updating})
-  session.needApplication()
+  session.needPersistentState()
   try:
-    state.loadState(session.applicationId)
+    state.loadState(session.stateId)
   except StateError as err:
     raise newException(GameError, err.msg, err)
 
 proc saveState*(session: Session; text: string) =
   session.requirePhase("neomink.saveState", {loading, updating, shuttingDown})
-  session.needApplication()
+  session.needPersistentState()
   try:
-    state.saveState(session.applicationId, text)
+    state.saveState(session.stateId, text)
   except StateError as err:
     raise newException(GameError, err.msg, err)
 

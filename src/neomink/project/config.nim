@@ -5,7 +5,7 @@ type
   Project* = object
     root*, entry*, title*: string
     width*, height*: int
-    applicationId*: string
+    applicationId*, stateId*: string
     resizable*: bool
 
 const manifestLimit* = 16_384
@@ -19,20 +19,30 @@ proc applyManifest*(project: var Project; source, versionKey: string) =
   let config = parseJson(source)
   if config.kind != JObject or config{versionKey}.getStr != "0.1.0":
     raise newException(ProjectError, "Project manifest must declare schema version 0.1.0")
+  var application = false
   if config.hasKey("kind"):
     case config["kind"].getStr
     of "game": discard
-    of "app":
-      let id = config{"id"}.getStr
-      const word = {'a'..'z', '0'..'9'}
-      if id.len notin 1..64 or id[0] notin word or id[^1] notin word:
-        raise newException(ProjectError, "Invalid application ID")
-      for ch in id:
-        if ch notin word + {'-'}:
-          raise newException(ProjectError, "Invalid application ID")
-      project.applicationId = id
-    else:
-      raise newException(ProjectError, "kind must be game or app")
+    of "app": application = true
+    else: raise newException(ProjectError, "kind must be game or app")
+  var persistent = false
+  if config.hasKey("persistentState"):
+    if config["persistentState"].kind != JBool:
+      raise newException(ProjectError, "persistentState must be a boolean")
+    persistent = config["persistentState"].getBool
+  project.applicationId = ""
+  project.stateId = ""
+  if application or persistent:
+    let id = config{"id"}.getStr
+    const word = {'a'..'z', '0'..'9'}
+    let message = if application: "Invalid application ID" else: "Invalid game state ID"
+    if id.len notin 1..64 or id[0] notin word or id[^1] notin word:
+      raise newException(ProjectError, message)
+    for ch in id:
+      if ch notin word + {'-'}:
+        raise newException(ProjectError, message)
+    project.applicationId = if application: id else: ""
+    project.stateId = if application: id else: "game." & id
   if config.hasKey("resizable"):
     if config["resizable"].kind != JBool:
       raise newException(ProjectError, "resizable must be a boolean")

@@ -4,7 +4,7 @@ import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.0.52 Pre-Alpha"
+  version = "NeoMink 0.0.53 Pre-Alpha"
   usage = """
 Usage:
   neomink --help
@@ -29,8 +29,12 @@ proc checkManifest(format: string): int =
       source.setLen(stdin.readBuffer(addr source[0], source.len))
       project.applyManifest(source, format)
     let kind = if project.applicationId.len == 0: "game" else: "app"
-    echo $(%*{"title": project.title, "kind": kind, "id": project.applicationId,
-              "width": project.width, "height": project.height, "resizable": project.resizable})
+    var info = %*{"title": project.title, "kind": kind, "id": project.applicationId,
+                  "width": project.width, "height": project.height, "resizable": project.resizable}
+    if kind == "game" and project.stateId.len != 0:
+      info["id"] = %(project.stateId[5..^1])
+      info["persistentState"] = %true
+    echo $info
     return 0
   except CatchableError as err:
     return fail(3, err.msg)
