@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from hashlib import sha256
 import json
@@ -157,7 +157,8 @@ def export_members(archive):
 def export_metadata(archive, members):
     if members["export.json"].file_size > METADATA_LIMIT:
         raise ValueError("Portable export metadata exceeds 64 KiB.")
-    metadata = json.loads(archive.read(members["export.json"]))
+    raw_metadata = archive.read(members["export.json"])
+    metadata = json.loads(raw_metadata)
     if (not isinstance(metadata, dict) or type(metadata.get("format")) is not int
             or metadata["format"] != 1):
         raise ValueError("Unsupported portable export format.")
@@ -172,37 +173,66 @@ def export_metadata(archive, members):
         raise ValueError("Portable export package does not match its metadata.")
     if members[package].file_size > PROJECT_LIMIT:
         raise ValueError("Package exceeds 256 MiB.")
-    return {"format": 1, "runtimeVersion": version, "package": package,
-            "packageSha256": digest, "project": metadata["project"]}
+    return ({"format": 1, "runtimeVersion": version, "package": package,
+             "packageSha256": digest, "project": metadata["project"]}, raw_metadata)
 
 
-def stage_verified_export(source, directory):
+def scan_export_member(archive, entry, target=None, digest=None):
+    if target is not None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    output = target.open("xb") if target is not None else nullcontext()
+    with output as staged, archive.open(entry) as source:
+        while block := source.read(MIB):
+            if staged is not None:
+                staged.write(block)
+            if digest is not None:
+                digest.update(block)
+    if target is not None:
+        target.chmod(0o755 if entry.filename in EXECUTABLES else 0o644)
+
+
+def stage_verified_export(source, directory, *, extract=False):
     with regular_file(source) as (stream, info):
         if info.st_size > ARCHIVE_LIMIT:
             raise ValueError("Portable export exceeds 512 MiB.")
         with ZipFile(stream) as archive:
             members = export_members(archive)
-            metadata = export_metadata(archive, members)
+            metadata, raw_metadata = export_metadata(archive, members)
             package_name = metadata["package"]
             expected = launcher_script(package_name)
             if (members["Run-NeoMink"].file_size != len(expected)
                     or archive.read(members["Run-NeoMink"]) != expected):
                 raise ValueError("Portable launcher does not match its package.")
-            snapshot = directory / Path(package_name).name
+
+            snapshot = directory / (package_name if extract else Path(package_name).name)
             digest = sha256()
-            with archive.open(members[package_name]) as package, snapshot.open("xb") as staged:
-                while block := package.read(MIB):
-                    digest.update(block)
-                    staged.write(block)
+            scan_export_member(archive, members[package_name], snapshot, digest)
             if digest.hexdigest() != metadata["packageSha256"]:
                 raise ValueError("Portable export package SHA-256 does not match.")
+
+            if extract:
+                (directory / "export.json").write_bytes(raw_metadata)
+                (directory / "export.json").chmod(0o644)
+                launcher = directory / "Run-NeoMink"
+                launcher.write_bytes(expected)
+                launcher.chmod(0o755)
             for name, entry in members.items():
                 if name in ("export.json", "Run-NeoMink", package_name):
                     continue
-                with archive.open(entry) as payload:
-                    while payload.read(MIB):
-                        pass
+                scan_export_member(archive, entry, directory / name if extract else None)
     return metadata, snapshot, len(members)
+
+
+def publish_export_folder(staged, destination):
+    try:
+        destination.mkdir(mode=0o700)
+    except FileExistsError as error:
+        raise ValueError("Portable extraction destination already exists.") from error
+    try:
+        staged.rename(destination)
+    except OSError:
+        destination.rmdir()
+        raise
 
 
 def write_portable(bundle, project, output, runtime_version, project_info):

@@ -52,6 +52,8 @@ Use `neomink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. 
 
 Run `neomink verify-export MyApp-Linux.zip` before handing off a portable export. It verifies the archive layout, CRCs, project SHA-256 and package metadata. Use `--json` for a structured report. The verification runs with your installed NeoMink, and the reported runtime version comes from the archive's metadata. Keep the usual trust check before launching projects from another source.
 
+Use `neomink extract-export MyApp-Linux.zip -o MyApp-Portable` to verify and unpack an export to a new directory. The parent directory must exist. Extraction restores executable permissions for the portable launcher and engine and leaves existing destinations untouched. Open `MyApp-Portable/Run-NeoMink` when you are ready to launch the trusted project.
+
 ## Checking an installation and project
 
 Run `neomink doctor --project MyApp.mink` to check the installation and its project in one step. Use `--json` for a machine-readable report. Desktop session detection and Zenity availability are advisory. The project probe verifies structure, package integrity and configuration. It does not execute Nim source.

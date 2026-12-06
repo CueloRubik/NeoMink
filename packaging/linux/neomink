@@ -369,19 +369,31 @@ def export_command(args):
     return 0
 
 
-def verify_export_command(args):
-    parser = argparse.ArgumentParser(prog="neomink verify-export", allow_abbrev=False)
+def portable_export_command(args, *, extract=False):
+    command = "extract-export" if extract else "verify-export"
+    parser = argparse.ArgumentParser(prog=f"neomink {command}", allow_abbrev=False)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("archive", metavar="FILE.zip")
+    if extract:
+        parser.add_argument("-o", "--output", required=True, type=Path, metavar="NEW_DIRECTORY")
     flags = parser.parse_args(args)
     result = {"ok": False, "source": flags.archive, "entries": None, "export": None,
               "executed": False, "diagnostic": None}
     status = 0
     try:
-        from neomink_export import stage_verified_export
+        from neomink_export import publish_export_folder, stage_verified_export
 
-        with tempfile.TemporaryDirectory(prefix="neomink-verify-export-") as temporary:
-            metadata, snapshot, count = stage_verified_export(Path(flags.archive), Path(temporary))
+        destination = None
+        if extract:
+            destination = flags.output.parent.resolve(strict=True) / flags.output.name
+            result["destination"] = str(destination)
+            if destination.exists() or destination.is_symlink():
+                raise ValueError("Portable extraction destination already exists.")
+        with tempfile.TemporaryDirectory(prefix=".neomink-portable-",
+                                         dir=destination.parent if destination else None) as temporary:
+            staged = Path(temporary) / "content"
+            staged.mkdir(mode=0o700)
+            metadata, snapshot, count = stage_verified_export(Path(flags.archive), staged, extract=extract)
             result["entries"] = count
             status, project = project_check(snapshot)
             if status:
@@ -390,6 +402,8 @@ def verify_export_command(args):
                 status = 3
                 result["diagnostic"] = "Portable export project metadata does not match the package."
             else:
+                if destination is not None:
+                    publish_export_folder(staged, destination)
                 result["export"] = {**metadata, "project": project["project"]}
     except ImportError as error:
         status = 6
@@ -402,6 +416,8 @@ def verify_export_command(args):
         print(json.dumps(result, ensure_ascii=True, indent=2))
     elif status:
         print(f"NF0{status} {result['diagnostic']}", file=sys.stderr)
+    elif extract:
+        print(f"Verified portable export extracted to {destination}")
     else:
         print(f"Valid portable export. Files: {result['entries']}. Runtime: {metadata['runtimeVersion']}.")
     return status
@@ -681,6 +697,7 @@ def main(args):
               "\n     neomink check [--json] <folder|file.mink>"
               "\n     neomink export <folder|file.mink> -o <new-file.zip>"
               "\n     neomink verify-export [--json] <file.zip>"
+              "\n     neomink extract-export [--json] <file.zip> -o <new-directory>"
               "\n     neomink new [--app] <new-folder>"
               "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
               "\n     neomink versions [--json] (installed launcher)"
@@ -693,8 +710,8 @@ def main(args):
         return new_command(args[1:])
     if args[0] == "export":
         return export_command(args[1:])
-    if args[0] == "verify-export":
-        return verify_export_command(args[1:])
+    if args[0] in ("verify-export", "extract-export"):
+        return portable_export_command(args[1:], extract=args[0] == "extract-export")
     if args[0] == "check":
         return check_command(args[1:])
     if args[0] == "info":

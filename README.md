@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.44 Pre-Alpha** adds verification for portable Linux exports. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.0.45 Pre-Alpha** adds verified extraction for portable Linux exports. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -17,6 +17,7 @@ neomink pack MyApp -o MyApp.mink
 neomink verify MyApp.mink
 neomink export MyApp.mink -o MyApp-Linux.zip
 neomink verify-export MyApp-Linux.zip
+neomink extract-export MyApp-Linux.zip -o MyApp-Portable
 ```
 
 Use `~/.local/bin/neomink` if the command is outside your PATH. With multiple versions installed, `neomink rollback` selects a usable older version and `neomink use --latest` returns to the newest usable version. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
@@ -42,6 +43,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.0.45 release notes](docs/releases/0.0.45.md)
 - [0.0.44 release notes](docs/releases/0.0.44.md)
 - [0.0.43 release notes](docs/releases/0.0.43.md)
 - [0.0.42 release notes](docs/releases/0.0.42.md)
