@@ -20,7 +20,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
-            libegl-dev libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
+            libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
       - name: Load Ubuntu's Bubblewrap profile
         run: |
           profile=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
@@ -68,7 +68,7 @@ jobs:
             cat "$XDG_RUNTIME_DIR/weston.log" >&2
             exit 1
           fi
-          bash tests/desktop.sh wayland || { cat "$XDG_RUNTIME_DIR/weston.log" >&2; exit 1; }
+          LIBGL_ALWAYS_SOFTWARE=1 SDL_RENDER_DRIVER=opengles2 bash tests/desktop.sh wayland || { cat "$XDG_RUNTIME_DIR/weston.log" >&2; exit 1; }
       - name: Show test results and failure logs
         if: always()
         shell: bash

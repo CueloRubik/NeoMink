@@ -6,7 +6,7 @@ if [[ $# -ne 1 || ( "$1" != x11 && "$1" != wayland ) ]]; then
     echo "Usage: $0 x11|wayland" >&2
     exit 2
 fi
-export SDL_VIDEODRIVER="$1" SDL_RENDER_DRIVER=software
+export SDL_VIDEODRIVER="$1" SDL_RENDER_DRIVER="${SDL_RENDER_DRIVER:-software}"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 
