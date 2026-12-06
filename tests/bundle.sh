@@ -590,6 +590,26 @@ for version in '../0.0.40' '0.0.99'; do
     test "$status" -eq 3
     test "$(readlink "$root/current")" = "$legacy/NeoMink"
 done
+icon="$bundle/Linux/neomink-app-008-48.png"
+mv "$icon" "$icon.disabled"
+status=0
+"$bundle/Install-NeoMink" > "$temporary/install-incomplete.log" 2>&1 || status=$?
+mv "$icon.disabled" "$icon"
+test "$status" -eq 1
+grep -F "Incomplete NeoMink bundle: $icon" "$temporary/install-incomplete.log"
+test "$(readlink "$root/current")" = "$legacy/NeoMink"
+
+mkdir "$temporary/cache-tools"
+cat > "$temporary/cache-tools/gtk-update-icon-cache" <<'SH'
+#!/bin/sh
+exit 1
+SH
+chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
+PATH="$temporary/cache-tools:$PATH" \
+    "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
+grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
+test "$(readlink "$root/current")" = "$root/0.0.40/NeoMink"
+"$launcher" use 0.0.37
 "$launcher" use 0.0.40
 test "$(readlink "$root/current")" = "$root/0.0.40/NeoMink"
 "$launcher" --version | grep -Fx "NeoMink 0.0.40 Pre-Alpha"
