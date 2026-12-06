@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.1** starts Linux testing of the desktop runtime and SDK. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.2** verifies the downloadable Linux installer from extraction through project execution. Installed NeoMink runs local projects without a separate Nim installation.
 
 ## Open a project
 
@@ -44,6 +44,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.1.0-alpha.2 release notes](docs/releases/0.1.0-alpha.2.md)
 - [0.1.0-alpha.1 release notes](docs/releases/0.1.0-alpha.1.md)
 - [0.0.64 release notes](docs/releases/0.0.64.md)
 - [0.0.63 release notes](docs/releases/0.0.63.md)

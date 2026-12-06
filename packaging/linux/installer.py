@@ -13,7 +13,9 @@ from neomink_dispatch import (
 )
 
 SOURCE = Path(__file__).resolve().parent
-DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share").absolute()
+DATA = Path(os.environ.get("XDG_DATA_HOME", ""))
+if not DATA.is_absolute():
+    DATA = Path.home() / ".local/share"
 BIN = Path.home() / ".local/bin"
 MIME = "application/x-neomink-app"
 APP_ID = "neomink.desktop"

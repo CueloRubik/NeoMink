@@ -4,7 +4,7 @@ import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.1"
+  version = "NeoMink 0.1.0-alpha.2"
   usage = """
 Usage:
   neomink --help
