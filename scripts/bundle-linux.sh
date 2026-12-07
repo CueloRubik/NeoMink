@@ -27,6 +27,10 @@ cp -L -- "$sdl/lib/libSDL3.so.0" "$target/motor/lib/libSDL3.so.0"
 cp -- "$nim/copying.txt" "$target/motor/licenses/Nim.txt"
 cp -- "$sdl/LICENSE.txt" "$target/motor/licenses/SDL3.txt"
 cp -- packaging/linux/neomink.xml packaging/linux/neomink-*.png "$target/Linux/"
+install -D -m 644 -- /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+    "$target/motor/fonts/DejaVuSans.ttf"
+install -m 644 -- /usr/share/doc/fonts-dejavu-core/copyright \
+    "$target/motor/licenses/DejaVu.txt"
 
 # Keep the private codecs explicit and carry the notices from their
 # installed Ubuntu packages. Leave the OS ABI and graphics stack to the host.

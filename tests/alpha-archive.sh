@@ -29,6 +29,8 @@ done
 test -s "$motor/licenses/libpng16-16t64.txt"
 test -s "$motor/licenses/libturbojpeg.txt"
 test -s "$motor/licenses/ubuntu-codecs.tsv"
+test -s "$motor/fonts/DejaVuSans.ttf"
+test -s "$motor/licenses/DejaVu.txt"
 launcher="$HOME/.local/bin/neomink"
 "$launcher" --version | grep -Fx "NeoMink $version"
 mkdir project

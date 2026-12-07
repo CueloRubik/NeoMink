@@ -4,7 +4,7 @@ import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.9"
+  version = "NeoMink 0.1.0-alpha.10"
   usage = """
 Usage:
   neomink --help
@@ -46,6 +46,10 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "run"]:
+    let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
+    if fileExists(font) and not registerFont(font.cstring):
+      return fail(6, "Could not register the bundled font")
   if args.len == 0 or args == @["--help"]:
     stdout.write(usage)
   elif args == @["--version"]:

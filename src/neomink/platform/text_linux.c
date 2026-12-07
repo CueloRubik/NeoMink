@@ -1,4 +1,5 @@
 #include "text_linux.h"
+#include <fontconfig/fontconfig.h>
 
 /* Minimal bindings to the stable Linux Cairo and PangoCairo C ABIs.
    Opaque objects stay in their libraries; all coordinates are logical pixels. */
@@ -35,6 +36,11 @@ extern int pango_layout_xy_to_index(PangoLayout *layout, int x, int y,
 extern void g_object_unref(void *object);
 
 enum { CAIRO_A8 = 2, PANGO_DEVICE_SCALE = 1024 };
+
+bool neomink_register_font(const char *path)
+{
+    return FcConfigAppFontAddFile(NULL, (const FcChar8 *)path);
+}
 
 static void release_entry(NeoMinkTextEntry *entry)
 {

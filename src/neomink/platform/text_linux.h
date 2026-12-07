@@ -17,5 +17,6 @@ bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
                      const char *text, float x, float y, int pixels, SDL_Color color);
 bool neomink_text_cursor(const char *text, int pixels, int index, float *x);
 bool neomink_text_index(const char *text, int pixels, float x, int *index);
+bool neomink_register_font(const char *path);
 void neomink_text_close(NeoMinkTextCache *cache);
 #endif

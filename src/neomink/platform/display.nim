@@ -4,7 +4,7 @@ const bridgeDir = currentSourcePath().parentDir
 {.compile: "sdl_bridge.c".}
 {.compile: "text_linux.c".}
 {.compile: "home_linux.c".}
-{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0".}
+{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0 -lfontconfig".}
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
@@ -17,6 +17,8 @@ type
   EventKind* = enum
     none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText, repeated
   InputEvent* = tuple[kind: EventKind, value: string]
+
+proc registerFont*(path: cstring): bool {.importc: "neomink_register_font", cdecl, header: "text_linux.h".}
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}

@@ -18,7 +18,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
+          sudo apt-get install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libfontconfig-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
             libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
       - name: Download the matching mpg123 source package
@@ -107,29 +107,29 @@ jobs:
           done < "$results/summary.tsv"
 
       - name: Archive the tested Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.9'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.10'
         shell: bash
         run: |
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
-          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.9'
+          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.10'
           python3 scripts/audit-linux-deps.py "$bundle" "$RUNNER_TEMP/dependencies.json" --revision "$GITHUB_SHA"
-          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.9-linux-amd64.tar.gz" NeoMink
+          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.10-linux-amd64.tar.gz" NeoMink
           cd "$RUNNER_TEMP"
-          sha256sum "NeoMink-0.1.0-alpha.9-linux-amd64.tar.gz" dependencies.json > SHA256SUMS
+          sha256sum "NeoMink-0.1.0-alpha.10-linux-amd64.tar.gz" dependencies.json > SHA256SUMS
       - name: Verify installation from the downloadable archive
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.9'
-        run: bash tests/alpha-archive.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.9-linux-amd64.tar.gz" "0.1.0-alpha.9"
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.10'
+        run: bash tests/alpha-archive.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.10-linux-amd64.tar.gz" "0.1.0-alpha.10"
       - name: Verify offline installation in minimal Ubuntu
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.9'
-        run: bash tests/minimal-ubuntu.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.9-linux-amd64.tar.gz" "0.1.0-alpha.9"
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.10'
+        run: bash tests/minimal-ubuntu.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.10-linux-amd64.tar.gz" "0.1.0-alpha.10"
 
       - name: Upload the Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.9'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.10'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: NeoMink-0.1.0-alpha.9-linux-amd64
+          name: NeoMink-0.1.0-alpha.10-linux-amd64
           path: |
-            ${{ runner.temp }}/NeoMink-0.1.0-alpha.9-linux-amd64.tar.gz
+            ${{ runner.temp }}/NeoMink-0.1.0-alpha.10-linux-amd64.tar.gz
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/dependencies.json
           if-no-files-found: error
