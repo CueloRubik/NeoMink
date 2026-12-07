@@ -27,3 +27,22 @@ cp -L -- "$sdl/lib/libSDL3.so.0" "$target/motor/lib/libSDL3.so.0"
 cp -- "$nim/copying.txt" "$target/motor/licenses/Nim.txt"
 cp -- "$sdl/LICENSE.txt" "$target/motor/licenses/SDL3.txt"
 cp -- packaging/linux/neomink.xml packaging/linux/neomink-*.png "$target/Linux/"
+
+# Keep the first private codecs explicit and carry the notices from their
+# installed Ubuntu packages. Leave the OS ABI and graphics stack to the host.
+architecture="$(dpkg --print-architecture)"
+copy_codec() {
+    local package="$1" soname="$2" source version
+    source="$(dpkg-query -L "$package:$architecture" | awk -F / -v name="$soname" '$NF == name { print }')"
+    if [[ ! -f "$source" ]]; then
+        printf 'Missing %s in runtime package %s.\n' "$soname" "$package" >&2
+        return 1
+    fi
+    version="$(dpkg-query -W -f='${Version}' "$package:$architecture")"
+    install -m 644 -- "$source" "$target/motor/lib/$soname"
+    install -m 644 -- "/usr/share/doc/$package/copyright" "$target/motor/licenses/$package.txt"
+    printf '%s\t%s\t%s\n' "$soname" "$package:$architecture" "$version" >> "$target/motor/licenses/ubuntu-codecs.tsv"
+}
+printf 'SONAME\tPackage\tVersion\n' > "$target/motor/licenses/ubuntu-codecs.tsv"
+copy_codec libpng16-16t64 libpng16.so.16
+copy_codec libturbojpeg libturbojpeg.so.0

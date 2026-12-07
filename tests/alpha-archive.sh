@@ -20,6 +20,14 @@ test -x "$bundle/motor/neomink"
 "$bundle/Install-NeoMink"
 test ! -e "$fixture/relative-data"
 test -f "$HOME/.local/share/applications/neomink.desktop"
+motor="$HOME/.local/share/neomink/$version/motor"
+linked="$(env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT LC_ALL=C ldd "$motor/neomink")"
+for soname in libSDL3.so.0 libpng16.so.16 libturbojpeg.so.0; do
+    printf '%s\n' "$linked" | grep -F "$soname => $motor/lib/$soname ("
+done
+test -s "$motor/licenses/libpng16-16t64.txt"
+test -s "$motor/licenses/libturbojpeg.txt"
+test -s "$motor/licenses/ubuntu-codecs.tsv"
 launcher="$HOME/.local/bin/neomink"
 "$launcher" --version | grep -Fx "NeoMink $version"
 mkdir project

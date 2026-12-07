@@ -56,9 +56,11 @@ def main():
     root = flags.bundle.resolve(strict=True)
     motor = root / "motor"
     env = {key: value for key, value in os.environ.items() if not key.startswith("LD_")}
-    env.update(LC_ALL="C", LD_LIBRARY_PATH=str(motor / "lib"))
+    env["LC_ALL"] = "C"
+    engine = motor / "neomink"
+    private_env = {**env, "LD_LIBRARY_PATH": str(motor / "lib")}
     files = {}
-    for path in [motor / "neomink", *sorted((motor / "lib").glob("*.so*"))]:
+    for path in [engine, *sorted((motor / "lib").glob("*.so*"))]:
         if not path.is_file() or not path.resolve().is_relative_to(root):
             raise ValueError(f"Invalid bundled ELF path: {path}")
         dynamic = inspect(["readelf", "-dW"], path, env)
@@ -66,12 +68,13 @@ def main():
             "sha256": sha256(path),
             "needed": re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic),
             "loaderPaths": re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic),
-            "resolved": dependencies(path, root, env),
+            "resolved": dependencies(path, root, env if path == engine else private_env),
         }
-    if not any(
-        dep["origin"] == "bundle" for dep in files["motor/neomink"]["resolved"].values()
-    ):
-        raise ValueError("The engine did not resolve any bundled libraries.")
+    resolved = files["motor/neomink"]["resolved"]
+    for soname in ("libSDL3.so.0", "libpng16.so.16", "libturbojpeg.so.0"):
+        expected = f"motor/lib/{soname}"
+        if resolved.get(soname, {}).get("path") != expected:
+            raise ValueError(f"The engine did not resolve {soname} from {expected}.")
     with flags.output.open("x", encoding="utf-8") as stream:
         json.dump({"format": 1, "revision": flags.revision, "elf": files}, stream,
                   indent=2, sort_keys=True)
