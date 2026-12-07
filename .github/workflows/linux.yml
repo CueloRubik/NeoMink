@@ -91,24 +91,26 @@ jobs:
           done < "$results/summary.tsv"
 
       - name: Archive the tested Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.4'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.5'
         shell: bash
         run: |
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
-          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.4'
-          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.4-linux-amd64.tar.gz" NeoMink
+          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.5'
+          python3 scripts/audit-linux-deps.py "$bundle" "$RUNNER_TEMP/dependencies.json" --revision "$GITHUB_SHA"
+          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.5-linux-amd64.tar.gz" NeoMink
           cd "$RUNNER_TEMP"
-          sha256sum "NeoMink-0.1.0-alpha.4-linux-amd64.tar.gz" > SHA256SUMS
+          sha256sum "NeoMink-0.1.0-alpha.5-linux-amd64.tar.gz" dependencies.json > SHA256SUMS
       - name: Verify installation from the downloadable archive
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.4'
-        run: bash tests/alpha-archive.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.4-linux-amd64.tar.gz" "0.1.0-alpha.4"
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.5'
+        run: bash tests/alpha-archive.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.5-linux-amd64.tar.gz" "0.1.0-alpha.5"
       - name: Upload the Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.4'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.5'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: NeoMink-0.1.0-alpha.4-linux-amd64
+          name: NeoMink-0.1.0-alpha.5-linux-amd64
           path: |
-            ${{ runner.temp }}/NeoMink-0.1.0-alpha.4-linux-amd64.tar.gz
+            ${{ runner.temp }}/NeoMink-0.1.0-alpha.5-linux-amd64.tar.gz
             ${{ runner.temp }}/SHA256SUMS
+            ${{ runner.temp }}/dependencies.json
           if-no-files-found: error
           compression-level: 0
