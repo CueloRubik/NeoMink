@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.8** ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP and Ogg Vorbis libraries in the Ubuntu 24.04 amd64 bundle. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.9** ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries in the Ubuntu 24.04 amd64 bundle. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -165,12 +165,13 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, 
 ./build/NeoMink/Install-NeoMink
 ```
 
-The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG, WebP and Ogg Vorbis libraries with third-party notices. The installer and launcher still use system Python 3. The runtime still uses host libraries including Cairo, Pango, zlib, mpg123, libFLAC and librsvg. The launcher uses Zenity for graphical file selection and Bubblewrap for optional isolated execution. The installed menu entry and `.mink` file association use the existing application and package artwork.
+The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries with third-party notices. Bundling also needs the matching Ubuntu mpg123 source package under `.deps/mpg123-source` or `NEOMINK_MPG123_SOURCE_ROOT`. The Linux workflow downloads it by installed source version. The installer and launcher still use system Python 3. The runtime still uses host libraries including Cairo, Pango, zlib and librsvg. The launcher uses Zenity for graphical file selection and Bubblewrap for optional isolated execution. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
 To collect the automated Pre-Alpha results from an existing Linux build, run `./tests/pre-alpha.sh "$PWD/build/pre-alpha-results"` with Bubblewrap available. See the [Alpha readiness checklist](docs/alpha-readiness.md) for desktop and media checks.
 
 ## Documentation
 
+- [0.1.0-alpha.9 release notes](docs/releases/0.1.0-alpha.9.md)
 - [0.1.0-alpha.8 release notes](docs/releases/0.1.0-alpha.8.md)
 - [0.1.0-alpha.7 release notes](docs/releases/0.1.0-alpha.7.md)
 - [Punto de continuación y trabajo pendiente](docs/continuacion.md)

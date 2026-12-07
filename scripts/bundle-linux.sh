@@ -52,9 +52,43 @@ copy_codec libsharpyuv0 libsharpyuv.so.0
 copy_codec libvorbisfile3 libvorbisfile.so.3
 copy_codec libvorbis0a libvorbis.so.0
 copy_codec libogg0 libogg.so.0
+copy_codec libmpg123-0t64 libmpg123.so.0
+copy_codec libflac12t64 libFLAC.so.12
 
 # RUNPATH on the engine covers its direct links. These codec libraries
 # also need to find their own links beside them after relocation.
 for soname in libwebp.so.7 libvorbisfile.so.3 libvorbis.so.0; do
     patchelf --set-rpath '$ORIGIN' "$target/motor/lib/$soname"
 done
+
+# Ship the exact source package for the LGPL decoder with both distributable formats.
+mpg_source="${NEOMINK_MPG123_SOURCE_ROOT:-$root/.deps/mpg123-source}"
+mpg_version="$(dpkg-query -W -f='${source:Version}' "libmpg123-0t64:$architecture")"
+mpg_descriptor="mpg123_${mpg_version#*:}.dsc"
+mpg_target="$target/motor/licenses/mpg123-source"
+mkdir -- "$mpg_target"
+install -m 644 -- "$mpg_source/$mpg_descriptor" "$mpg_target/"
+mpg_checksums="$(awk '
+    /^Checksums-Sha256:/ { active = 1; next }
+    active && /^ / { print $1 "  " $3; next }
+    active { exit }
+' "$mpg_source/$mpg_descriptor")"
+if [[ -z "$mpg_checksums" ]]; then
+    echo "Missing SHA-256 checksums in $mpg_descriptor." >&2
+    exit 1
+fi
+while read -r digest filename; do
+    if [[ ! "$filename" =~ ^mpg123_[a-zA-Z0-9.+~_-]+\.tar\.(gz|xz|bz2)$ ]]; then
+        echo "Unexpected file in $mpg_descriptor: $filename" >&2
+        exit 1
+    fi
+    install -m 644 -- "$mpg_source/$filename" "$mpg_target/"
+done <<< "$mpg_checksums"
+(cd -- "$mpg_target" && sha256sum --check --strict <<< "$mpg_checksums")
+install -m 644 -- /usr/share/common-licenses/LGPL-2.1 "$mpg_target/LGPL-2.1.txt"
+cat > "$mpg_target/README.txt" <<'NOTICE'
+NeoMink uses mpg123 as a shared library under the GNU LGPL 2.1.
+This directory contains the corresponding Ubuntu source package.
+Run dpkg-source -x mpg123_*.dsc to unpack it.
+An ABI-compatible modified build can replace motor/lib/libmpg123.so.0.
+NOTICE

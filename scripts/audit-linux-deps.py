@@ -75,6 +75,7 @@ def main():
         "libSDL3.so.0", "libpng16.so.16", "libturbojpeg.so.0",
         "libwebp.so.7", "libsharpyuv.so.0",
         "libvorbisfile.so.3", "libvorbis.so.0", "libogg.so.0",
+        "libmpg123.so.0", "libFLAC.so.12",
     ):
         expected = f"motor/lib/{soname}"
         if resolved.get(soname, {}).get("path") != expected:
