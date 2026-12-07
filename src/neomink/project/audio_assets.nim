@@ -6,6 +6,8 @@ import ./[pcm, wav]
 {.compile: "flac_linux.c".}
 {.passL: "-lFLAC".}
 {.passL: "-lvorbisfile".}
+# FLAC and Vorbis share libogg. Resolve it directly through the engine RUNPATH.
+{.passL: "-Wl,--push-state,--no-as-needed,-l:libogg.so.0,--pop-state".}
 {.passL: "-lmpg123".}
 
 const
