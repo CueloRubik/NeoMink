@@ -64,6 +64,10 @@ The texture loader reads PNG, JPEG, still WebP and BMP. Future releases will add
 
 The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distribution contract. New runtime features are documented in the [installed API reference](api-reference.md).
 
+## Standalone distribution priority
+
+Follow the [engineering specification](../README.md#priority-engineering-specification-standalone-neomink-and-manifest-free-projects). Alpha 3 introduces the shared resolver and one-file default project. Next are the guest configuration lifecycle, dependency closure and private host tools, followed by standalone application building and clean-host validation.
+
 ## Maintenance reviews
 
 Review the runtime structure and public API after roughly three feature versions or before a new platform or breaking API change, whichever comes first.
@@ -79,7 +83,7 @@ The draft 0.1 profile defines a conformance target. It sets no release date or f
 | Stage | Planning estimate | Exit criteria |
 |---|---|---|
 | Pre-Alpha | 0.0.64 was the final Pre-Alpha in this cycle | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
-| 0.1.0 Alpha | 0.1.0-alpha.2, with further candidates as needed | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
+| 0.1.0 Alpha | 0.1.0-alpha.3, with further candidates as needed | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
 | 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
 | 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
 

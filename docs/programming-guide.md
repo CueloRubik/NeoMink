@@ -142,7 +142,7 @@ neomink new --app MyApp
 neomink run --trusted MyApp
 ```
 
-A project needs `main.nim`. Put private Nim modules beside it or in subdirectories. Resource paths are relative to `assets/`. Configure a window and stable state ID in `neomink.json`. When developing in VS Code, open the folder and select **NeoMink: Run project**.
+A project needs `main.nim`. You can pass the entry file directly to `run`, `check`, `info`, `pack` and `export`. The default template creates only `main.nim`. Put private Nim modules beside it or in subdirectories. Resource paths are relative to `assets/`. Configure a window and stable state ID in `neomink.json`. When developing in VS Code, open the folder and select **NeoMink: Run project**.
 
 ```text
 MyApp/

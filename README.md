@@ -1,11 +1,11 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.2** verifies the downloadable Linux installer from extraction through project execution. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.3** adds direct project entry through `main.nim` and a one-file default template. Installed NeoMink runs local projects without a separate Nim installation.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
 
-**Status: proposed implementation contract, not a description of features already shipped.** This plan supersedes the ordering of future feature work in the roadmap where they conflict. Keep the existing Alpha 2 commands and compatibility until their replacements pass acceptance tests. Do not bump a runtime version for this documentation-only change.
+**Status: staged implementation.** Alpha 3 implements direct `main.nim` resolution and a manifest-free default template. See its release notes for the scope. This plan supersedes the ordering of future feature work in the roadmap where they conflict. Keep the existing Alpha 2 commands and compatibility until their replacements pass acceptance tests. 
 
 ### 1. Product goal and supported baseline
 
@@ -21,7 +21,7 @@ The canonical minimal project is a directory containing only:
 # main.nim
 import mink
 
-proc draw() =
+proc draw*() =
   mink.clear(25, 25, 35, 255)
   mink.drawText("Hello, NeoMink!", 20.0, 20.0, 2, 255, 255, 255, 255)
 ~~~
@@ -44,7 +44,7 @@ proc configure() =
   mink.setApplicationId("my-app")
   mink.setPersistentState(true)
 
-proc draw() =
+proc draw*() =
   mink.clear(24, 24, 30, 255)
 ~~~
 
@@ -139,9 +139,9 @@ For a project you trust:
 ```sh
 neomink --version
 neomink new --list-templates
-neomink new --template pages MyApp
+neomink new MyApp
 neomink check MyApp
-neomink run --trusted MyApp
+neomink run --trusted MyApp/main.nim
 neomink pack MyApp -o MyApp.mink
 neomink verify MyApp.mink
 neomink export MyApp.mink -o MyApp-Linux.zip
@@ -172,6 +172,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.1.0-alpha.3 release notes](docs/releases/0.1.0-alpha.3.md)
 - [0.1.0-alpha.2 release notes](docs/releases/0.1.0-alpha.2.md)
 - [0.1.0-alpha.1 release notes](docs/releases/0.1.0-alpha.1.md)
 - [0.0.64 release notes](docs/releases/0.0.64.md)
@@ -221,4 +222,4 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 - [Draft 0.1 profile](docs/neomink-0.1.0.md) and [VM implementation notes](docs/vm-feasibility.md)
 - [VS Code extension](extensions/vscode/README.md)
 
-Existing project folders and packages from earlier versions can still run. New projects use `import mink`, `neomink.json` and `.mink` for packaging. Verified package contents can be inspected without executing their code. Run code only from projects you trust.
+Existing project folders and packages from earlier versions can still run. New projects use `import mink` and `.mink` for packaging. The basic template uses only `main.nim`. Existing manifests remain supported. Verified package contents can be inspected without executing their code. Run code only from projects you trust.

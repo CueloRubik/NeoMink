@@ -26,7 +26,7 @@ async function projectRoot(uri) {
   let folder = path.dirname(uri.fsPath);
   while (true) {
     const root = vscode.Uri.file(folder);
-    if (await exists(vscode.Uri.joinPath(root,"neomink.json"))) return root;
+    if (await exists(vscode.Uri.joinPath(root,"main.nim"))) return root;
     const parent = path.dirname(folder);
     if (folder === project || parent === folder) return undefined;
     folder = parent;

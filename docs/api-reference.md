@@ -1,4 +1,4 @@
-# NeoMink 0.1.0-alpha.2 API reference
+# NeoMink 0.1.0-alpha.3 API reference
 
 ## Lifecycle
 
@@ -342,3 +342,5 @@ Exit codes are 0 for success, 2 for command usage, 3 for a project or package er
 See the [extension instructions](../extensions/vscode/README.md), [programming guide](programming-guide.md), and [roadmap](roadmap.md).
 
 On a Wayland session with Weston installed, `neomink smoke --trusted --windowed <project>` runs the smoke test in a nested compositor. It retains a read-only project snapshot, private network and temporary state. Requires a project you trust.
+
+The installed launcher accepts `main.nim` directly as a project operand. It resolves the parent directory as the project root. Other Nim files remain modules. The default `new` template needs only `main.nim`.
