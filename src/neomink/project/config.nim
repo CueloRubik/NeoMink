@@ -13,6 +13,23 @@ const manifestLimit* = 16_384
 proc defaultProject*(): Project =
   Project(title: "NeoMink", width: 800, height: 450)
 
+proc validateWindow*(project: Project) =
+  if project.title.len notin 1..120 or validateUtf8(project.title) != -1:
+    raise newException(ProjectError, "Invalid window title")
+  for ch in project.title:
+    if ch < ' ' or ch == '\x7f':
+      raise newException(ProjectError, "The title contains control characters")
+  if project.width notin 1..4096 or project.height notin 1..4096:
+    raise newException(ProjectError, "Dimensions must be between 1 and 4096")
+
+proc validateProjectId*(id, message: string) =
+  const word = {'a'..'z', '0'..'9'}
+  if id.len notin 1..64 or id[0] notin word or id[^1] notin word:
+    raise newException(ProjectError, message)
+  for ch in id:
+    if ch notin word + {'-'}:
+      raise newException(ProjectError, message)
+
 proc applyManifest*(project: var Project; source, versionKey: string) =
   if source.len > manifestLimit:
     raise newException(ProjectError, "Project manifest exceeds 16 KiB")
@@ -34,13 +51,7 @@ proc applyManifest*(project: var Project; source, versionKey: string) =
   project.stateId = ""
   if application or persistent:
     let id = config{"id"}.getStr
-    const word = {'a'..'z', '0'..'9'}
-    let message = if application: "Invalid application ID" else: "Invalid game state ID"
-    if id.len notin 1..64 or id[0] notin word or id[^1] notin word:
-      raise newException(ProjectError, message)
-    for ch in id:
-      if ch notin word + {'-'}:
-        raise newException(ProjectError, message)
+    validateProjectId(id, if application: "Invalid application ID" else: "Invalid game state ID")
     project.applicationId = if application: id else: ""
     project.stateId = if application: id else: "game." & id
   if config.hasKey("resizable"):
@@ -50,13 +61,7 @@ proc applyManifest*(project: var Project; source, versionKey: string) =
   project.title = config{"title"}.getStr
   project.width = config{"width"}.getInt
   project.height = config{"height"}.getInt
-  if project.title.len notin 1..120 or validateUtf8(project.title) != -1:
-    raise newException(ProjectError, "Invalid window title")
-  for ch in project.title:
-    if ch < ' ' or ch == '\x7f':
-      raise newException(ProjectError, "The title contains control characters")
-  if project.width notin 1..4096 or project.height notin 1..4096:
-    raise newException(ProjectError, "Dimensions must be between 1 and 4096")
+  project.validateWindow()
 
 proc loadProject*(path: string): Project =
   result = defaultProject()

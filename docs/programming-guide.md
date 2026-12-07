@@ -178,6 +178,8 @@ Control flow uses `if` / `elif` / `else`, `case` / `of`, `for`, and `while`. A p
 
 ## Application lifecycle
 
+Use `proc configure*()` in `main.nim` to set the title, size and resize behavior with `mink.setTitle`, `mink.setWindowSize` and `mink.setResizable`. For a manifest-free app with state, supply `mink.setApplicationId` and `mink.setPersistentState(true)`. When migrating an app, reuse the ID from its old manifest to keep its saved data.
+
 The runtime discovers optional exported callbacks in `main.nim`. Use `load` for initialization, key and text callbacks for input, `update` for state transitions, and `draw` for rendering. Use `shutdown` during orderly exit. Keep mutable data in module variables or objects reachable from them.
 
 ```nim

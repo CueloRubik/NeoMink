@@ -1,10 +1,20 @@
-# NeoMink 0.1.0-alpha.3 API reference
+# NeoMink 0.1.0-alpha.4 API reference
 
 ## Lifecycle
 
 Keyboard callbacks report Page Up and Page Down as `pageup` and `pagedown`. Both names are also accepted by `keyDown`.
 
-Export the callbacks you need from `main.nim`. The runtime checks their signatures before opening a window.
+Export the callbacks you need from `main.nim`. The optional `proc configure*()` runs once after script evaluation and before the window and `load`. These setters are restricted to `configure`:
+
+| Call | Effect |
+|---|---|
+| `mink.setTitle(title: string)` | Overrides the initial window title. |
+| `mink.setWindowSize(width, height: int)` | Sets initial dimensions, each between 1 and 4096. |
+| `mink.setResizable(enabled: bool)` | Sets whether the window can be resized. |
+| `mink.setApplicationId(id: string)` | Sets an explicit application ID using the same rules as a legacy app manifest. |
+| `mink.setPersistentState(enabled: bool)` | Controls state access independently from application mode. A manifest-free project must provide an ID to enable it. |
+
+Settings apply over defaults and any legacy manifest. An existing game state namespace is retained unless an explicit application ID is supplied. Rendering, input, asset and state access, dialogs, clipboard, audio and host logging are unavailable during configuration. Static project inspection reports metadata without invoking `configure`. The runtime checks their signatures before opening a window.
 
 ```nim
 proc load*() = discard

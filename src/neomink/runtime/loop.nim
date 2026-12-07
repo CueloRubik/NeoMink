@@ -43,7 +43,10 @@ proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
 proc runProject*(project: Project) =
   let game = newSession(project)
   let script = openScript(project, game)
-  game.display = openDisplay(project.title, project.width, project.height, project.resizable)
+  game.phase = configuring
+  script.invoke(configure)
+  let settings = game.finishConfiguration()
+  game.display = openDisplay(settings.title, settings.width, settings.height, settings.resizable)
   defer: game.display.close()
   defer: game.clearTextures()
   defer: game.clearAudio()

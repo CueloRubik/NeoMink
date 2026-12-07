@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.1.0-alpha.3' "$fixture/stdout"
+grep -Fx 'NeoMink 0.1.0-alpha.4' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted <folder>' "$fixture/stdout"
 run 2 run "$fixture"
@@ -454,3 +454,51 @@ proc load*() =
 NIM
 run 5 run --trusted "$fixture"
 grep -Fx 'NF05 SVG dimensions must be between 1 and 4096' "$fixture/stderr"
+
+# The configure callback must run once, before load and before SDL creates a window.
+mkdir "$fixture/configured"
+cat > "$fixture/configured/main.nim" <<'NIM'
+import mink
+
+var configured = 0
+proc configure*() =
+  inc configured
+  mink.setTitle("Configuración")
+  mink.setWindowSize(901, 501)
+  mink.setResizable(true)
+  mink.setApplicationId("configure-test")
+  mink.setPersistentState(true)
+proc load*() =
+  doAssert configured == 1
+  doAssert mink.width() == 901 and mink.height() == 501
+  doAssert mink.isApplication()
+  mink.saveState("configured")
+  mink.quit()
+NIM
+export XDG_DATA_HOME="$fixture/config-data"
+run 0 run --trusted "$fixture/configured"
+grep -Fx configured "$XDG_DATA_HOME/neomink/state/configure-test/state.txt"
+
+cat > "$fixture/configured/main.nim" <<'NIM'
+import mink
+proc configure*() =
+  mink.setWindowSize(0, 450)
+NIM
+run 5 run --trusted "$fixture/configured"
+grep -Fx 'NF05 Dimensions must be between 1 and 4096' "$fixture/stderr"
+
+cat > "$fixture/configured/main.nim" <<'NIM'
+import mink
+proc configure*() =
+  mink.setPersistentState(true)
+NIM
+run 5 run --trusted "$fixture/configured"
+grep -Fx 'NF05 Persistent state needs an explicit project ID' "$fixture/stderr"
+
+cat > "$fixture/configured/main.nim" <<'NIM'
+import mink
+proc configure*() =
+  mink.clear(0, 0, 0, 255)
+NIM
+run 5 run --trusted "$fixture/configured"
+grep -F 'called outside its supported phase' "$fixture/stderr"

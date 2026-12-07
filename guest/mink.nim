@@ -1,3 +1,8 @@
+proc setTitle*(title: string) = discard
+proc setWindowSize*(width, height: int) = discard
+proc setResizable*(enabled: bool) = discard
+proc setApplicationId*(id: string) = discard
+proc setPersistentState*(enabled: bool) = discard
 proc log*(message: string) = discard
 proc quit*() = discard
 proc width*(): int = discard

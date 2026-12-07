@@ -6,7 +6,7 @@ import ./[guest_api, session]
 type
   ScriptError* = object of CatchableError
   Callback* = enum
-    load, keyPressed, keyReleased, keyRepeated, textEntered, textEditing, update, draw, shutdown
+    configure, load, keyPressed, keyReleased, keyRepeated, textEntered, textEditing, update, draw, shutdown
   Script* = object
     interpreter: Interpreter
     routines: array[Callback, PSym]

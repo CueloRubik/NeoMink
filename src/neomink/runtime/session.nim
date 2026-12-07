@@ -7,7 +7,7 @@ import ./audio
 type
   GameError* = object of CatchableError
   Phase* = enum
-    preparing, loading, handlingInput, updating, drawing, shuttingDown
+    preparing, configuring, loading, handlingInput, updating, drawing, shuttingDown
   TextureEntry = object
     native: ptr NativeTexture
     width, height, bytes: int
@@ -17,6 +17,8 @@ type
     phase*: Phase
     quitRequested*: bool
     width*, height*: int
+    windowConfig: Project
+    persistentState: bool
     root, applicationId, stateId: string
     held*: seq[string]
     audioState: AudioState
@@ -48,9 +50,54 @@ proc visibleLog(message: string): string =
 
 proc newSession*(project: Project): Session =
   Session(width: project.width, height: project.height, root: project.root,
-          applicationId: project.applicationId, stateId: project.stateId)
+          applicationId: project.applicationId, stateId: project.stateId,
+          windowConfig: project, persistentState: project.stateId.len != 0)
 
-proc log*(args: VmArgs) =
+proc setTitle*(session: Session; title: string) =
+  session.requirePhase("mink.setTitle", {configuring})
+  session.windowConfig.title = title
+
+proc setWindowSize*(session: Session; width, height: int) =
+  session.requirePhase("mink.setWindowSize", {configuring})
+  session.windowConfig.width = width
+  session.windowConfig.height = height
+
+proc setResizable*(session: Session; enabled: bool) =
+  session.requirePhase("mink.setResizable", {configuring})
+  session.windowConfig.resizable = enabled
+
+proc setApplicationId*(session: Session; id: string) =
+  session.requirePhase("mink.setApplicationId", {configuring})
+  try:
+    validateProjectId(id, "Invalid application ID")
+  except ProjectError as error:
+    raise newException(GameError, error.msg, error)
+  session.windowConfig.applicationId = id
+
+proc setPersistentState*(session: Session; enabled: bool) =
+  session.requirePhase("mink.setPersistentState", {configuring})
+  session.persistentState = enabled
+
+proc finishConfiguration*(session: Session): Project =
+  result = session.windowConfig
+  try:
+    result.validateWindow()
+  except ProjectError as error:
+    raise newException(GameError, error.msg, error)
+  if not session.persistentState:
+    result.stateId = ""
+  elif result.applicationId.len > 0:
+    result.stateId = result.applicationId
+  elif result.stateId.len == 0:
+    raise newException(GameError, "Persistent state needs an explicit project ID")
+  session.width = result.width
+  session.height = result.height
+  session.applicationId = result.applicationId
+  session.stateId = result.stateId
+
+proc log*(session: Session; args: VmArgs) =
+  if session.phase == configuring:
+    raise newException(GameError, "mink.log called outside its supported phase")
   stderr.writeLine(visibleLog(args.getString(0)))
 
 proc checkedInt*(value: float): BiggestInt =

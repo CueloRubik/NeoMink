@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.3** adds direct project entry through `main.nim` and a one-file default template. Installed NeoMink runs local projects without a separate Nim installation.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.4** adds project configuration in Nim. Installed NeoMink runs local projects without a separate Nim installation.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -32,12 +32,12 @@ Proposed defaults: title from the normalized project folder or package basename 
 
 ### 3. Optional configuration in Nim, not mandatory metadata
 
-Provide a proposed declarative configure callback, executed exactly once before window creation and before load:
+Alpha 4 supports a declarative `configure` callback that runs once before window creation and before `load`:
 
 ~~~nim
 import mink
 
-proc configure() =
+proc configure*() =
   mink.setTitle("My application")
   mink.setWindowSize(1000, 700)
   mink.setResizable(true)
@@ -48,7 +48,7 @@ proc draw*() =
   mink.clear(24, 24, 30, 255)
 ~~~
 
-These functions and configure are proposed APIs, not available in Alpha 2. Define their signatures, phase restrictions and error behavior in the API reference. The configuration phase must not expose graphics, audio, file dialogs, clipboard or other host side effects. Evaluate guest code only after trust confirmation, in the same supervised worker that will execute it. Refactor session initialization so configuration precedes window/audio creation without evaluating the script twice. Treat top-level Nim code as executable guest code; never run it in the launcher or during static package inspection.
+These functions are available from Alpha 4. Define their signatures, phase restrictions and error behavior in the API reference. The configuration phase must not expose graphics, audio, file dialogs, clipboard or other host side effects. Evaluate guest code only after trust confirmation, in the same supervised worker that will execute it. Refactor session initialization so configuration precedes window/audio creation without evaluating the script twice. Treat top-level Nim code as executable guest code; never run it in the launcher or during static package inspection.
 
 Resolution order: defaults, optional existing legacy manifest, then explicit configure values. Validate the final title, dimensions and identifiers with existing bounds and consistent errors. Preserve existing application IDs and game state namespaces exactly. New persistent projects must supply a stable explicit ID; do not derive state identity from a temporary extraction path or silently share state between unrelated projects. When migrating legacy projects, preserve old IDs and provide a documented migration example. Existing neomink.json and neoferret.json remain supported; malformed present manifests must fail clearly, not silently fall back. New templates must not generate a mandatory manifest.
 
@@ -172,6 +172,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 ## Documentation
 
 - [Development report 0.0.18–0.0.30](docs/status.md)
+- [0.1.0-alpha.4 release notes](docs/releases/0.1.0-alpha.4.md)
 - [0.1.0-alpha.3 release notes](docs/releases/0.1.0-alpha.3.md)
 - [0.1.0-alpha.2 release notes](docs/releases/0.1.0-alpha.2.md)
 - [0.1.0-alpha.1 release notes](docs/releases/0.1.0-alpha.1.md)

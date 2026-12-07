@@ -12,8 +12,18 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     interpreter.implementRoutine("neominkguest", "mink", name, proc (args {.inject.}: VmArgs) =
       body
     )
+  expose("setTitle"):
+    session.setTitle(args.getString(0))
+  expose("setWindowSize"):
+    session.setWindowSize(int(args.getInt(0)), int(args.getInt(1)))
+  expose("setResizable"):
+    session.setResizable(args.getInt(0) != 0)
+  expose("setApplicationId"):
+    session.setApplicationId(args.getString(0))
+  expose("setPersistentState"):
+    session.setPersistentState(args.getInt(0) != 0)
   expose("log"):
-    log(args)
+    session.log(args)
   expose("quit"):
     session.requestQuit()
   expose("width"):
