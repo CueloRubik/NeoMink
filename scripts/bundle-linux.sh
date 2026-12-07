@@ -28,7 +28,7 @@ cp -- "$nim/copying.txt" "$target/motor/licenses/Nim.txt"
 cp -- "$sdl/LICENSE.txt" "$target/motor/licenses/SDL3.txt"
 cp -- packaging/linux/neomink.xml packaging/linux/neomink-*.png "$target/Linux/"
 
-# Keep the first private codecs explicit and carry the notices from their
+# Keep the private codecs explicit and carry the notices from their
 # installed Ubuntu packages. Leave the OS ABI and graphics stack to the host.
 architecture="$(dpkg --print-architecture)"
 copy_codec() {
@@ -46,3 +46,15 @@ copy_codec() {
 printf 'SONAME\tPackage\tVersion\n' > "$target/motor/licenses/ubuntu-codecs.tsv"
 copy_codec libpng16-16t64 libpng16.so.16
 copy_codec libturbojpeg libturbojpeg.so.0
+
+copy_codec libwebp7 libwebp.so.7
+copy_codec libsharpyuv0 libsharpyuv.so.0
+copy_codec libvorbisfile3 libvorbisfile.so.3
+copy_codec libvorbis0a libvorbis.so.0
+copy_codec libogg0 libogg.so.0
+
+# RUNPATH on the engine covers its direct links. These codec libraries
+# also need to find their own links beside them after relocation.
+for soname in libwebp.so.7 libvorbisfile.so.3 libvorbis.so.0; do
+    patchelf --set-rpath '$ORIGIN' "$target/motor/lib/$soname"
+done

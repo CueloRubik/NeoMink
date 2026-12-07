@@ -71,7 +71,11 @@ def main():
             "resolved": dependencies(path, root, env if path == engine else private_env),
         }
     resolved = files["motor/neomink"]["resolved"]
-    for soname in ("libSDL3.so.0", "libpng16.so.16", "libturbojpeg.so.0"):
+    for soname in (
+        "libSDL3.so.0", "libpng16.so.16", "libturbojpeg.so.0",
+        "libwebp.so.7", "libsharpyuv.so.0",
+        "libvorbisfile.so.3", "libvorbis.so.0", "libogg.so.0",
+    ):
         expected = f"motor/lib/{soname}"
         if resolved.get(soname, {}).get("path") != expected:
             raise ValueError(f"The engine did not resolve {soname} from {expected}.")

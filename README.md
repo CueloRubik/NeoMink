@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.7** ships SDL3, the embedded Nim environment and private PNG/JPEG libraries in the Ubuntu 24.04 amd64 bundle. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.8** ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP and Ogg Vorbis libraries in the Ubuntu 24.04 amd64 bundle. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -153,7 +153,7 @@ Use `~/.local/bin/neomink` if the command is outside your PATH. With multiple ve
 
 ## Build and install
 
-Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, TurboJPEG, mpg123, libwebp, libvorbis, libFLAC and librsvg development files, and SDL3 3.2+ development files. Place them under `.deps/nim-2.2.4` and `.deps/sdl3`, or set `NEOMINK_NIM_ROOT` and `NEOMINK_SDL_ROOT`. Building can also use SDL3 from pkg-config. The Ubuntu bundler also requires the SDL3 shared library and license, plus the `libpng16-16t64` and `libturbojpeg` runtime packages with their distribution notices. These are packaging-host requirements.
+Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, TurboJPEG, mpg123, libwebp, libvorbis, libFLAC and librsvg development files, and SDL3 3.2+ development files. Place them under `.deps/nim-2.2.4` and `.deps/sdl3`, or set `NEOMINK_NIM_ROOT` and `NEOMINK_SDL_ROOT`. Building can also use SDL3 from pkg-config. The Ubuntu bundler also requires the SDL3 shared library and license, plus `patchelf` and the runtime packages listed in `scripts/bundle-linux.sh`, with their distribution notices. These are packaging-host requirements.
 
 ```sh
 ./scripts/build.sh
@@ -165,12 +165,13 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, libpng 1.6, 
 ./build/NeoMink/Install-NeoMink
 ```
 
-The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG and third-party notices. The installer and launcher still use system Python 3. The runtime still uses host libraries including Cairo, Pango, zlib, mpg123, libwebp, libvorbis, libFLAC and librsvg. The launcher uses Zenity for graphical file selection and Bubblewrap for optional isolated execution. The installed menu entry and `.mink` file association use the existing application and package artwork.
+The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG, WebP and Ogg Vorbis libraries with third-party notices. The installer and launcher still use system Python 3. The runtime still uses host libraries including Cairo, Pango, zlib, mpg123, libFLAC and librsvg. The launcher uses Zenity for graphical file selection and Bubblewrap for optional isolated execution. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
 To collect the automated Pre-Alpha results from an existing Linux build, run `./tests/pre-alpha.sh "$PWD/build/pre-alpha-results"` with Bubblewrap available. See the [Alpha readiness checklist](docs/alpha-readiness.md) for desktop and media checks.
 
 ## Documentation
 
+- [0.1.0-alpha.8 release notes](docs/releases/0.1.0-alpha.8.md)
 - [0.1.0-alpha.7 release notes](docs/releases/0.1.0-alpha.7.md)
 - [Punto de continuación y trabajo pendiente](docs/continuacion.md)
 - [0.1.0-alpha.6 release notes](docs/releases/0.1.0-alpha.6.md)
