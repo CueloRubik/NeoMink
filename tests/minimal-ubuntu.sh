@@ -15,7 +15,7 @@ install -m 644 -- examples/png-gallery/assets/neomink.png examples/photo-study/a
 docker build --tag neomink-minimal-ubuntu:24.04 - <<'DOCKERFILE'
 FROM ubuntu:24.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       python3 libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
       libflac12t64 libvorbisfile3 libmpg123-0t64 libwebp7 librsvg2-2 fonts-dejavu-core \
     && find /usr/lib -name 'libpng16.so.16*' -delete \
@@ -70,11 +70,11 @@ proc load*() =
 NIM
 
 "$launcher" doctor --project "$HOME/project/main.nim"
-"$launcher" run --trusted "$HOME/project/main.nim" | grep -F 'PNG and JPEG decoded'
+"$launcher" run --trusted "$HOME/project/main.nim" 2>&1 | grep -Fx 'PNG and JPEG decoded'
 "$launcher" pack "$HOME/project" -o "$HOME/project.mink"
 "$launcher" export "$HOME/project.mink" -o "$HOME/portable.zip"
 "$launcher" verify-export "$HOME/portable.zip"
 "$launcher" extract-export "$HOME/portable.zip" -o "$HOME/portable"
-"$HOME/portable/NeoMink" run --trusted "$HOME/portable/project/project.mink" |
-    grep -F 'PNG and JPEG decoded'
+"$HOME/portable/NeoMink" run --trusted "$HOME/portable/project/project.mink" 2>&1 |
+    grep -Fx 'PNG and JPEG decoded'
 VERIFY
