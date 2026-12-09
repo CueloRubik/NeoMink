@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Beta 1
+
+El comando público del motor es `mink`. El instalador conserva `neomink` para scripts existentes y las dos entradas comparten el selector de versiones. NeoMink continúa como nombre de la aplicación. VS Code selecciona `mink` por defecto y conserva compatibilidad con instalaciones anteriores.
+
+La API existente entra en estabilización. Los proyectos pueden empaquetar fuentes TTF y OTF y leerlas como datos. La carga, el dibujo y la medición con fuentes del proyecto están previstos para 1.1.0. Beta 2 mantiene la validación gráfica y en sistemas limpios.
+
 ## Candidata Alpha 26
 
 Alpha 26 añade el formato `.deb` al constructor. Usa un escritor nativo de `ar` y `tar` y genera el paquete para Ubuntu 24.04 amd64 a partir del mismo proyecto y runtime que los formatos portátiles. El paquete añade su entrada del menú, icono y comando, y mantiene la identidad de guardado fuera del árbol instalado.

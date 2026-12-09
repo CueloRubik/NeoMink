@@ -1,7 +1,7 @@
 "use strict";
 const vscode = require("vscode");
 const path = require("node:path");
-const {access, constants} = require("node:fs/promises");
+const {access, constants, stat} = require("node:fs/promises");
 const {api, callbacks, keys, modifiers, mouseButtons, signature} = require("./catalog");
 const {canonical, codeOnly, declarations, imports, isGameSource, callbackIssues, callContext} = require("./model");
 
@@ -322,6 +322,7 @@ async function startTask(label,args,root) {
       for (const directory of search) {
         const candidate = path.resolve(directory, name);
         try {
+          if (!(await stat(candidate)).isFile()) continue;
           await access(candidate, constants.X_OK);
           executable = candidate;
           break;

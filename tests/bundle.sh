@@ -103,7 +103,7 @@ PY
 status=0
 "$launcher" verify "$temporary/danado.mink" > "$temporary/error.log" 2>&1 || status=$?
 test "$status" -eq 3
-grep -F "Bad CRC-32" "$temporary/error.log"
+grep -F "CRC does not match" "$temporary/error.log"
 
 native="$bundle/NeoMink-Desktop"
 for package in juego.mink anterior.mink legacy.nfapp migracion.nfp migracion.nfgame; do
@@ -773,7 +773,7 @@ NIM
 "$launcher" verify-export "$temporary/Built Café.zip"
 "$launcher" extract-export "$temporary/Built Café.zip" -o "$temporary/Built from ZIP"
 timeout 30s env PATH=/nonexistent "$temporary/Built Café/Run-NeoMink"
-timeout 30s env PATH=/nonexistent "$temporary/Built from ZIP/Run-NeoMink" \
+timeout 30s env PATH=/nonexistent "$temporary/Built from ZIP/Run-NeoMink" 2>&1 \
     | grep -Fx 'restored built application state'
 
 # Build without tar, ar or dpkg-deb in PATH, then inspect with the system tools.
@@ -786,7 +786,7 @@ dpkg-deb --extract "$temporary/built.deb" "$temporary/Debian root"
 test -x "$temporary/Debian root/usr/bin/neomink-built-identity"
 test -f "$temporary/Debian root/usr/share/applications/neomink-built-identity.desktop"
 timeout 30s env PATH=/nonexistent \
-    "$temporary/Debian root/opt/neomink-built-identity/Run-NeoMink" \
+    "$temporary/Debian root/opt/neomink-built-identity/Run-NeoMink" 2>&1 \
     | grep -Fx 'restored built application state'
 
 root="$XDG_DATA_HOME/neomink"
