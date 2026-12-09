@@ -168,3 +168,12 @@ proc mouseButton*(display: ptr Display; state: MouseState; button: int): bool =
 proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])
   require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))
+
+
+proc promptText*(title, hint: string): string =
+  var path: cstring
+  let status = pathPromptNative(addr path, title.cstring, hint.cstring)
+  require(status >= 0)
+  if status == 1:
+    defer: freeNativePath(path)
+    result = $path
