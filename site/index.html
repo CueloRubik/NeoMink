@@ -28,7 +28,7 @@
     </header>
     <section>
       <h2>Get started</h2>
-      <p>Download the Linux archive and <code>SHA256SUMS</code> from the same Release. Verify the download, extract it, and run <code>Install-NeoMink</code> from the extracted directory.</p>
+      <p>Download the Linux archive, <code>SHA256SUMS</code>, and <code>dependencies.json</code> from the same Release. In the download directory, run <code>sha256sum --check SHA256SUMS</code>. Extract the verified archive and run <code>Install-NeoMink</code> from the extracted directory.</p>
       <pre><code>mink new --app MyApp
 mink check MyApp
 mink run --trusted MyApp</code></pre>
