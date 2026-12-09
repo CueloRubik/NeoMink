@@ -1,5 +1,6 @@
-import std/[json, os, posix, strutils]
+import std/[json, os, posix, sequtils, strutils]
 import ../project/probe
+import ../runtime/audio
 
 const
   doctorUsage* = "Usage: mink doctor [--json] [--project <path>] [--sandbox]"
@@ -18,6 +19,8 @@ proc reportInstallation*(engine, version, project: string): tuple[status: int, r
     let available = fileExists(motor / "lib" / library)
     dependencies[library] = %available
     completeCodecs = completeCodecs and available
+  let drivers = availableAudioDrivers()
+  let hasPlayback = drivers.anyIt(it in playbackDrivers)
   let checks = %*{
     "engine": engineAvailable, "nimRuntime": fileExists(motor / "runtime/nim/system.nim"),
     "guestApi": fileExists(motor / "runtime/guest/mink.nim"), "sdl3": fileExists(motor / "lib/libSDL3.so.0"),
@@ -26,7 +29,7 @@ proc reportInstallation*(engine, version, project: string): tuple[status: int, r
     "fallbackFont": fileExists(motor / "fonts/DejaVuSans.ttf"),
     "runtimeNotices": fileExists(motor / "licenses/Nim.txt") and
       fileExists(motor / "licenses/SDL3.txt") and fileExists(motor / "licenses/DejaVu.txt"),
-    "mediaCodecs": completeCodecs
+    "mediaCodecs": completeCodecs, "audioPlayback": hasPlayback
   }
   for _, check in checks:
     if not check.getBool(): result.status = 6
@@ -34,6 +37,7 @@ proc reportInstallation*(engine, version, project: string): tuple[status: int, r
   let currentVersion = if engineAvailable: %version else: newJNull()
   result.report = %*{
     "version": currentVersion, "checks": checks, "detail": detail, "mediaLibraries": dependencies,
+    "audio": {"drivers": drivers, "requestedDriver": getEnv("SDL_AUDIO_DRIVER")},
     "desktop": {"x11Session": existsEnv("DISPLAY") and getEnv("DISPLAY").len != 0,
                 "waylandSession": existsEnv("WAYLAND_DISPLAY") and getEnv("WAYLAND_DISPLAY").len != 0,
                 "zenity": findExe("zenity").len != 0}
@@ -76,6 +80,11 @@ proc runDoctor*(args: openArray[string]; engine, version: string): int =
   let session = if desktop["waylandSession"].getBool(): "Wayland"
                 elif desktop["x11Session"].getBool(): "X11" else: "not detected"
   echo "Desktop session: ", session
+  let audio = report["audio"]
+  let drivers = audio["drivers"].getElems().mapIt(it.getStr())
+  echo "SDL audio drivers: ", drivers.join(", ")
+  if audio["requestedDriver"].getStr().len != 0:
+    echo "Audio override: ", audio["requestedDriver"].getStr()
   if report["detail"].kind != JNull: echo report["detail"].getStr()
   if project.len != 0:
     let check = report["project"]

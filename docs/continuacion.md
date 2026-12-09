@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Beta 2
+
+El paquete de Linux compila SDL con PipeWire, PulseAudio y ALSA. El empaquetador valida que SDL incluya alguna salida real. El diagnóstico de Mink informa las salidas compiladas y cualquier selección forzada por `SDL_AUDIO_DRIVER`. El motor registra un mensaje por ejecución si SDL falla al abrir la salida.
+
+La prueba de WAV usa PCM mono de 32 kHz como los recursos de Umbracrypt y comprueba las muestras que entrega el mezclador. Las [notas de Beta.2](releases/1.0.0-beta.2.md) registran la validación. RC.1 queda como el siguiente hito del [plan hasta 1.0.0](plan-1.0.0.md).
+
 ## Candidata Beta 1
 
 El comando público del motor es `mink`. El instalador conserva `neomink` para scripts existentes y las dos entradas comparten el selector de versiones. NeoMink continúa como nombre de la aplicación. VS Code selecciona `mink` por defecto y conserva compatibilidad con instalaciones anteriores.

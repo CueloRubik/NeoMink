@@ -20,7 +20,10 @@ void *neomink_audio_play(int channels, int frequency, const void *samples, int l
         !SDL_PutAudioStreamData(stream, samples, length) ||
         !SDL_FlushAudioStream(stream) ||
         !SDL_ResumeAudioStreamDevice(stream)) {
+        char error[512];
+        SDL_strlcpy(error, SDL_GetError(), sizeof(error));
         SDL_DestroyAudioStream(stream);
+        SDL_SetError("%s", error);
         return NULL;
     }
     return stream;

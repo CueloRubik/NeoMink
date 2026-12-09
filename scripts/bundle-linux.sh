@@ -99,3 +99,10 @@ This directory contains the corresponding Ubuntu source package.
 Run dpkg-source -x mpg123_*.dsc to unpack it.
 An ABI-compatible modified build can replace motor/lib/libmpg123.so.0.
 NOTICE
+
+# SDL's test drivers work in CI but cannot send audio to a user's speakers.
+audio_drivers="$("$target/NeoMink-Desktop" --audio-drivers)"
+if ! grep -Exq 'pipewire|pulseaudio|alsa|jack|sndio|oss' <<< "$audio_drivers"; then
+    echo 'SDL3 lacks a Linux playback driver. Build it with PipeWire, PulseAudio or ALSA.' >&2
+    exit 1
+fi

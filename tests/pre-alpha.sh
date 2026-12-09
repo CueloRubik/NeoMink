@@ -46,7 +46,7 @@ run_check() {
     esac
 }
 
-for suite in home integration app sdk bundle; do
+for suite in home integration audio app sdk bundle; do
     run_check "$suite" "./tests/$suite.sh"
 done
 

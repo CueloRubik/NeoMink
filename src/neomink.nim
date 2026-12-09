@@ -3,10 +3,10 @@ import neomink/desktop/[launcher, recent]
 import neomink/install/doctor
 import neomink/platform/display
 import neomink/project/[application_spec, config, packages, package_writer, portable_export, portable_format, portable_import, probe, templates]
-import neomink/runtime/[loop, script, session, worker]
+import neomink/runtime/[audio, loop, script, session, worker]
 
 const
-  version = "NeoMink 1.0.0-beta.1"
+  version = "NeoMink 1.0.0-beta.2"
   usage = """
 Usage:
   mink --help
@@ -66,6 +66,8 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args == @["--audio-drivers"]:
+    for name in availableAudioDrivers(): echo name
   elif args[0] == "doctor":
     try:
       return runDoctor(args[1..^1], getAppFilename(), version)

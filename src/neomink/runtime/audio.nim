@@ -8,7 +8,7 @@ type
     stream: pointer
     bytes: int
   AudioState* = object
-    initialized: bool
+    initialized, warned: bool
     sounds: Table[int, PcmClip]
     voices: Table[int, VoiceEntry]
     nextSound, nextVoice, soundBytes, voiceBytes: int
@@ -17,6 +17,22 @@ const
   voiceByteLimit = 32 * 1024 * 1024
   totalSoundLimit = 32 * 1024 * 1024
   voiceLimit = 16
+
+const playbackDrivers* = ["pipewire", "pulseaudio", "alsa", "jack", "sndio", "oss"]
+
+proc nativeDriverCount(): cint {.importc: "SDL_GetNumAudioDrivers", cdecl.}
+proc nativeDriver(index: cint): cstring {.importc: "SDL_GetAudioDriver", cdecl.}
+proc nativeError(): cstring {.importc: "SDL_GetError", cdecl.}
+
+proc availableAudioDrivers*(): seq[string] =
+  for index in 0..<nativeDriverCount():
+    let name = nativeDriver(index)
+    if name != nil: result.add($name)
+
+proc warnAudio(audio: var AudioState) =
+  if not audio.warned:
+    audio.warned = true
+    stderr.writeLine("NeoMink audio: " & $nativeError())
 
 proc initNative(): bool {.importc: "neomink_audio_init", cdecl.}
 proc quitNative() {.importc: "neomink_audio_quit", cdecl.}
@@ -64,10 +80,14 @@ proc playSound*(audio: var AudioState; id: int; gain: float): int =
       audio.voiceBytes + clip.samples.len > voiceByteLimit: return 0
   if not audio.initialized:
     audio.initialized = initNative()
-    if not audio.initialized: return 0
+    if not audio.initialized:
+      audio.warnAudio()
+      return 0
   let stream = playNative(cint(clip.channels), cint(clip.frequency), unsafeAddr clip.samples[0],
                           cint(clip.samples.len), cfloat(gain))
-  if stream == nil: return 0
+  if stream == nil:
+    audio.warnAudio()
+    return 0
   inc audio.nextVoice
   result = audio.nextVoice
   audio.voices[result] = VoiceEntry(stream: stream, bytes: clip.samples.len)

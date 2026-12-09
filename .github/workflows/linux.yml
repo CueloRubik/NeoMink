@@ -27,7 +27,8 @@ jobs:
           sudo apt-get "${apt_options[@]}" update
           sudo apt-get "${apt_options[@]}" install -y zlib1g-dev libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libfontconfig-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
-            libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
+            libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston \
+            libpipewire-0.3-dev libpulse-dev libasound2-dev
       - name: Download the matching mpg123 source package
         shell: bash
         run: |
@@ -59,7 +60,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 https://github.com/libsdl-org/SDL/releases/download/release-3.2.0/SDL3-3.2.0.tar.gz | tar -xz -C .deps
           cmake -S .deps/SDL3-3.2.0 -B .deps/sdl-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/.deps/sdl3" \
-            -DCMAKE_INSTALL_LIBDIR=lib -DSDL_INSTALL=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
+            -DCMAKE_INSTALL_LIBDIR=lib -DSDL_INSTALL=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF \
+            -DSDL_PIPEWIRE=ON -DSDL_PULSEAUDIO=ON -DSDL_ALSA=ON
           cmake --build .deps/sdl-build --parallel 2
           cmake --install .deps/sdl-build
           install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
