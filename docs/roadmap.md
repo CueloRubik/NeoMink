@@ -76,21 +76,8 @@ Review the runtime structure and public API after roughly three feature versions
 - Check older imports and packages, failure handling, cleanup and the recommended syntax in new templates. Prioritize regressions found during the review.
 - Consolidate repeated logic and separate responsibilities where it reduces coupling. Each release should complete one coherent change with compatibility checks, release notes and a recorded verification status.
 
-## Release stages
+## Planned releases through 1.0.0
 
-The draft 0.1 profile defines a conformance target. It sets no release date or fixed count of Pre-Alpha, Alpha or Beta releases. The following sequence is a planning estimate, with promotion based on verification.
+The [1.0.0 release plan](plan-1.0.0.md) records the eight planned milestones after Alpha 22, including seven prerelease candidates and the stable release. The draft 0.1 profile remains a technical conformance reference. Promotion depends on the acceptance criteria and the Linux distribution checks.
 
-| Stage | Planning estimate | Exit criteria |
-|---|---|---|
-| Pre-Alpha | 0.0.64 was the final Pre-Alpha in this cycle | Build and test the pending stack on Linux, fix compatibility and launcher issues, and prepare worker isolation and a reproducible installation. Verify the planned frontend and clean-host distribution conditions before publishing a conforming 0.1 build. |
-| 0.1.0 Alpha | 0.1.0-alpha.5, with further candidates as needed | Exercise the SDK, worker limits, packaging and recovery with real projects. Resolve launch blockers and document API changes before freezing the feature set. |
-| 0.1.0 Beta | Two candidate releases, beta.1–beta.2 | Keep the API stable, fix regressions, validate upgrades and older packages, and verify the installer on clean Linux systems. |
-| 0.1.0 stable | Optional release candidate before publication | Confirm the final conformance suite and publish reproducible Linux artifacts. |
-
-Android and the native C ABI have their own milestones. The estimate above covers the first Linux release. See [Alpha readiness](alpha-readiness.md) for the validation and promotion gates.
-
-## Scope of 1.0
-
-The original estimate was 18–22 releases from 0.0.36 through 1.0.0. Twenty additional Pre-Alpha iterations through 0.0.60 have expanded that sequence. The remaining count depends on Linux verification, the planned Alpha and Beta candidates, and stabilization of the SDK.
-
-1.0.0 is the target for a complete, supported Linux SDK. Its scope is a stable API, a reliable editor-to-package workflow, worker isolation with explicit host access, reproducible installation and upgrades, compatibility guidance, and tested samples and documentation. Android and expanded native integration retain separate readiness criteria. A major 2.0 is appropriate for an intentional incompatible change, rather than a required step for completing the Linux feature set.
+Android and the expanded native C ABI retain their own milestones. Stable publication and the permanent branches follow the [release process](release-process.md).

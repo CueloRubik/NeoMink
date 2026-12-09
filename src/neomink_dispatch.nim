@@ -9,6 +9,12 @@ proc main(args: seq[string]): int =
   let root = getAppFilename().parentDir
   let command = if args.len > 0: args[0] else: ""
   case command
+  of "--check-install-source":
+    if args.len != 2: return usage("--check-install-source <directory>")
+    validateInstallSource(args[1])
+  of "--check-version":
+    if args.len != 2: return usage("--check-version <version>")
+    validateInstallVersion(args[1])
   of "versions":
     if args.len != 1 and args != @["versions", "--json"]:
       return usage("versions [--json]")

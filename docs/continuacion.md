@@ -4,7 +4,7 @@
 
 Alpha 22 activa la pantalla SDL desde el acceso instalado y las asociaciones de archivos. La entrada nativa conserva los proyectos recientes en el mismo JSON, abre carpetas, `main.nim` y paquetes y conserva la confirmación de ejecución. El selector ofrece Zenity cuando está disponible y un diálogo SDL cuando falta.
 
-Los runtimes instalados anteriormente conservan la entrada gráfica que ya usaban. El instalador, el aislamiento y la CLI de diagnóstico siguen en Python. El próximo bloque puede avanzar en el instalador. La suite completa de escritorio queda para el cierre del bloque.
+Los runtimes instalados anteriormente conservan la entrada gráfica que ya usaban. El instalador de Alpha 22 ya delega en el binario nativo la comprobación del paquete, la validación de la versión y la activación. El instalador en sí, el aislamiento y parte del diagnóstico siguen en Python. Alpha 23 migrará el instalador. Consulta el [plan por versiones hasta 1.0.0](plan-1.0.0.md). La suite completa se reserva para el cierre del bloque.
 
 ## Candidata Alpha 21
 

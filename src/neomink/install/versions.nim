@@ -79,19 +79,28 @@ proc executable(path: string): bool =
 proc requireBundleFile(path: string) =
   if not S_ISREG(mode(path)): refuse("Incomplete NeoMink bundle: " & path)
 
-proc validateBundle(folder: string) =
+proc validateBundle(folder: string; nativeCli = false) =
   for directory in ["motor", "Linux"]:
     if not S_ISDIR(mode(folder / directory)):
       refuse("Incomplete NeoMink bundle: " & (folder / directory))
   for name in regularFiles: requireBundleFile(folder / name)
   let helper = folder / "neomink_export.py"
   let desktop = folder / "NeoMink-Desktop"
-  requireBundleFile(if mode(helper) != 0: helper else: desktop)
+  let hasLegacyHelper = not nativeCli and mode(helper) != 0
+  requireBundleFile(if hasLegacyHelper: helper else: desktop)
   for icon in ["neomink-app-008", "neomink-project-014"]:
     for size in [32, 48, 64, 128, 256]:
       requireBundleFile(folder / "Linux" / (icon & "-" & $size & ".png"))
-  if mode(helper) == 0 and not executable(desktop):
-    refuse("NeoMink executable lacks execute permission: " & desktop)
+  for path in [folder / "NeoMink", folder / "motor/neomink", desktop]:
+    if path == desktop and hasLegacyHelper: continue
+    if not executable(path): refuse("NeoMink executable lacks execute permission: " & path)
+
+proc validateInstallVersion*(version: string) =
+  if versionOf(version).name.len == 0: refuse("The bundle reported an invalid version.")
+
+proc validateInstallSource*(folder: string) =
+  if not S_ISDIR(mode(folder)): refuse("Incomplete NeoMink bundle: " & folder)
+  validateBundle(folder, nativeCli = true)
 
 proc matchesReceipt(path, version: string): bool =
   if not S_ISREG(mode(path)): return false

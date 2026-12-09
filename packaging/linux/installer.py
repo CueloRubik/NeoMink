@@ -9,7 +9,7 @@ import tempfile
 sys.dont_write_bytecode = True
 from neomink_dispatch import (
     BUNDLE_SCRIPTS, CURRENT, DISPATCHER, ICON_SIZES, ICONS, INSTALL_RECEIPT,
-    activate, managed_link, replace_link, valid_version, validate_bundle,
+    managed_link, replace_link,
 )
 
 SOURCE = Path(__file__).resolve().parent
@@ -68,18 +68,26 @@ def refresh(command, *args):
             print(f"NeoMink: desktop integration warning ({command}): {error}", file=sys.stderr)
 
 
+def dispatcher_call(path, *arguments):
+    completed = subprocess.run([path, *arguments], capture_output=True, text=True, timeout=5)
+    if completed.returncode:
+        message = completed.stderr.strip().removeprefix("NeoMink: ")
+        raise ValueError(message or f"NeoMink dispatcher exited with status {completed.returncode}.")
+
+
 def install():
-    validate_bundle(SOURCE, native_cli=True)
     dispatcher_source = SOURCE / "NeoMink-Dispatch"
     if (not managed_dispatcher(dispatcher_source)
             or not os.access(dispatcher_source, os.X_OK)):
         raise ValueError(f"Missing NeoMink dispatcher executable: {dispatcher_source}")
+    dispatcher_call(dispatcher_source, "--check-install-source", SOURCE)
     version_message = subprocess.check_output(
         [SOURCE / "NeoMink-Desktop", "--version"], text=True, timeout=5,
     ).split()
-    if len(version_message) < 2 or not valid_version(version_message[1]):
+    if len(version_message) < 2 or version_message[0] != "NeoMink":
         raise ValueError("The bundle reported an invalid version.")
     version = version_message[1]
+    dispatcher_call(dispatcher_source, "--check-version", version)
     root = (DATA / "neomink").resolve()
     root.mkdir(parents=True, exist_ok=True)
     link = BIN / "neomink"
@@ -93,7 +101,7 @@ def install():
     if destination.is_symlink():
         raise ValueError(f"Installation directory is a symbolic link: {destination}")
     if destination.exists():
-        validate_bundle(destination, native_cli=True)
+        dispatcher_call(dispatcher_source, "--check-install-source", destination)
         write_receipt(destination, INSTALL_RECEIPT, version)
         write_receipt(destination, NATIVE_RECEIPT, version)
         write_receipt(destination, DESKTOP_RECEIPT, version)
@@ -106,7 +114,7 @@ def install():
             shutil.copy2(SOURCE / "NeoMink-Desktop", staged / "NeoMink-Desktop")
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
-            validate_bundle(staged, native_cli=True)
+            dispatcher_call(dispatcher_source, "--check-install-source", staged)
             write_receipt(staged, INSTALL_RECEIPT, version)
             write_receipt(staged, NATIVE_RECEIPT, version)
             write_receipt(staged, DESKTOP_RECEIPT, version)
@@ -132,7 +140,7 @@ def install():
         put(entry, desktop)
     put(dispatcher_source, dispatcher)
     replace_link(link, dispatcher)
-    activate(root, version)
+    dispatcher_call(dispatcher, "use", version)
 
     refresh("gtk-update-icon-cache", "--force", "--ignore-theme-index", theme)
     refresh("update-desktop-database", DATA / "applications")
