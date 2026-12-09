@@ -1,8 +1,7 @@
 import std/[json, os, posix, strutils, tempfiles, unicode]
+import ../platform/private_file
 import ../project/selection
 
-{.compile: "recent_linux.c".}
-proc openRecent(path: cstring; lock: cint): cint {.importc: "neomink_open_recent", cdecl.}
 proc replaceRecent(source, target: cstring): cint {.importc: "rename", header: "<stdio.h>".}
 
 const
@@ -19,7 +18,7 @@ proc usablePath(path: string): bool =
   path.len in 1..pathLimit and '\0' notin path and validateUtf8(path) == -1 and path.isAbsolute()
 
 proc readHistory(target: string): seq[string] =
-  let fd = openRecent(target.cstring, 0)
+  let fd = openPrivateFile(target)
   if fd < 0: return
   var input: File
   if not input.open(FileHandle(fd), fmRead):
@@ -51,7 +50,7 @@ proc rememberRecent*(source: string) =
   let target = recentPath()
   try:
     createDir(target.parentDir)
-    let lock = openRecent((target & ".lock").cstring, 1)
+    let lock = openPrivateFile(target & ".lock", lock = true)
     if lock < 0: return
     defer: discard posix.close(lock)
     var updated = @[selected]

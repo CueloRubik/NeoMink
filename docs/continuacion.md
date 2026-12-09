@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 23
+
+Alpha 23 parte de Alpha 22 e instala NeoMink con un ejecutable nativo por usuario. Conserva la ruta del lanzador, el registro de la asociación `.mink` y los iconos. Copia cada nueva versión en una carpeta temporal, valida el contenido y cambia la versión activa al final. Las instalaciones anteriores y los datos guardados permanecen disponibles para la reversión.
+
+Se comprobó en directorios temporales con un motor de prueba la instalación sin Python en la ruta, un fallo durante el registro de escritorio, el reintento y la reversión. Alpha 24 continúa con el [plan hasta 1.0.0](plan-1.0.0.md). La validación completa de un paquete oficial en sistemas limpios sigue en el plan de las betas.
+
 ## Candidata Alpha 22
 
 Alpha 22 activa la pantalla SDL desde el acceso instalado y las asociaciones de archivos. La entrada nativa conserva los proyectos recientes en el mismo JSON, abre carpetas, `main.nim` y paquetes y conserva la confirmación de ejecución. El selector ofrece Zenity cuando está disponible y un diálogo SDL cuando falta.

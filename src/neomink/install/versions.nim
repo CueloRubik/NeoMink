@@ -17,16 +17,19 @@ type
     entries: seq[Installation]
 
 const
-  receiptName = ".neomink-install-v1"
-  nativeReceiptName = ".neomink-native-cli-v1"
-  desktopReceiptName = ".neomink-native-desktop-v1"
+  receiptName* = ".neomink-install-v1"
+  nativeReceiptName* = ".neomink-native-cli-v1"
+  desktopReceiptName* = ".neomink-native-desktop-v1"
+  launcherFiles* = ["NeoMink", "NeoMink-Desktop", "neomink_package.py", "neomink_worker.py"]
+  iconNames* = ["neomink-app-008", "neomink-project-014"]
+  iconSizes* = [32, 48, 64, 128, 256]
   regularFiles = ["NeoMink", "neomink_package.py", "neomink_worker.py",
                   "motor/neomink", "motor/runtime/nim/system.nim",
                   "motor/runtime/guest/mink.nim", "motor/lib/libSDL3.so.0", "Linux/neomink.xml"]
 
-proc renameLink(source, destination: cstring): cint {.importc: "rename", header: "<stdio.h>".}
+proc renameNative(source, destination: cstring): cint {.importc: "rename", header: "<stdio.h>".}
 
-proc refuse(message: string) {.noreturn.} =
+proc refuse*(message: string) {.noreturn.} =
   raise newException(InstallationError, message)
 
 proc versionOf(name: string): Version =
@@ -67,13 +70,13 @@ proc compareVersions(a, b: Version): int =
     if result != 0: return
   result = cmp(a.qualifier.len, b.qualifier.len)
 
-proc mode(path: string): Mode =
+proc mode*(path: string): Mode =
   var data: Stat
   if lstat(path.cstring, data) == 0: return data.st_mode
   let error = osLastError()
   if error notin [OSErrorCode(ENOENT), OSErrorCode(ENOTDIR)]: raiseOSError(error, path)
 
-proc executable(path: string): bool =
+proc executable*(path: string): bool =
   S_ISREG(mode(path)) and access(path.cstring, X_OK) == 0
 
 proc requireBundleFile(path: string) =
@@ -88,8 +91,8 @@ proc validateBundle(folder: string; nativeCli = false) =
   let desktop = folder / "NeoMink-Desktop"
   let hasLegacyHelper = not nativeCli and mode(helper) != 0
   requireBundleFile(if hasLegacyHelper: helper else: desktop)
-  for icon in ["neomink-app-008", "neomink-project-014"]:
-    for size in [32, 48, 64, 128, 256]:
+  for icon in iconNames:
+    for size in iconSizes:
       requireBundleFile(folder / "Linux" / (icon & "-" & $size & ".png"))
   for path in [folder / "NeoMink", folder / "motor/neomink", desktop]:
     if path == desktop and hasLegacyHelper: continue
@@ -134,28 +137,30 @@ proc lookupRuntime(root, name: string): InstalledRuntime =
     result.nativeDesktop = true
   result.launcher = launcher
 
-proc currentVersion(root: string): string =
-  let current = root / "current"
-  let currentMode = mode(current)
-  if currentMode == 0: return
-  if not S_ISLNK(currentMode):
-    refuse("A different executable already exists at " & current)
-  let target = absolutePath(expandSymlink(current), root).normalizedPath()
+proc managedVersion*(link, root: string; allowDispatcher = false): string =
+  let linkMode = mode(link)
+  if linkMode == 0: return
+  if not S_ISLNK(linkMode):
+    refuse("A different executable already exists at " & link)
+  let target = absolutePath(expandSymlink(link), link.parentDir).normalizedPath()
+  if allowDispatcher and target.extractFilename == "dispatch" and
+      dirExists(target.parentDir) and expandFilename(target.parentDir) == root:
+    return
   let folder = target.parentDir
   if target.extractFilename != "NeoMink" or versionOf(folder.extractFilename).name.len == 0 or
       (folder.parentDir != root and
        (not dirExists(folder.parentDir) or expandFilename(folder.parentDir) != root)):
-    refuse("Not a managed NeoMink link: " & current)
+    refuse("Not a managed NeoMink link: " & link)
   folder.extractFilename
 
 proc activeRuntime*(root: string): InstalledRuntime =
-  let name = currentVersion(root)
+  let name = managedVersion(root / "current", root)
   if name.len == 0:
     refuse("No active runtime. Run neomink versions, then neomink use <version>.")
   lookupRuntime(root, name)
 
 proc inventory(root: string): Inventory =
-  result.active = currentVersion(root)
+  result.active = managedVersion(root / "current", root)
   var names = initHashSet[string]()
   for _, name in walkDir(root, relative = true): names.incl(name)
   if result.active.len != 0: names.incl(result.active)
@@ -204,13 +209,21 @@ proc recoveryVersion(root: string; older: bool): string =
   refuse(if older: "No older NeoMink installation is available."
          else: "No complete NeoMink installation is available.")
 
+proc replacePath*(source, target: string) =
+  if renameNative(source.cstring, target.cstring) != 0:
+    raiseOSError(osLastError(), target)
+
+proc replaceLink*(path, target: string) =
+  createDir(path.parentDir)
+  let staged = createTempDir(".neomink-link-", "", path.parentDir)
+  defer: removeDir(staged)
+  let link = staged / "link"
+  createSymlink(target, link)
+  replacePath(link, path)
+
 proc activateRuntime*(root, requested: string; older = false): string =
   result = if older or requested == "--latest": recoveryVersion(root, older) else: requested
   let target = lookupRuntime(root, result).launcher
-  discard currentVersion(root)
-  let staged = createTempDir(".neomink-link-", "", root)
-  defer: removeDir(staged)
-  let link = staged / "current"
-  createSymlink(target, link)
-  if renameLink(link.cstring, (root / "current").cstring) != 0:
-    raiseOSError(osLastError(), root / "current")
+  let current = root / "current"
+  discard managedVersion(current, root)
+  replaceLink(current, target)

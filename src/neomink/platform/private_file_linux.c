@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int neomink_open_recent(const char *path, int lock)
+int neomink_open_private_file(const char *path, int lock)
 {
     int flags = O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK;
     flags |= lock ? O_CREAT | O_RDWR : O_RDONLY;

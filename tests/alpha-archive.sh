@@ -29,7 +29,7 @@ PATH=/nonexistent "$bundle/NeoMink-Desktop" new --app "$native_project" || statu
 test "$status" -eq 3
 grep -Fx 'keep me' "$native_project/main.nim"
 test -z "$(find "$fixture" -name '.neomink-project-*' -print -quit)"
-"$bundle/Install-NeoMink"
+PATH=/nonexistent "$bundle/Install-NeoMink"
 test ! -e "$fixture/relative-data"
 test -f "$HOME/.local/share/applications/neomink.desktop"
 motor="$HOME/.local/share/neomink/$version/motor"

@@ -46,3 +46,6 @@ ln -sfnT -- "$(realpath --relative-to="$runtime" "$root/guest")" "$runtime/guest
 
 "$nim" c -d:release "--opt:${NEOMINK_OPT:-speed}" --hints:off --warnings:off \
     --nimcache:"$root/build/dispatch-cache" --out:"$root/build/neomink-dispatch" src/neomink_dispatch.nim
+
+"$nim" c -d:release "--opt:${NEOMINK_OPT:-speed}" --hints:off --warnings:off \
+    --nimcache:"$root/build/install-cache" --out:"$root/build/neomink-install" src/neomink_install.nim

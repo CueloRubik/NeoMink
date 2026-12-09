@@ -60,7 +60,8 @@ def main():
     engine = motor / "neomink"
     private_env = {**env, "LD_LIBRARY_PATH": str(motor / "lib")}
     files = {}
-    for path in [root / "NeoMink-Dispatch", engine, *sorted((motor / "lib").glob("*.so*"))]:
+    executables = (root / "Install-NeoMink", root / "NeoMink-Dispatch", engine)
+    for path in [*executables, *sorted((motor / "lib").glob("*.so*"))]:
         if not path.is_file() or not path.resolve().is_relative_to(root):
             raise ValueError(f"Invalid bundled ELF path: {path}")
         dynamic = inspect(["readelf", "-dW"], path, env)
@@ -68,7 +69,7 @@ def main():
             "sha256": sha256(path),
             "needed": re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic),
             "loaderPaths": re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic),
-            "resolved": dependencies(path, root, env if path in (engine, root / "NeoMink-Dispatch") else private_env),
+            "resolved": dependencies(path, root, env if path in executables else private_env),
         }
     resolved = files["motor/neomink"]["resolved"]
     for soname in (

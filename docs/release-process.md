@@ -9,7 +9,7 @@
 
 ## Organización hasta la 1.0.0
 
-Mantener una rama por candidata, como `alpha-0.1.0-alpha.13` y `alpha-0.1.0-alpha.14`, con su historial de desarrollo. Conservar las ramas existentes durante esta etapa. La transición a las dos ramas permanentes se reserva para el corte de la 1.0.0.
+Mantener una rama por candidata, como `alpha-0.1.0-alpha.13` y `alpha-0.1.0-alpha.14`, con su historial de desarrollo. Conservar las ramas existentes durante esta etapa. La transición a las dos ramas permanentes se prepara y ejecuta durante RC.1, previa comprobación de las referencias históricas. La promoción estable a `main` ocurre con la 1.0.0.
 
 ### Transición del repositorio
 
