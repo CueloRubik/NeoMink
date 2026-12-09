@@ -1,4 +1,7 @@
-import std/[algorithm, os, posix, sets, strutils, tables]
+import std/[algorithm, os, posix, strutils]
+import ./package_format
+
+export PackageError
 
 {.compile: "package_zlib.c".}
 {.passL: "-Wl,-l:libz.so.1".}
@@ -8,30 +11,19 @@ proc decodeEntry(input, output: File; compression: cint;
 proc flushOutput(output: File): cint {.importc: "fflush", cdecl, header: "<stdio.h>".}
 
 type
-  PackageError* = object of CatchableError
   ZipEntry = object
     name: string
     directory: bool
     compression, flags: int
     compressed, expanded, crc: uint32
     header, data, finish: int
-  FileShape = tuple[name: string, directory: bool]
   Directory = tuple[first, finish, shift, count, prefixSize: int]
 
 const
-  maxArchive = 256 * 1024 * 1024
-  maxFile = 64 * 1024 * 1024
-  maxFiles = 4096
-  localSignature = "PK\x03\x04"
-  centralSignature = "PK\x01\x02"
-  endSignature = "PK\x05\x06"
   extensions = [".mink", ".nfapp", ".nfp", ".nfgame"]
 
 proc isPackagePath*(path: string): bool =
   path.splitFile.ext in extensions
-
-proc reject(message: string) {.noreturn.} =
-  raise newException(PackageError, message)
 
 proc readAt(input: File; position, length, limit: int): string =
   if position < 0 or length < 0 or position > limit or length > limit - position:
@@ -51,7 +43,7 @@ proc u32(data: string; offset: int): uint32 =
 proc archiveDirectory(input: File; size: int): Directory =
   let prefix = readAt(input, 0, 8, size)
   let prefixSize =
-    if prefix in ["NEOMINK1", "NFAPP015", "NEOPRJ14", "NFGAME08"]: 8
+    if prefix in [packageMagic, "NFAPP015", "NEOPRJ14", "NFGAME08"]: 8
     elif prefix.startsWith(localSignature): 0
     else: reject("Invalid NeoMink package signature.")
   # The final record is followed only by its optional ZIP comment.
@@ -73,27 +65,6 @@ proc archiveDirectory(input: File; size: int): Directory =
       reject("Invalid ZIP directory location.")
     return (first, finish, shift, count, prefixSize)
   reject("ZIP directory was not found.")
-
-proc registerPath(entry: ZipEntry; seen: var HashSet[string];
-                  layout: var Table[string, FileShape]) =
-  const start = {'a'..'z', 'A'..'Z', '0'..'9', '_'}
-  const rest = start + {'.', '-'}
-  let parts = entry.name.split('/')
-  if parts.len > 32: reject("Package path is too deep.")
-  let key = entry.name.toLowerAscii()
-  if key in seen: reject("Package contains duplicate paths.")
-  seen.incl(key)
-  var path = ""
-  for index, part in parts:
-    if part.len notin 1..63 or part[0] notin start:
-      reject("Package contains an unsupported path.")
-    for ch in part:
-      if ch notin rest: reject("Package contains an unsupported path.")
-    if index != 0: path.add('/')
-    path.add(part)
-    let shape: FileShape = (path, index < parts.high or entry.directory)
-    if layout.mgetOrPut(path.toLowerAscii(), shape) != shape:
-      reject("Package contains conflicting paths.")
 
 proc localRecord(input: File; entry: var ZipEntry; limit: int) =
   let header = readAt(input, entry.header, 30, limit)
@@ -124,8 +95,7 @@ proc localRecord(input: File; entry: var ZipEntry; limit: int) =
 
 proc directoryEntries(input: File; size: int): seq[ZipEntry] =
   let directory = archiveDirectory(input, size)
-  var seen = initHashSet[string]()
-  var layout = initTable[string, FileShape]()
+  var paths: PackagePaths
   var position = directory.first
   var expanded = 0
   for index in 0..<directory.count:
@@ -153,15 +123,14 @@ proc directoryEntries(input: File; size: int): seq[ZipEntry] =
       reject("Package entry exceeds its limits or has inconsistent sizes.")
     expanded += int(entry.expanded)
     if expanded > maxArchive: reject("Package exceeds 256 MiB after extraction.")
-    entry.registerPath(seen, layout)
+    paths.registerPath(entry.name, entry.directory)
     if entry.header < directory.prefixSize: reject("Invalid ZIP local header location.")
     input.localRecord(entry, directory.first)
     result.add(entry)
     position += 46 + length + u16(header, 30) + u16(header, 32)
   if position != directory.finish:
     reject("ZIP directory size does not match its entries.")
-  if layout.getOrDefault("main.nim") != ("main.nim", false):
-    reject("Package must contain main.nim at its root.")
+  paths.requireMain()
 
   result.sort(proc (a, b: ZipEntry): int = cmp(a.header, b.header))
   var finish = 0

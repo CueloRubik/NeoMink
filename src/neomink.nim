@@ -1,17 +1,18 @@
 import std/[json, os]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/[config, packages, templates]
+import neomink/project/[config, packages, package_writer, templates]
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.15"
+  version = "NeoMink 0.1.0-alpha.16"
   usage = """
 Usage:
   neomink --help
   neomink --version
   neomink --welcome
   neomink --native-home
+  neomink pack <folder|main.nim> [-o <file.mink>]
   neomink verify <file.mink>
   neomink run --trusted <folder|main.nim|file.mink>
 
@@ -57,6 +58,13 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args[0] == "pack":
+    if args.len notin [2, 4] or (args.len == 4 and (args[2] != "-o" or args[3].len == 0)):
+      return fail(2, "Usage: neomink pack <folder|main.nim> [-o <file.mink>]")
+    try:
+      echo packProject(args[1], if args.len == 4: args[3] else: "")
+    except CatchableError as err:
+      return fail(3, err.msg)
   elif args[0] == "verify":
     if args.len != 2 or not isPackagePath(args[1]):
       return fail(2, "Usage: neomink verify <file.mink>")

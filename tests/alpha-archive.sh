@@ -58,6 +58,12 @@ NIM
 "$launcher" doctor --project "$fixture/project"
 "$launcher" pack "$fixture/project" -o "$fixture/archive-test.mink"
 native="$HOME/.local/share/neomink/$version/NeoMink-Desktop"
+PATH=/nonexistent "$native" pack "$fixture/project/main.nim" -o "$fixture/native-pack.mink"
+cmp "$fixture/archive-test.mink" "$fixture/native-pack.mink"
+status=0
+PATH=/nonexistent "$native" pack "$fixture/project" -o "$fixture/native-pack.mink" || status=$?
+test "$status" -eq 3
+cmp "$fixture/archive-test.mink" "$fixture/native-pack.mink"
 PATH=/nonexistent "$native" verify "$fixture/archive-test.mink" | grep -Fx 'Valid package. Files: 2'
 mkdir "$fixture/native-tmp"
 timeout 20s env PATH=/nonexistent TMPDIR="$fixture/native-tmp" \

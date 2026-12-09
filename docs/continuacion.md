@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 16
+
+Alpha 16 parte del commit local de Alpha 15. Añade `pack` nativo para carpetas de proyecto o su `main.nim`. El generador comparte las comprobaciones de rutas con el lector, escribe el paquete por bloques y lo publica sin sobrescribir el destino. Los archivos tienen orden y metadatos fijos para reproducir el paquete con los mismos contenidos.
+
+Siguiente cambio: inspección de los manifiestos y recursos de paquetes desde Nim. La exportación portátil, el aislamiento y el instalador se migran por separado. Las pruebas completas se mantienen agrupadas.
+
+
 ## Candidata Alpha 15
 
 Alpha 15 parte del commit local de Alpha 14. `NeoMink-Desktop` puede verificar y abrir paquetes sin Python. El lector nativo usa zlib para ZIP almacenado o deflate, valida rutas y CRC, y extrae en una carpeta temporal privada antes de ejecutar el código. La apertura gráfica pide confirmación y la ejecución directa exige `--trusted`.
