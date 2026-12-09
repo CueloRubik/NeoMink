@@ -46,7 +46,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "run"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "run"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -59,6 +59,11 @@ proc main(args: seq[string]): int =
   elif args.len == 2 and args[0] == "--prompt-path" and args[1] in ["file", "folder"]:
     try:
       stdout.write(promptProjectPath(args[1] == "folder"))
+    except DisplayError as err:
+      return fail(6, err.msg)
+  elif args.len == 3 and args[0] == "--prompt-text":
+    try:
+      stdout.write(promptText(args[1], args[2]))
     except DisplayError as err:
       return fail(6, err.msg)
   elif args[0] == "--welcome" or
