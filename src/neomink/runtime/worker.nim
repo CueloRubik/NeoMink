@@ -1,5 +1,5 @@
 import std/[os, strutils]
-import ../project/[config, packages]
+import ../project/[config, packages, selection]
 
 {.compile: "worker_linux.c".}
 proc superviseChild(args: cstringArray; timeout, memory: cint; error: ptr cint): cint
@@ -55,12 +55,6 @@ proc parseRunOptions*(args: openArray[string]): RunOptions =
 
   if not trusted or result.source.len == 0:
     raise newException(RunArgumentError, runUsage)
-
-proc projectFolder*(source: string): string =
-  if dirExists(source) and fileExists(source / "main.nim"):
-    return source
-  if source.extractFilename == "main.nim" and fileExists(source) and not symlinkExists(source):
-    return source.parentDir
 
 proc superviseWorker*(command: openArray[string]; limits: WorkerLimits): int =
   let arguments = allocCStringArray(command)

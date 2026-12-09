@@ -8,7 +8,7 @@ type
     qualifier: seq[string]
   InstalledRuntime* = object
     launcher*: string
-    nativeCli*: bool
+    nativeCli*, nativeDesktop*: bool
   Installation = object
     version: Version
     launcher, diagnostic: string
@@ -19,6 +19,7 @@ type
 const
   receiptName = ".neomink-install-v1"
   nativeReceiptName = ".neomink-native-cli-v1"
+  desktopReceiptName = ".neomink-native-desktop-v1"
   regularFiles = ["NeoMink", "neomink_package.py", "neomink_worker.py",
                   "motor/neomink", "motor/runtime/nim/system.nim",
                   "motor/runtime/guest/mink.nim", "motor/lib/libSDL3.so.0", "Linux/neomink.xml"]
@@ -117,6 +118,11 @@ proc lookupRuntime(root, name: string): InstalledRuntime =
     if not matchesReceipt(nativeReceipt, name) or not executable(folder / "NeoMink-Desktop"):
       refuse("Invalid NeoMink native launcher receipt: " & nativeReceipt)
     result.nativeCli = true
+  let desktopReceipt = folder / desktopReceiptName
+  if mode(desktopReceipt) != 0:
+    if not result.nativeCli or not matchesReceipt(desktopReceipt, name):
+      refuse("Invalid NeoMink desktop launcher receipt: " & desktopReceipt)
+    result.nativeDesktop = true
   result.launcher = launcher
 
 proc currentVersion(root: string): string =

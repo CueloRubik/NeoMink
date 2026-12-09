@@ -55,24 +55,10 @@ def read_recent():
 
 
 def remember_recent(source):
-    recent = [source, *(item for item in read_recent() if item != source)][:RECENT_LIMIT]
-    target = recent_file()
-    temporary = None
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
-                                         prefix=".neomink-recent-", delete=False) as stream:
-            temporary = Path(stream.name)
-            json.dump([str(item) for item in recent], stream)
-        temporary.replace(target)
+        subprocess.run([ENGINE, "--remember-recent", source], check=False)
     except OSError:
         pass
-    finally:
-        if temporary:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
 
 
 def home(*, isolated=False):
@@ -514,7 +500,7 @@ def main(args):
     inherited = os.environ.get("LD_LIBRARY_PATH")
     os.environ["LD_LIBRARY_PATH"] = os.pathsep.join((libraries, inherited)) if inherited else libraries
     if not args or args == ["--welcome"]:
-        return home()
+        os.execv(ENGINE, [str(ENGINE), "--native-home"])
     if args in (["--isolated"], ["--welcome", "--isolated"]):
         return home(isolated=True)
     if len(args) == 2 and args[0] == "--isolated" and not args[1].startswith("--"):
@@ -556,7 +542,7 @@ def main(args):
             return run_command(args[1:])
         os.execv(ENGINE, [str(ENGINE), *args])
     if len(args) == 1 and not args[0].startswith("-"):
-        return launch(Path(args[0]), graphical=True)
+        os.execv(ENGINE, [str(ENGINE), "--native-open", args[0]])
     os.execv(ENGINE, [str(ENGINE), *args])
 
 

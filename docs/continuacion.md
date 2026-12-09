@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 22
+
+Alpha 22 activa la pantalla SDL desde el acceso instalado y las asociaciones de archivos. La entrada nativa conserva los proyectos recientes en el mismo JSON, abre carpetas, `main.nim` y paquetes y conserva la confirmación de ejecución. El selector ofrece Zenity cuando está disponible y un diálogo SDL cuando falta.
+
+Los runtimes instalados anteriormente conservan la entrada gráfica que ya usaban. El instalador, el aislamiento y la CLI de diagnóstico siguen en Python. El próximo bloque puede avanzar en el instalador. La suite completa de escritorio queda para el cierre del bloque.
+
 ## Candidata Alpha 21
 
 Alpha 21 instala un selector de versiones nativo. El comando instalado `neomink` puede listar, activar y revertir versiones sin Python. Para los runtimes con entrada nativa certificada por el instalador, deriva también la creación, validación, empaquetado, exportación y ejecución de confianza a esa entrada. Las versiones anteriores conservan su propio lanzador.

@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.21"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.22"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -400,10 +400,17 @@ bundle, temporary = map(Path, argv[1:])
 path.insert(0, str(bundle))
 home = runpy.run_path(str(bundle / "NeoMink"))["home"]
 api = home.__globals__
+# This test imports the launcher directly, bypassing its runtime environment setup.
+libraries = str(bundle / "motor" / "lib")
+os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(
+    item for item in (libraries, os.environ.get("LD_LIBRARY_PATH")) if item
+)
 first = temporary / "project"
 second = temporary / "webp-swatch.mink"
-api["remember_recent"](first)
-api["remember_recent"](second)
+# Seed the existing JSON format and let the native writer update it.
+history = api["recent_file"]()
+history.parent.mkdir(parents=True, exist_ok=True)
+history.write_text(api["json"].dumps([str(second), str(first / "main.nim")]))
 api["remember_recent"](first)
 assert api["read_recent"]() == [first, second]
 
@@ -627,7 +634,7 @@ with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     assert "neomink_export.py" not in archive.namelist()
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.21"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.22"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -762,11 +769,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.21", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.22", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.1.0-alpha.21' '0.0.99'; do
+for version in '../0.1.0-alpha.22' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -790,8 +797,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.21/NeoMink"
-installed_icon="$root/0.1.0-alpha.21/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.22/NeoMink"
+installed_icon="$root/0.1.0-alpha.22/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -800,9 +807,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.1.0-alpha.21"
+assert report["active"] == "0.1.0-alpha.22"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.21")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.22")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -818,8 +825,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.21/NeoMink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.21"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.22/NeoMink"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.22"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 

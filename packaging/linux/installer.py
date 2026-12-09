@@ -20,6 +20,7 @@ BIN = Path.home() / ".local/bin"
 MIME = "application/x-neomink-app"
 APP_ID = "neomink.desktop"
 NATIVE_RECEIPT = ".neomink-native-cli-v1"
+DESKTOP_RECEIPT = ".neomink-native-desktop-v1"
 DISPATCHER_TRAILER = b"NeoMink managed launcher ELF v1\n"
 
 
@@ -95,6 +96,7 @@ def install():
         validate_bundle(destination, native_cli=True)
         write_receipt(destination, INSTALL_RECEIPT, version)
         write_receipt(destination, NATIVE_RECEIPT, version)
+        write_receipt(destination, DESKTOP_RECEIPT, version)
     else:
         with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
             staged = Path(temp) / "bundle"
@@ -107,6 +109,7 @@ def install():
             validate_bundle(staged, native_cli=True)
             write_receipt(staged, INSTALL_RECEIPT, version)
             write_receipt(staged, NATIVE_RECEIPT, version)
+            write_receipt(staged, DESKTOP_RECEIPT, version)
             staged.rename(destination)
 
     put(destination / "Linux/neomink.xml", DATA / "mime/packages/neomink.xml")

@@ -1,4 +1,4 @@
-import std/[os, posix]
+import std/[os, posix, strutils]
 import neomink/install/versions
 
 proc usage(message: string): int =
@@ -23,7 +23,12 @@ proc main(args: seq[string]): int =
     let runtime = activeRuntime(root)
     const nativeCommands = ["--version", "new", "pack", "verify", "info", "check",
                             "export", "verify-export", "extract-export", "run"]
-    let launcher = if runtime.nativeCli and command in nativeCommands:
+    let openDesktop = args.len == 0 or
+      (args.len == 1 and (command == "--welcome" or
+        (not command.startsWith("-") and command notin ["doctor", "smoke"])))
+    let native = (runtime.nativeCli and command in nativeCommands) or
+                 (runtime.nativeDesktop and openDesktop)
+    let launcher = if native:
                      runtime.launcher.parentDir / "NeoMink-Desktop"
                    else: runtime.launcher
     let arguments = allocCStringArray(@[launcher] & args)

@@ -1,11 +1,11 @@
 import std/[json, os, strutils]
-import neomink/desktop/launcher
+import neomink/desktop/[launcher, recent]
 import neomink/platform/display
 import neomink/project/[config, packages, package_writer, portable_export, portable_import, probe, templates]
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.21"
+  version = "NeoMink 0.1.0-alpha.22"
   usage = """
 Usage:
   neomink --help
@@ -138,6 +138,8 @@ proc main(args: seq[string]): int =
         return fail(2, err.msg)
       except CatchableError as err:
         return fail(3, err.msg)
+  elif args.len == 2 and args[0] == "--remember-recent":
+    rememberRecent(args[1])
   elif args == @["--new-dialog"]:
     try:
       stdout.write(newProjectDialog())
