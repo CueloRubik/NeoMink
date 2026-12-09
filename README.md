@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.24** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.25** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -75,7 +75,7 @@ neomink build MyProject -o MyProject-Linux
 neomink build MyProject --deb -o MyProject.deb
 ~~~
 
-The build commands are proposed. Keep check/verify non-executing and preserve trust confirmation on graphical open.
+The directory and ZIP build outputs are available from Alpha 25. Debian output is planned for Alpha 26. Check and verification stay passive. Opening a project in the desktop launcher asks for confirmation.
 
 ### 5. Self-contained runtime distribution
 
@@ -147,6 +147,7 @@ neomink verify MyApp.mink
 neomink export MyApp.mink -o MyApp-Linux.zip
 neomink verify-export MyApp-Linux.zip
 neomink extract-export MyApp-Linux.zip -o MyApp-Portable
+neomink build MyApp --id my-app --name "My App" -o MyApp-Standalone
 ```
 
 Use `~/.local/bin/neomink` if the command is outside your PATH. With multiple versions installed, `neomink rollback` selects a usable older version and `neomink use --latest` returns to the newest usable version. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
@@ -171,6 +172,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 
 ## Documentation
 
+- [0.1.0-alpha.25 development notes](docs/releases/0.1.0-alpha.25.md)
 - [0.1.0-alpha.24 development notes](docs/releases/0.1.0-alpha.24.md)
 - [0.1.0-alpha.23 development notes](docs/releases/0.1.0-alpha.23.md)
 - [0.1.0-alpha.22 development notes](docs/releases/0.1.0-alpha.22.md)

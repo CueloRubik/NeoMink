@@ -71,6 +71,11 @@ NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resi
     return display;
 }
 
+void neomink_set_window_icon(NeoMinkDisplay *display, const char *path)
+{
+    neomink_home_logo(display->window, NULL, path);
+}
+
 void neomink_close(NeoMinkDisplay *display)
 {
     neomink_text_close(&display->text);

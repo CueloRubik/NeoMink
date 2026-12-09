@@ -22,6 +22,12 @@ proc launcherScript*(package: string; native = true): string =
     "base=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\n" &
     "exec \"$base/" & launcher & "\" \"$base/" & package & "\"\n"
 
+proc applicationLauncher*(): string =
+  "#!/bin/sh\nset -eu\n" &
+    "case \"$0\" in */*) location=${0%/*} ;; *) location=. ;; esac\n" &
+    "base=$(CDPATH= cd -P -- \"${location:-/}\" && pwd -P)\n" &
+    "exec \"$base/NeoMink-Desktop\" --run-built-application\n"
+
 proc packageDigest*(snapshot: string): string =
   let executable = findExe("sha256sum")
   if executable.len == 0:

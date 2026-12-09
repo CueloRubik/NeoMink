@@ -5,6 +5,7 @@
 
 typedef struct NeoMinkDisplay NeoMinkDisplay;
 NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resizable);
+void neomink_set_window_icon(NeoMinkDisplay *display, const char *path);
 void neomink_close(NeoMinkDisplay *display);
 const char *neomink_error(void);
 bool neomink_notice(const char *message, bool error);

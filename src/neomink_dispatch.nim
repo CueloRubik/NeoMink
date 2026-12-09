@@ -22,7 +22,7 @@ proc main(args: seq[string]): int =
   else:
     let runtime = activeRuntime(root)
     const nativeCommands = ["--version", "new", "pack", "verify", "info", "check",
-                            "export", "verify-export", "extract-export", "run", "doctor"]
+                            "export", "build", "verify-export", "extract-export", "run", "doctor"]
     let openDesktop = args.len == 0 or
       (args.len == 1 and (command == "--welcome" or
         (not command.startsWith("-") and command notin ["doctor", "smoke"])))

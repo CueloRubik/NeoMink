@@ -101,3 +101,14 @@ proc loadProject*(path: string; suggestedTitle = ""): Project =
   source.setLen(file.readBuffer(addr source[0], source.len))
   let versionKey = if manifest == canonical: "neomink" else: "neoferret"
   result.applyManifest(source, versionKey)
+
+
+proc configureBuiltApplication*(project: var Project; name, id: string) =
+  validateProjectId(id, "Invalid built application ID")
+  if (project.applicationId.len != 0 and project.applicationId != id) or
+      (project.stateId.len != 0 and project.stateId != id):
+    raise newException(ProjectError, "The built application ID does not match the project state identity.")
+  project.title = name
+  project.applicationId = id
+  project.stateId = id
+  project.validateWindow()

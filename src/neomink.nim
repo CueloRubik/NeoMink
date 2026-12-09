@@ -2,11 +2,11 @@ import std/[json, os, strutils]
 import neomink/desktop/[launcher, recent]
 import neomink/install/doctor
 import neomink/platform/display
-import neomink/project/[config, packages, package_writer, portable_export, portable_import, probe, templates]
+import neomink/project/[application_spec, config, packages, package_writer, portable_export, portable_format, portable_import, probe, templates]
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.24"
+  version = "NeoMink 0.1.0-alpha.25"
   usage = """
 Usage:
   neomink --help
@@ -14,6 +14,7 @@ Usage:
   neomink --welcome
   neomink --native-home
   neomink pack <folder|main.nim> [-o <file.mink>]
+  neomink build <project> -o <new-directory|file.zip> [--name <name>] [--id <id>] [--icon <file.png>]
   neomink export <folder|main.nim|file.mink> -o <new-file.zip>
   neomink verify-export [--json] <file.zip>
   neomink extract-export [--json] <file.zip> -o <new-directory>
@@ -93,6 +94,31 @@ proc main(args: seq[string]): int =
       return fail(2, "Usage: neomink pack <folder|main.nim> [-o <file.mink>]")
     try:
       echo packProject(args[1], if args.len == 4: args[3] else: "")
+    except CatchableError as err:
+      return fail(3, err.msg)
+  elif args[0] == "build":
+    try:
+      let build = parseBuildArguments(args[1..^1])
+      if build.help: echo buildUsage
+      else: echo writePortable(build.source, build.destination, getAppDir().parentDir, version, build)
+    except BuildUsageError as err:
+      return fail(2, err.msg)
+    except CatchableError as err:
+      return fail(3, err.msg)
+  elif args == @["--run-built-application"]:
+    try:
+      let bundle = getAppDir().parentDir
+      let descriptor = open(bundle / "export.json", fmRead)
+      defer: descriptor.close()
+      var encoded = newString(metadataLimit + 1)
+      encoded.setLen(descriptor.readBuffer(addr encoded[0], encoded.len))
+      if encoded.len > metadataLimit: return fail(3, "Application metadata exceeds 64 KiB.")
+      let metadata = parseJson(encoded)
+      let spec = readApplication(metadata)
+      let package = metadata{"package"}.getStr()
+      if package notin packageNames: return fail(3, "Invalid bundled project path.")
+      return runTrusted(bundle / package, applicationId = spec.id,
+                        applicationName = spec.name, icon = bundle / applicationIcon)
     except CatchableError as err:
       return fail(3, err.msg)
   elif args[0] == "export":
@@ -223,14 +249,17 @@ proc main(args: seq[string]): int =
       return fail(2, err.msg)
     except CatchableError as err:
       return fail(3, err.msg)
-  elif args.len in [3, 4] and args[0] == "--run-worker" and args[1] == "--trusted":
+  elif args.len in [3, 4, 6] and args[0] == "--run-worker" and args[1] == "--trusted":
     var project: Project
+    let application = args.len == 6
     try:
-      project = loadProject(args[2], if args.len == 4: args[3] else: "")
+      project = loadProject(args[2], if args.len >= 4: args[3] else: "")
+      if application: configureBuiltApplication(project, args[3], args[4])
     except CatchableError as err:
       return fail(3, err.msg)
     try:
-      runProject(project)
+      if application: runProject(project, applicationId = args[4], icon = args[5])
+      else: runProject(project)
     except ScriptError as err:
       return fail(4, err.msg)
     except GameError as err:

@@ -1,5 +1,5 @@
-import std/[algorithm, json, os, posix, strutils, tempfiles, unicode]
-import ./[package_format, package_writer, portable_format, probe, selection, stored_zip]
+import std/[algorithm, json, os, posix, strutils, tempfiles, unicode, sequtils]
+import ./[application_spec, package_format, package_writer, portable_format, probe, publication, selection, stored_zip]
 
 const
   readme = """NeoMink portable project
@@ -63,7 +63,41 @@ proc snapshotPackage(path, snapshot: string) =
   defer: output.close()
   discard copyEntry(entry, output)
 
-proc writePortable*(source, destination, bundlePath, version: string): string =
+proc copyFiles(entries: openArray[StoredEntry]; destination: string) =
+  var size: int64
+  for entry in entries:
+    size += int64(entry.size)
+    if size > archiveLimit: reject("Application exceeds 512 MiB.")
+    let target = destination / entry.name
+    createDir(target.parentDir)
+    let output = open(target, fmWrite)
+    try:
+      discard copyEntry(entry, output)
+      output.flushFile()
+    finally:
+      output.close()
+    var permissions = {fpUserRead, fpUserWrite, fpGroupRead, fpOthersRead}
+    if entry.executable:
+      permissions = permissions + {fpUserExec, fpGroupExec, fpOthersExec}
+    setFilePermissions(target, permissions)
+
+proc readIcon(path: string): string =
+  let root = openDirectory(expandFilename(path.parentDir))
+  defer: discard posix.close(root)
+  let entry = fileEntry(root, path.extractFilename, applicationIconLimit)
+  let fd = openAsset(root, entry.name)
+  var input: File
+  if not input.open(FileHandle(fd), fmRead):
+    discard posix.close(fd)
+    reject("Could not read the application icon.")
+  defer: input.close()
+  result = newString(applicationIconLimit + 1)
+  result.setLen(input.readBuffer(addr result[0], result.len))
+  validateApplicationIcon(result)
+
+proc writePortable*(source, destination, bundlePath, version: string;
+                    build: BuildArguments = BuildArguments()): string =
+  let application = build.source.len != 0
   let selected = locateProject(source)
   if selected.kind == missingSource:
     reject("Open main.nim, a folder containing it, or a .mink package.")
@@ -73,9 +107,10 @@ proc writePortable*(source, destination, bundlePath, version: string): string =
   let parent = expandFilename(absolute.parentDir)
   let target = parent / absolute.extractFilename
   if fileExists(target) or dirExists(target) or symlinkExists(target):
-    reject("Export destination already exists.")
+    reject(if application: "Build destination already exists." else: "Export destination already exists.")
   if folder and target.isRelativeTo(path):
-    reject("Export destination must be outside the project folder.")
+    reject(if application: "Build destination must be outside the project folder."
+           else: "Export destination must be outside the project folder.")
 
   let bundle = expandFilename(bundlePath)
   let runtimeRoot = openDirectory(bundle)
@@ -95,14 +130,40 @@ proc writePortable*(source, destination, bundlePath, version: string): string =
   if not report["ok"].getBool(): reject(report["diagnostic"].getStr())
   let metadata = %*{"format": 1, "runtimeVersion": version, "project": report["project"],
                     "package": packageName, "packageSha256": packageDigest(snapshot)}
+  var applicationName = ""
+  if application:
+    let label = if folder: selected.path.extractFilename else: selected.path.splitFile.name
+    let spec = chooseApplication(build.application, report["project"], label)
+    applicationName = spec.name
+    metadata["format"] = %2
+    metadata["application"] = %*{"name": spec.name, "id": spec.id}
+    let icon = if build.icon.len != 0: absolutePath(expandTilde(build.icon))
+               else: bundle / "Linux/neomink-app-008-128.png"
+    createDir(staged / "Linux")
+    writeFile(staged / applicationIcon, readIcon(icon))
+    # A previous application bundle may already carry its own branding file.
+    entries.keepItIf(it.name != applicationIcon)
   let encoded = metadata.pretty() & "\n"
   if encoded.len > metadataLimit: reject("Portable export metadata exceeds 64 KiB.")
   writeFile(staged / "export.json", encoded)
-  writeFile(staged / "README.txt", readme & "\nTo inspect the package:\n    ./NeoMink-Desktop check " & packageName & "\n")
-  writeFile(staged / "Run-NeoMink", launcherScript(packageName))
+  let instructions =
+    if application: applicationName & "\n\nOpen Run-NeoMink to start the app. Only run software you trust.\n" &
+      "The included NeoMink runtime requires the compatible Linux system libraries.\n"
+    else: readme
+  writeFile(staged / "README.txt", instructions & "\nTo inspect the package:\n    ./NeoMink-Desktop check " & packageName & "\n")
+  writeFile(staged / "Run-NeoMink", if application: applicationLauncher() else: launcherScript(packageName))
   let stagedRoot = openDirectory(staged)
   defer: discard posix.close(stagedRoot)
   for name in @portableFiles & @[packageName]:
     entries.add(fileEntry(stagedRoot, name, maxArchive))
-  publishArchive(entries, target, "", archiveLimit, utf8 = true)
+  if application: entries.add(fileEntry(stagedRoot, applicationIcon, applicationIconLimit))
+  if application and target.splitFile.ext.toLowerAscii() != ".zip":
+    let payload = staged / "output"
+    copyFiles(entries, payload)
+    if publishDirectory(payload.cstring, target.cstring) != 0:
+      let error = osLastError()
+      if error == OSErrorCode(EEXIST): reject("Build destination already exists.")
+      raiseOSError(error, target)
+  else:
+    publishArchive(entries, target, "", archiveLimit, utf8 = true)
   absolute

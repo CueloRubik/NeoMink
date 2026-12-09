@@ -1,19 +1,12 @@
 import std/strutils
-import ./bmp
+import ./[bmp, image_png]
 export bmp
 
-{.compile: "png_linux.c".}
 {.compile: "svg_linux.c".}
 {.compile: "jpeg_linux.c".}
 {.compile: "webp_linux.c".}
 {.passL: "-lwebp".}
 {.passL: "-lturbojpeg".}
-{.passL: "-Wl,-l:libpng16.so.16".}
-
-const pngSignature = "\x89PNG\r\n\x1a\n"
-
-proc decodePngNative(data: pointer; size: csize_t; width, height: cint; rgba: pointer): bool
-    {.importc: "neomink_decode_png", cdecl.}
 
 proc decodeJpegNative(data: pointer; size: csize_t; width, height: ptr cint): pointer
     {.importc: "neomink_decode_jpeg", cdecl.}
@@ -46,13 +39,6 @@ proc decodeWebp(data: string): Bitmap =
   result.pixels = newString(result.width * result.height * 4)
   copyMem(addr result.pixels[0], pixels, result.pixels.len)
 
-proc pngDimension(data: string; offset: int): int =
-  for index in offset..<offset + 4:
-    result = (result shl 8) or ord(data[index])
-
-proc invalidPng(): ref ImageError =
-  newException(ImageError, "Invalid PNG. Expected a PNG up to 4096 × 4096")
-
 proc decodeImage*(data: string): Bitmap =
   if data.len >= 12 and data.startsWith("RIFF") and data[8..<12] == "WEBP":
     return decodeWebp(data)
@@ -61,17 +47,7 @@ proc decodeImage*(data: string): Bitmap =
   if not data.startsWith(pngSignature):
     return decodeBmp(data)
 
-  if data.len < 33 or data[12..<16] != "IHDR":
-    raise invalidPng()
-  result.width = pngDimension(data, 16)
-  result.height = pngDimension(data, 20)
-  if result.width notin 1..4096 or result.height notin 1..4096:
-    raise invalidPng()
-  result.pixels = newString(result.width * result.height * 4)
-  result.hasAlpha = true
-  if not decodePngNative(unsafeAddr data[0], csize_t(data.len), cint(result.width),
-                        cint(result.height), addr result.pixels[0]):
-    raise invalidPng()
+  decodePng(data)
 
 proc renderSvgNative(data: pointer; size: csize_t; width, height: cint; rgba: pointer): bool
     {.importc: "neomink_render_svg", cdecl.}

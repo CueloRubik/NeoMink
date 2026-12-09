@@ -208,6 +208,14 @@ let noteBox = rows.takeRow(44)
 
 A project controls which view and widget have focus. Stop text input when leaving the editor, and resume it on return. `nextFocus` supports both Tab directions. Note Desk demonstrates editing, selection, a preview view, focus, clipboard and saving together. [Note Desk source](../examples/note-desk/main.nim)
 
+## Build a standalone desktop application
+
+Use `neomink build MyApp --id my-app --name "My App" -o MyApp-Linux.zip` or choose a directory destination. The output contains the project and its NeoMink runtime. Open `Run-NeoMink` on a compatible Linux machine. Use only builds you trust.
+
+Use the ID from your existing manifest or the same ID as your `configure()` callback. Projects with an app manifest can omit `--id`. Manifest-free projects must specify it. Keep the ID for updates so the app can read the same saved data. Use `--icon path.png` for a PNG icon up to 256 × 256 pixels. The builder validates the archive and manifest layout without running your source.
+
+Run `neomink verify-export MyApp-Linux.zip` to check the ZIP and `neomink extract-export MyApp-Linux.zip -o MyApp-Portable` to extract it with the launcher permissions. See [Work Queue](../examples/work-queue/) for an example.
+
 ## Save and distribute
 
 Applications use a stable ID from `configure` or declare `"kind": "app"` and an ID in a legacy manifest. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.

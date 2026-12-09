@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 25
+
+Alpha 25 incorpora `neomink build` para generar una aplicación Linux portátil en carpeta o en ZIP. El resultado incluye el proyecto, el runtime, un lanzador directo y la identidad de guardado. El usuario puede proporcionar un nombre y un icono PNG. `verify-export` y `extract-export` aceptan las nuevas aplicaciones y los ZIP portátiles anteriores. El ejemplo Work Queue incluye formulario, vistas de tareas, importación y exportación de texto y guardado persistente.
+
+Alpha 26 continuará con la generación de paquetes Debian. Las comprobaciones completas en máquinas limpias siguen agrupadas para las betas.
+
 ## Candidata Alpha 24
 
 Alpha 24 unifica la selección de un proyecto desde el lanzador, el historial, la ejecución, la inspección y la creación de paquetes y exportaciones. Las plantillas nuevas guardan su configuración en `main.nim`. Las que usan persistencia generan un ID único que se conserva al renombrar o empaquetar el proyecto. Los manifiestos existentes mantienen su configuración e identidad.

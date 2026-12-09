@@ -1,5 +1,5 @@
 import std/[json, os, posix, strutils, tables, tempfiles, unicode]
-import ./[package_format, packages, portable_format, probe, publication, stored_zip, zip_reader]
+import ./[application_spec, package_format, packages, portable_format, probe, publication, stored_zip, zip_reader]
 
 type
   PortableArguments* = object
@@ -39,7 +39,7 @@ proc parsePortableArguments*(args: openArray[string]; extract: bool): PortableAr
     raise newException(PortableUsageError, portableUsage(extract))
 
 proc readPortableEntries(input: File; size: int): Table[string, ZipEntry] =
-  let directory = archiveDirectory(input, size, runtimeEntryLimit + portableFiles.len + 1,
+  let directory = archiveDirectory(input, size, runtimeEntryLimit + portableFiles.len + 2,
                                    allowPackagePrefix = false)
   var position = directory.first
   var entries: seq[ZipEntry]
@@ -92,7 +92,7 @@ proc readMetadata(input: File; entries: Table[string, ZipEntry]): JsonNode =
                                  "Portable export metadata exceeds 64 KiB.")
   if validateUtf8(encoded) != -1: reject("Invalid portable export metadata.")
   let meta = parseJson(encoded)
-  if meta.kind != JObject or meta{"format"}.getInt() != 1:
+  if meta.kind != JObject or meta{"format"}.getInt() notin [1, 2]:
     reject("Unsupported portable export format.")
   let version = meta{"runtimeVersion"}.getStr()
   let package = meta{"package"}.getStr()
@@ -108,8 +108,11 @@ proc readMetadata(input: File; entries: Table[string, ZipEntry]): JsonNode =
     if name != package and name in entries:
       reject("Portable export package does not match its metadata.")
   if entries[package].expanded > maxArchive.uint32: reject("Package exceeds 256 MiB.")
-  %*{"format": 1, "runtimeVersion": version, "package": package,
-     "packageSha256": digest, "project": project}
+  result = %*{"format": meta["format"], "runtimeVersion": version, "package": package,
+              "packageSha256": digest, "project": project}
+  if meta["format"].getInt() == 2:
+    let application = readApplication(meta)
+    result["application"] = %*{"name": application.name, "id": application.id}
 
 proc writeEntry(input: File; entry: ZipEntry; target: string) =
   createDir(target.parentDir)
@@ -143,7 +146,14 @@ proc inspectPortable(source, staged: string; extract: bool; report: JsonNode): J
   result = input.readMetadata(entries)
 
   let package = result["package"].getStr()
-  let launcher = launcherScript(package, native = "NeoMink-Desktop" in entries)
+  let application = result["format"].getInt() == 2
+  if application:
+    if "NeoMink-Desktop" notin entries or applicationIcon notin entries:
+      reject("Missing application launcher or icon.")
+    validateApplicationIcon(input.smallEntry(entries[applicationIcon], applicationIconLimit,
+                                              "Application icon exceeds 2 MiB."))
+  let launcher = if application: applicationLauncher()
+                 else: launcherScript(package, native = "NeoMink-Desktop" in entries)
   let mismatch = "Portable launcher does not match its package."
   if input.smallEntry(entries["Run-NeoMink"], launcher.len, mismatch) != launcher:
     reject(mismatch)
@@ -161,6 +171,8 @@ proc inspectPortable(source, staged: string; extract: bool; report: JsonNode): J
   if not project["ok"].getBool(): reject(project["diagnostic"].getStr())
   if project["project"] != result["project"]:
     reject("Portable export project metadata does not match the package.")
+  if application:
+    discard chooseApplication(readApplication(result), project["project"], "")
   result["project"] = project["project"]
 
 proc checkPortable*(args: PortableArguments): JsonNode =

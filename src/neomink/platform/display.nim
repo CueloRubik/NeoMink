@@ -24,6 +24,7 @@ proc registerFont*(path: cstring): bool {.importc: "neomink_register_font", cdec
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}
+proc setWindowIcon*(display: ptr Display; path: cstring) {.importc: "neomink_set_window_icon".}
 proc close*(display: ptr Display) {.importc: "neomink_close".}
 proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}

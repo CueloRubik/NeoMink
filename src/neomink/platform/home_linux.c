@@ -24,7 +24,7 @@ SDL_Texture *neomink_home_logo(SDL_Window *window, SDL_Renderer *renderer, const
                                 SDL_PIXELFORMAT_RGBA32, pixels, (int)image.width * 4);
         if (surface) {
             SDL_SetWindowIcon(window, surface);
-            logo = SDL_CreateTextureFromSurface(renderer, surface);
+            if (renderer) logo = SDL_CreateTextureFromSurface(renderer, surface);
             if (logo && (!SDL_SetTextureBlendMode(logo, SDL_BLENDMODE_BLEND) ||
                          !SDL_SetTextureScaleMode(logo, SDL_SCALEMODE_LINEAR))) {
                 SDL_DestroyTexture(logo);

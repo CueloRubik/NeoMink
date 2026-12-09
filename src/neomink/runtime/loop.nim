@@ -40,14 +40,19 @@ proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
       return false
   not game.quitRequested
 
-proc runProject*(project: Project) =
+proc runProject*(project: Project; applicationId = ""; icon = "") =
   let game = newSession(project)
   let script = openScript(project, game)
   game.phase = configuring
   script.invoke(configure)
   let settings = game.finishConfiguration()
+  if applicationId.len != 0:
+    if settings.applicationId != applicationId or settings.stateId notin ["", applicationId]:
+      raise newException(GameError, "configure() changed the built application ID.")
+    putEnv("SDL_APP_ID", applicationId)
   game.display = openDisplay(settings.title, settings.width, settings.height, settings.resizable)
   defer: game.display.close()
+  if icon.len != 0: game.display.setWindowIcon(icon.cstring)
   defer: game.clearTextures()
   defer: game.clearAudio()
   game.startGamepads()
