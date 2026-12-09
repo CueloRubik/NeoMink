@@ -442,6 +442,39 @@ with patch.object(api["shutil"], "which", return_value="/usr/bin/zenity"), \
     assert api["create_project_from_home"]() == str(pages)
     assert (pages / "assets/resources.txt").is_file()
 
+fallback = temporary / "Proyecto Café"
+with patch.object(api["shutil"], "which", return_value=None), \
+     patch.object(api["subprocess"], "run", side_effect=[
+         SimpleNamespace(stdout=b"pages", returncode=0),
+         SimpleNamespace(stdout=os.fsencode(fallback), returncode=0),
+     ]) as engine:
+    assert api["create_project_from_home"]() == str(fallback)
+    assert (fallback / "assets/resources.txt").is_file()
+    assert engine.call_args_list[0].args[0][1] == "--prompt-text"
+    assert engine.call_args_list[1].args[0][1] == "--prompt-text"
+
+with patch.object(api["shutil"], "which", return_value=None), \
+     patch.object(api["subprocess"], "run", side_effect=[
+         SimpleNamespace(stdout=b"game", returncode=0),
+         SimpleNamespace(stdout=b"", returncode=0),
+     ]) as engine:
+    assert api["create_project_from_home"]() == ""
+    assert engine.call_count == 2
+
+with patch.object(api["shutil"], "which", return_value="/usr/bin/zenity"), \
+     patch.object(api["subprocess"], "run", return_value=SimpleNamespace(
+         stdout=b"", returncode=1)) as dialog:
+    assert api["create_project_from_home"]() == ""
+    assert dialog.call_count == 1
+
+with patch.object(api["shutil"], "which", return_value=None), \
+     patch.object(api["subprocess"], "run", side_effect=[
+         SimpleNamespace(stdout=b"game", returncode=0),
+         SimpleNamespace(stdout=os.fsencode(fallback), returncode=0),
+     ]), patch.dict(api, {"report": lambda *args, **kwargs: 3}):
+    assert api["create_project_from_home"]() == ""
+    assert (fallback / "assets/resources.txt").is_file()
+
 second.unlink()
 assert api["read_recent"]() == [first]
 PY
