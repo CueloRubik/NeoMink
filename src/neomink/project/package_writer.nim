@@ -1,5 +1,5 @@
 import std/[algorithm, os, posix]
-import ./[package_format, stored_zip]
+import ./[package_format, selection, stored_zip]
 
 proc inventory(root: string): seq[StoredEntry] =
   var pending = @[""]
@@ -53,12 +53,9 @@ proc inspectProjectFolder*(root: string; manifestLimit: int): ProjectContents =
       return
 
 proc packProject*(source: string; destination = ""): string =
-  let selected = absolutePath(expandTilde(source))
-  let folder =
-    if dirExists(selected): selected
-    elif selected.extractFilename == "main.nim" and fileExists(selected): selected.parentDir
-    else: reject("Pack expects a project folder or its main.nim.")
-  let root = expandFilename(folder)
+  let selected = locateProject(source)
+  if selected.kind != folderSource: reject("Pack expects a project folder or its main.nim.")
+  let root = expandFilename(selected.path)
   let current = getCurrentDir()
   result =
     if destination.len != 0: expandTilde(destination)

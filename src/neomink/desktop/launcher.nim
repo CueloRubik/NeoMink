@@ -1,4 +1,4 @@
-import std/[os, osproc, strutils]
+import std/os
 import ../platform/display
 import ../project/[selection, templates]
 import ../runtime/worker
@@ -29,26 +29,6 @@ proc newProjectDialog*(): string =
   let path = promptText("New project destination", "Enter the path to a new project folder")
   if path.len != 0: result = createProject(choice - 1, path)
 
-proc chooseProjectPath(folder: bool): string =
-  let zenity = findExe("zenity")
-  if zenity.len != 0:
-    var args = @["--file-selection", "--title=Open NeoMink project"]
-    if folder: args.add("--directory")
-    else:
-      args.add("--file-filter=NeoMink projects | main.nim *.mink *.nfapp *.nfp *.nfgame")
-      args.add("--file-filter=All files | *")
-    try:
-      let command = quoteShellCommand(@[absolutePath(zenity)] & args)
-      let (output, status) = execCmdEx(command & " 2>/dev/null", options = {})
-      case status
-      of 0:
-        return if output.endsWith("\n"): output[0..^2] else: output
-      of 1: return ""
-      else: discard
-    except OSError:
-      discard
-  promptProjectPath(folder)
-
 proc nativeHome*(version, icon: string): int =
   while true:
     try:
@@ -61,7 +41,7 @@ proc nativeHome*(version, icon: string): int =
         discard launchSelection(newProjectDialog())
       of "::file", "::folder":
         let folder = selection == "::folder"
-        let chosen = chooseProjectPath(folder)
+        let chosen = choosePath(if folder: projectDirectory else: projectFile)
         if chosen.len != 0:
           let path = expandTilde(chosen)
           if (folder and dirExists(path)) or (not folder and fileExists(path)):

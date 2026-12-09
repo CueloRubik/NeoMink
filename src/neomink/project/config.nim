@@ -1,4 +1,4 @@
-import std/[json, os, unicode]
+import std/[json, os, strutils, unicode]
 
 type
   ProjectError* = object of CatchableError
@@ -12,6 +12,19 @@ const manifestLimit* = 16_384
 
 proc defaultProject*(): Project =
   Project(title: "NeoMink", width: 800, height: 450)
+
+proc windowTitle*(name: string; fallback = "NeoMink"): string =
+  if validateUtf8(name) != -1: return fallback
+  for word in unicode.splitWhitespace(name):
+    if result.len != 0 and result.len < 120: result.add(' ')
+    for rune in word.runes:
+      let text = $rune
+      if result.len + text.len > 120:
+        let trimmed = strutils.strip(result)
+        return if trimmed.len == 0: fallback else: trimmed
+      if rune.int > 31 and rune.int != 127: result.add(text)
+  result = strutils.strip(result)
+  if result.len == 0: result = fallback
 
 proc validateWindow*(project: Project) =
   if project.title.len notin 1..120 or validateUtf8(project.title) != -1:
@@ -71,8 +84,9 @@ proc projectMetadata*(project: Project): JsonNode =
     result["id"] = %(project.stateId[5..^1])
     result["persistentState"] = %true
 
-proc loadProject*(path: string): Project =
+proc loadProject*(path: string; suggestedTitle = ""): Project =
   result = defaultProject()
+  if suggestedTitle.len != 0: result.title = windowTitle(suggestedTitle)
   result.root = absolutePath(path)
   result.entry = result.root / "main.nim"
   if not dirExists(result.root) or not fileExists(result.entry):

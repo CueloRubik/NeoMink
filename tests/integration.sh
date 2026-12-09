@@ -20,7 +20,7 @@ run() {
 }
 
 run 0 --version
-grep -Fx 'NeoMink 0.1.0-alpha.23' "$fixture/stdout"
+grep -Fx 'NeoMink 0.1.0-alpha.24' "$fixture/stdout"
 run 0 --help
 grep -F 'neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <folder|main.nim|file.mink>' "$fixture/stdout"
 run 2 run "$fixture"

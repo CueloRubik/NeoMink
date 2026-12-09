@@ -1,11 +1,12 @@
 import std/[json, os, strutils]
 import neomink/desktop/[launcher, recent]
+import neomink/install/doctor
 import neomink/platform/display
 import neomink/project/[config, packages, package_writer, portable_export, portable_import, probe, templates]
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.23"
+  version = "NeoMink 0.1.0-alpha.24"
   usage = """
 Usage:
   neomink --help
@@ -18,6 +19,7 @@ Usage:
   neomink extract-export [--json] <file.zip> -o <new-directory>
   neomink verify <file.mink>
   neomink info <folder|main.nim|file.mink>
+  neomink doctor [--json] [--project <path>]
   neomink check [--json] <folder|main.nim|file.mink>
   neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <folder|main.nim|file.mink>
 
@@ -49,7 +51,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "--new-dialog", "--run-worker"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-path", "--choose-template", "--native-home", "--native-open", "--new-dialog", "--run-worker"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -57,6 +59,11 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args[0] == "doctor":
+    try:
+      return runDoctor(args[1..^1], getAppFilename(), version)
+    except DoctorUsageError as err:
+      return fail(2, err.msg)
   elif args[0] == "info":
     if args.len != 2:
       return fail(2, "Usage: neomink info <folder|main.nim|file.mink>")
@@ -178,6 +185,11 @@ proc main(args: seq[string]): int =
         stdout.write($choice)
     except DisplayError as err:
       return fail(6, err.msg)
+  elif args.len == 2 and args[0] == "--choose-path" and args[1] in ["open-text", "save-text"]:
+    try:
+      stdout.write(choosePath(if args[1] == "save-text": saveTextFile else: openTextFile))
+    except DisplayError:
+      return 6
   elif args.len == 3 and args[0] == "--prompt-text":
     try:
       stdout.write(promptText(args[1], args[2]))
@@ -211,10 +223,10 @@ proc main(args: seq[string]): int =
       return fail(2, err.msg)
     except CatchableError as err:
       return fail(3, err.msg)
-  elif args.len == 3 and args[0] == "--run-worker" and args[1] == "--trusted":
+  elif args.len in [3, 4] and args[0] == "--run-worker" and args[1] == "--trusted":
     var project: Project
     try:
-      project = loadProject(args[2])
+      project = loadProject(args[2], if args.len == 4: args[3] else: "")
     except CatchableError as err:
       return fail(3, err.msg)
     try:

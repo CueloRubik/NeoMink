@@ -10,7 +10,10 @@ export SDL_RENDER_DRIVER=software
 ./scripts/bundle-linux.sh "$fixture/NeoMink"
 runner="$fixture/NeoMink/NeoMink"
 "$runner" new --app "$fixture/Aplicacion"
-"$runner" info "$fixture/Aplicacion" | grep -F '"kind": "app"'
+"$runner" info "$fixture/Aplicacion" | grep -F '"manifest": null'
+sed -n '/^proc configure\*()/,$p' "$fixture/Aplicacion/main.nim" > "$fixture/app-config.nim"
+app_id="$(awk -F '"' '/mink.setApplicationId/ {print $2}' "$fixture/app-config.nim")"
+test -n "$app_id"
 
 cat > "$fixture/Aplicacion/main.nim" <<'NIM'
 import mink
@@ -30,8 +33,10 @@ proc draw*() =
 proc shutdown*() =
   mink.saveState("avance: 12 — revisión\n")
 NIM
+printf '\n' >> "$fixture/Aplicacion/main.nim"
+cat "$fixture/app-config.nim" >> "$fixture/Aplicacion/main.nim"
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion"
-state="$XDG_DATA_HOME/neomink/state/aplicacion/state.txt"
+state="$XDG_DATA_HOME/neomink/state/$app_id/state.txt"
 grep -F 'avance: 12 — revisión' "$state"
 test "$(stat -c %a "$state")" = 600
 
@@ -43,6 +48,8 @@ proc load*() =
   mink.saveState("desde el paquete")
   mink.quit()
 NIM
+printf '\n' >> "$fixture/Aplicacion/main.nim"
+cat "$fixture/app-config.nim" >> "$fixture/Aplicacion/main.nim"
 "$runner" pack "$fixture/Aplicacion" -o "$fixture/Aplicacion.mink"
 timeout 20s "$runner" run --trusted "$fixture/Aplicacion.mink"
 grep -Fx 'desde el paquete' "$state"
@@ -235,6 +242,7 @@ echo "Verified Field Log keyboard scrolling and rendering."
 
 mkdir -p "$fixture/dialog-bin" "$fixture/Dialog test"
 "$runner" new --app "$fixture/Picker"
+sed -n '/^proc configure\*()/,$p' "$fixture/Picker/main.nim" > "$fixture/picker-config.nim"
 cat > "$fixture/dialog-bin/zenity" <<'SH'
 #!/usr/bin/env bash
 set -eu
@@ -262,6 +270,8 @@ proc update*(dt: float) =
   of textUnavailable: mink.log("unavailable")
   mink.quit()
 NIM
+printf '\n' >> "$fixture/Picker/main.nim"
+cat "$fixture/picker-config.nim" >> "$fixture/Picker/main.nim"
 "$runner" pack "$fixture/Picker" -o "$fixture/Picker.mink"
 printf '\357\273\277Café\nSecond line\n' > "$fixture/Dialog test/selected.txt"
 touch "$fixture/empty.txt"
@@ -292,6 +302,8 @@ proc update*(dt: float) =
   of textDestinationExists: mink.log("exists")
   mink.quit()
 NIM
+printf '\n' >> "$fixture/Picker/main.nim"
+cat "$fixture/picker-config.nim" >> "$fixture/Picker/main.nim"
 "$runner" pack "$fixture/Picker" -o "$fixture/Export.mink"
 check_export() {
     PATH="$fixture/dialog-bin:$PATH" NEOMINK_TEST_DIALOG="$1" \

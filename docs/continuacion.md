@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 24
+
+Alpha 24 unifica la selección de un proyecto desde el lanzador, el historial, la ejecución, la inspección y la creación de paquetes y exportaciones. Las plantillas nuevas guardan su configuración en `main.nim`. Las que usan persistencia generan un ID único que se conserva al renombrar o empaquetar el proyecto. Los manifiestos existentes mantienen su configuración e identidad.
+
+El lanzador usa el selector del portal XDG y conserva el diálogo SDL como respaldo. `doctor` es nativo y puede revisar los archivos del runtime y el proyecto sin ejecutar Nim invitado. La modalidad `doctor --sandbox` permanece en la ruta opcional de aislamiento. Las comprobaciones completas en escritorios limpios siguen previstas en las betas. Alpha 25 continúa con el constructor de aplicaciones.
+
 ## Candidata Alpha 23
 
 Alpha 23 parte de Alpha 22 e instala NeoMink con un ejecutable nativo por usuario. Conserva la ruta del lanzador, el registro de la asociación `.mink` y los iconos. Copia cada nueva versión en una carpeta temporal, valida el contenido y cambia la versión activa al final. Las instalaciones anteriores y los datos guardados permanecen disponibles para la reversión.

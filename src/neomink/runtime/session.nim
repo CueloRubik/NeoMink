@@ -327,12 +327,9 @@ const textFileLimit = 64 * 1024
 type FileChoice = tuple[status: char, path: string]
 
 proc nativeTextPath(save: bool): FileChoice =
-  let title = if save: "Export text file" else: "Open text file"
-  let hint = if save: "Enter the absolute path of a new text file"
-             else: "Enter the absolute path of a text file"
-  # A separate native process owns the prompt's SDL state. Closing it leaves
-  # the application's window, renderer and text input intact.
-  let picker = startProcess(getAppFilename(), args = @["--prompt-text", title, hint], options = {})
+  # A separate native process owns the portal or fallback prompt's SDL state.
+  let mode = if save: "save-text" else: "open-text"
+  let picker = startProcess(getAppFilename(), args = ["--choose-path", mode], options = {})
   defer: picker.close()
   let selection = picker.outputStream.readAll()
   if picker.waitForExit() != 0: return ('2', "")

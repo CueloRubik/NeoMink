@@ -1,6 +1,6 @@
-import std/[json, os, posix, strutils, unicode]
+import std/[json, os, posix, strutils, sysrand]
 
-import ./publication
+import ./[config, publication]
 
 type
   TemplateError* = object of CatchableError
@@ -46,17 +46,19 @@ proc projectId(name: string): string =
   if result.len == 0: return "project"
   if result.len == 1: result = "project-" & result
 
-proc titleFor(name: string): string =
-  if validateUtf8(name) != -1: return "New project"
-  for word in unicode.splitWhitespace(name):
-    if result.len != 0 and result.len < 120: result.add(' ')
-    for rune in word.runes:
-      let text = $rune
-      if result.len + text.len > 120: return strutils.strip(result)
-      if rune.int > 31 and rune.int != 127: result.add(text)
-  result = strutils.strip(result)
-  if result.len == 0: result = "New project"
-
+proc starterConfiguration(starter: Starter; basename: string): string =
+  if not starter.application and starter.guide.len == 0: return ""
+  let title = $(%windowTitle(basename, "New project"))
+  result = "\n\nproc configure*() =\n  mink.setTitle(" & title & ")\n" &
+           "  mink.setWindowSize(640, 360)\n"
+  if starter.application:
+    var random: array[8, byte]
+    if not urandom(random): raise newException(TemplateError, "Could not generate an application ID.")
+    let prefix = projectId(basename)
+    var id = prefix[0..min(prefix.high, 46)] & "-"
+    for octet in random: id.add(octet.toHex(2).toLowerAscii())
+    result.add("  mink.setApplicationId(" & $(%id) & ")\n  mink.setPersistentState(true)\n")
+  if starter.guide.len != 0: result.add("  mink.setResizable(true)\n")
 proc createProject*(index: int; path: string): string =
   let starter = starters[index]
   let target = absolutePath(expandTilde(path))
@@ -69,17 +71,8 @@ proc createProject*(index: int; path: string): string =
       try: removeDir(staged)
       except OSError: discard
 
-  writeFile(staged / "main.nim", starter.source)
-  if starter.application or starter.guide.len != 0:
-    let basename = target.extractFilename
-    var manifest = %*{
-      "neomink": "0.1.0", "id": projectId(basename), "version": "0.1.0",
-      "title": titleFor(basename), "width": 640, "height": 360,
-      "maintainer": "NeoMink Team <games@example.org>"
-    }
-    if starter.application: manifest["kind"] = %"app"
-    if starter.guide.len != 0: manifest["resizable"] = %true
-    writeFile(staged / "neomink.json", manifest.pretty() & "\n")
+  writeFile(staged / "main.nim", starter.source &
+    starterConfiguration(starter, target.extractFilename))
   if starter.guide.len != 0:
     writeFile(staged / "README.md", starter.guide)
   if starter.assets.len != 0:

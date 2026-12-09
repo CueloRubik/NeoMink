@@ -1,11 +1,11 @@
 # Plan de NeoMink hasta la 1.0.0
 
-El plan parte de `0.1.0-alpha.22` y tiene **8 hitos de versión**, contando la propia **1.0.0**. Con Alpha.23 implementada quedan **7 hitos planificados**, incluida la estable. Cada candidata se desarrolla por separado. Las correcciones de un bloque se integran en la misma rama de candidata mientras sea viable. Cada promoción depende del criterio de cierre. Una prueba bloqueante aplaza la fase y cualquier cambio del calendario de versiones se registra aquí.
+El plan parte de `0.1.0-alpha.22` y tiene **8 hitos de versión**, contando la propia **1.0.0**. Con Alpha.24 implementada quedan **6 hitos planificados**, incluida la estable. Cada candidata se desarrolla por separado. Las correcciones de un bloque se integran en la misma rama de candidata mientras sea viable. Cada promoción depende del criterio de cierre. Una prueba bloqueante aplaza la fase y cualquier cambio del calendario de versiones se registra aquí.
 
 ```mermaid
 flowchart TD
     A22["Alpha.22 · escritorio e historial nativos"] --> A23["1 · Alpha.23 · instalador nativo implementado"]
-    A23 --> A24["2 · Alpha.24 · autonomía y proyecto"]
+    A23 --> A24["2 · Alpha.24 · diagnóstico y flujo de proyectos implementados"]
     A24 --> A25["3 · Alpha.25 · aplicación portátil"]
     A25 --> A26["4 · Alpha.26 · Debian"]
     A26 --> B1["5 · Beta.1 · congelar el SDK"]

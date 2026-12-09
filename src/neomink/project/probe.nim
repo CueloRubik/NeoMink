@@ -1,20 +1,11 @@
 import std/[json, os, unicode]
-import ./[config, package_format, package_writer, packages]
-
-type
-  SourceKind = enum folderSource, packageSource
-  ProjectSource = tuple[path: string, kind: SourceKind]
+import ./[config, package_format, package_writer, packages, selection]
 
 proc locate(source: string): ProjectSource =
-  let path = absolutePath(expandTilde(source))
-  let folder = if path.extractFilename == "main.nim" and fileExists(path) and
-                  not symlinkExists(path): path.parentDir
-               else: path
-  if dirExists(folder) and fileExists(folder / "main.nim"):
-    return (expandFilename(folder), folderSource)
-  if fileExists(path) and isPackagePath(path):
-    return (path, packageSource)
-  reject("Open main.nim, a folder containing it, or a .mink package.")
+  result = locateProject(source)
+  if result.kind == missingSource:
+    reject("Open main.nim, a folder containing it, or a .mink package.")
+  if result.kind == folderSource: result.path = expandFilename(result.path)
 
 proc description(kind: SourceKind): string =
   if kind == folderSource: "folder" else: "package"
@@ -23,6 +14,7 @@ proc contents(source: ProjectSource): ProjectContents =
   case source.kind
   of folderSource: inspectProjectFolder(source.path, manifestLimit)
   of packageSource: inspectPackage(source.path, manifestLimit)
+  of missingSource: reject("Missing project.")
 
 proc manifestText(snapshot: ProjectContents): string =
   if snapshot.manifestOversized: reject("Project manifest exceeds 16 KiB")

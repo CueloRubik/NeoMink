@@ -4,10 +4,12 @@ const bridgeDir = currentSourcePath().parentDir
 {.compile: "sdl_bridge.c".}
 {.compile: "text_linux.c".}
 {.compile: "home_linux.c".}
+{.compile: "file_dialog_linux.c".}
 {.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0 -lfontconfig".}
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
+  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
@@ -90,6 +92,8 @@ proc chooseTemplate*(labels: openArray[string]): int =
   let choice = templatePromptNative(native, cint(labels.len))
   require(choice >= 0)
   int(choice)
+
+proc portalPath(mode: cint; path: ptr cstring): cint {.importc: "neomink_portal_path", cdecl.}
 
 proc promptProjectPath*(folder: bool): string =
   let title = if folder: "Open project folder" else: "Open project file"
@@ -185,3 +189,16 @@ proc promptText*(title, hint: string): string =
   if status == 1:
     defer: freeNativePath(path)
     result = $path
+
+proc choosePath*(kind: PickerKind): string =
+  var native: cstring
+  case portalPath(cint(kind), addr native)
+  of 1:
+    defer: freeNativePath(native)
+    $native
+  of 0: ""
+  else:
+    case kind
+    of projectFile, projectDirectory: promptProjectPath(kind == projectDirectory)
+    of openTextFile: promptText("Open text file", "Enter the absolute path of a text file")
+    of saveTextFile: promptText("Export text file", "Enter the absolute path of a new text file")

@@ -11,7 +11,13 @@ export LD_LIBRARY_PATH="$bundle/motor/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 engine="$bundle/motor/neomink"
 case "${1-}" in
     new|pack|export|verify-export|extract-export|verify|info|check) exec "$engine" "$@" ;;
-    doctor|smoke) exec "$bundle/NeoMink" "$@" ;;
+    smoke) exec "$bundle/NeoMink" "$@" ;;
+    doctor)
+        for argument do
+            if [ "$argument" = --sandbox ]; then exec "$bundle/NeoMink" "$@"; fi
+        done
+        exec "$engine" "$@"
+        ;;
     run)
         for argument do
             case "$argument" in

@@ -23,6 +23,7 @@ PATH=/nonexistent "$bundle/NeoMink-Desktop" --version | grep -Fx "NeoMink $versi
 native_project="$fixture/Proyecto Café"
 PATH=/nonexistent "$bundle/NeoMink-Desktop" new --template pages "$native_project"
 test -f "$native_project/assets/resources.txt"
+test ! -e "$native_project/neomink.json"
 printf 'keep me\n' > "$native_project/main.nim"
 status=0
 PATH=/nonexistent "$bundle/NeoMink-Desktop" new --app "$native_project" || status=$?
@@ -56,7 +57,7 @@ proc load*() =
   mink.saveState("installed archive verified")
   mink.quit()
 NIM
-"$launcher" doctor --project "$fixture/project"
+PATH=/nonexistent "$launcher" doctor --project "$fixture/project"
 PATH=/nonexistent "$launcher" pack "$fixture/project" -o "$fixture/archive-test.mink"
 native="$HOME/.local/share/neomink/$version/NeoMink-Desktop"
 PATH=/nonexistent "$native" pack "$fixture/project/main.nim" -o "$fixture/native-pack.mink"

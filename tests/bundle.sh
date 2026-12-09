@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 PATH=/nonexistent "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.23"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.24"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -130,7 +130,7 @@ grep -Fx 'pages: Read Pages' "$temporary/templates.txt"
 "$launcher" check "$temporary/Target Trail"
 "$launcher" check "$temporary/x"
 "$launcher" pack "$temporary/x" -o "$temporary/pages.mink"
-"$launcher" verify "$temporary/pages.mink" | grep -Fx 'Valid package. Files: 6'
+"$launcher" verify "$temporary/pages.mink" | grep -Fx 'Valid package. Files: 5'
 for source in "$temporary/Target Trail/main.nim" "$temporary/x/main.nim"; do
     grep -Fx 'import mink' "$source"
     cat >> "$source" <<'NIM'
@@ -160,7 +160,9 @@ NIM
 for source in "$temporary/Target Trail" "$temporary/pages-test.mink"; do
     timeout 30s "$launcher" run --trusted "$source"
 done
-test ! -e "$temporary/My game/neomink.json"
+for project in "$temporary/My game" "$temporary/Target Trail" "$temporary/x"; do
+    test ! -e "$project/neomink.json"
+done
 printf 'discard\n' > "$temporary/project/module.nim"
 status=0
 "$launcher" check "$temporary/project/module.nim" > "$temporary/module.log" 2>&1 || status=$?
@@ -634,7 +636,7 @@ with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     assert "neomink_export.py" not in archive.namelist()
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.23"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.24"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -769,11 +771,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.23", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.24", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.1.0-alpha.23' '0.0.99'; do
+for version in '../0.1.0-alpha.24' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -797,8 +799,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.23/NeoMink"
-installed_icon="$root/0.1.0-alpha.23/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.24/NeoMink"
+installed_icon="$root/0.1.0-alpha.24/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -807,9 +809,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.1.0-alpha.23"
+assert report["active"] == "0.1.0-alpha.24"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.23")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.24")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -825,8 +827,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.23/NeoMink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.23"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.24/NeoMink"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.24"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 
@@ -1152,7 +1154,7 @@ proc load*() =
 NIM
 timeout 30s "$launcher" run --trusted "$temporary/Tile Garden"
 
-"$launcher" doctor --project "$temporary/juego.mink" --json > "$temporary/doctor-project.json"
+PATH=/nonexistent "$launcher" doctor --project "$temporary/juego.mink" --json > "$temporary/doctor-project.json"
 status=0
 "$launcher" doctor --json --project "$temporary/danado.mink" \
     > "$temporary/doctor-damaged.json" || status=$?
@@ -1171,7 +1173,8 @@ good = loads((root / "doctor-project.json").read_text())
 bad = loads((root / "doctor-damaged.json").read_text())
 incomplete = loads((root / "doctor-incomplete.json").read_text())
 assert good["ok"] and good["project"]["ok"] and not good["project"]["executed"]
-assert "zenity" in good["desktop"] and all(good["checks"].values())
+assert good["desktop"]["zenity"] is False and all(good["checks"].values())
+assert all(good["mediaLibraries"].values())
 assert not bad["ok"] and all(bad["checks"].values())
 assert not bad["project"]["checks"]["packageIntegrity"] and not bad["project"]["executed"]
 assert not incomplete["ok"] and not incomplete["checks"]["worker"]

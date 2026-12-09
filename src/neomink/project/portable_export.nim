@@ -1,5 +1,5 @@
 import std/[algorithm, json, os, posix, strutils, tempfiles, unicode]
-import ./[package_format, package_writer, packages, portable_format, probe, stored_zip]
+import ./[package_format, package_writer, portable_format, probe, selection, stored_zip]
 
 const
   readme = """NeoMink portable project
@@ -64,15 +64,11 @@ proc snapshotPackage(path, snapshot: string) =
   discard copyEntry(entry, output)
 
 proc writePortable*(source, destination, bundlePath, version: string): string =
-  let selected = absolutePath(expandTilde(source))
-  let sourcePath =
-    if selected.extractFilename == "main.nim" and fileExists(selected) and
-        not symlinkExists(selected): selected.parentDir
-    else: selected
-  let folder = dirExists(sourcePath)
-  if not folder and (not isPackagePath(sourcePath) or not fileExists(sourcePath)):
+  let selected = locateProject(source)
+  if selected.kind == missingSource:
     reject("Open main.nim, a folder containing it, or a .mink package.")
-  let path = expandFilename(sourcePath)
+  let folder = selected.kind == folderSource
+  let path = expandFilename(selected.path)
   let absolute = absolutePath(expandTilde(destination))
   let parent = expandFilename(absolute.parentDir)
   let target = parent / absolute.extractFilename
@@ -89,7 +85,7 @@ proc writePortable*(source, destination, bundlePath, version: string): string =
   let staged = createTempDir(".neomink-export-", "", parent)
   defer: removeDir(staged)
   createDir(staged / "project")
-  let extension = if folder: ".mink" else: sourcePath.splitFile.ext
+  let extension = if folder: ".mink" else: selected.path.splitFile.ext
   let packageName = "project/project" & extension
   let snapshot = staged / packageName
   if folder: discard packProject(path, snapshot)

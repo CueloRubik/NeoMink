@@ -525,7 +525,9 @@ def main(args):
               "\n     neomink rollback (installed launcher)")
         return 0
     if args[0] == "doctor":
-        return doctor_command(args[1:])
+        if "--sandbox" in args[1:]:
+            return doctor_command(args[1:])
+        os.execv(ENGINE, [str(ENGINE), *args])
     if args[0] == "new":
         return subprocess.call([ENGINE, *args])
     if args[0] in ("check", "info"):

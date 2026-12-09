@@ -178,7 +178,7 @@ Control flow uses `if` / `elif` / `else`, `case` / `of`, `for`, and `while`. A p
 
 ## Application lifecycle
 
-Use `proc configure*()` in `main.nim` to set the title, size and resize behavior with `mink.setTitle`, `mink.setWindowSize` and `mink.setResizable`. For a manifest-free app with state, supply `mink.setApplicationId` and `mink.setPersistentState(true)`. When migrating an app, reuse the ID from its old manifest to keep its saved data.
+Use `proc configure*()` in `main.nim` to set the title, size and resize behavior with `mink.setTitle`, `mink.setWindowSize` and `mink.setResizable`. For a manifest-free app with state, supply `mink.setApplicationId` and `mink.setPersistentState(true)`. New app templates store a generated ID in `configure`. Keep it stable across releases and when moving a project. When migrating an app, reuse the ID from its old manifest to keep its saved data.
 
 The runtime discovers optional exported callbacks in `main.nim`. Use `load` for initialization, key and text callbacks for input, `update` for state transitions, and `draw` for rendering. Use `shutdown` during orderly exit. Keep mutable data in module variables or objects reachable from them.
 
@@ -210,7 +210,7 @@ A project controls which view and widget have focus. Stop text input when leavin
 
 ## Save and distribute
 
-Applications declare `"kind": "app"` and a stable `id`. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.
+Applications use a stable ID from `configure` or declare `"kind": "app"` and an ID in a legacy manifest. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.
 
 ```sh
 neomink pack MyApp -o MyApp.mink

@@ -67,14 +67,13 @@ proc superviseWorker*(command: openArray[string]; limits: WorkerLimits): int =
     stderr.writeLine("Project exceeded the " & $limits.timeout & "s runtime limit.")
 
 proc runTrusted*(selection: string; limits = WorkerLimits()): int =
-  let source = absolutePath(expandTilde(selection))
-  var folder = projectFolder(source)
-  var extracted = ""
+  let selected = locateProject(selection)
+  if selected.kind == missingSource:
+    raise newException(ProjectError, "Open main.nim, a folder containing it, or a .mink package.")
+  let extracted = if selected.kind == packageSource: unpackPackage(selected.path) else: ""
   defer:
     if extracted.len != 0: cleanupPackage(extracted)
-  if folder.len == 0 and isPackagePath(source) and not dirExists(source):
-    extracted = unpackPackage(source)
-    folder = extracted
-  if folder.len == 0:
-    raise newException(ProjectError, "Open main.nim, a folder containing it, or a .mink package.")
-  superviseWorker([getAppFilename(), "--run-worker", "--trusted", folder], limits)
+  let folder = if extracted.len > 0: extracted else: selected.path
+  let basename = selected.path.extractFilename
+  let title = if selected.kind == packageSource: basename.splitFile.name else: basename
+  superviseWorker([getAppFilename(), "--run-worker", "--trusted", folder, title], limits)
