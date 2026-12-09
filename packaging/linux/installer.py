@@ -90,6 +90,9 @@ def install():
             staged.mkdir()
             for name in BUNDLE_SCRIPTS:
                 shutil.copy2(SOURCE / name, staged / name)
+            native_desktop = SOURCE / "NeoMink-Desktop"
+            if native_desktop.is_file() and not native_desktop.is_symlink():
+                shutil.copy2(native_desktop, staged / native_desktop.name)
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
             validate_bundle(staged)

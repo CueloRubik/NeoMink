@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 13
+
+Alpha 13 parte del commit local de Alpha 12. Añade `NeoMink-Desktop` como entrada alternativa del paquete. La pantalla inicial y los proyectos en carpeta o `main.nim` pueden abrirse sin Python; los paquetes y las plantillas todavía pasan por la CLI existente. Los diálogos de texto de aplicaciones disponen de una entrada de ruta SDL cuando falta Zenity.
+
+El siguiente bloque debe unificar el punto de entrada, conservar recientes y trasladar los flujos restantes, incluidos verificación y extracción de paquetes, plantillas, instalación y rollback. Las pruebas de ambos candidatos se agrupan al final del bloque. El plan de ramas, Releases y GitHub Pages está en [el proceso de publicación](release-process.md).
+
+
 ## Candidata Alpha 12
 
 La rama de desarrollo de Alpha 12 continúa desde `dev/new-project-without-zenity`, que desciende de Alpha 11. La creación de proyectos desde el inicio ahora usa un selector SDL de plantillas y una entrada de ruta SDL. El flujo de empaquetado de CI calcula el identificador de la candidata a partir de ramas `alpha-<versión>` y comprueba que coincida con el binario antes de archivar.

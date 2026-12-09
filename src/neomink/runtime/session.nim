@@ -326,12 +326,31 @@ const textFileLimit = 64 * 1024
 
 type FileChoice = tuple[status: char, path: string]
 
+proc nativeTextPath(save: bool): FileChoice =
+  let title = if save: "Export text file" else: "Open text file"
+  let hint = if save: "Enter the absolute path of a new text file"
+             else: "Enter the absolute path of a text file"
+  # A separate native process owns the prompt's SDL state. Closing it leaves
+  # the application's window, renderer and text input intact.
+  let picker = startProcess(getAppFilename(), args = @["--prompt-text", title, hint], options = {})
+  defer: picker.close()
+  let selection = picker.outputStream.readAll()
+  if picker.waitForExit() != 0: return ('2', "")
+  if selection.len == 0: return ('1', "")
+  if not selection.isAbsolute or '\0' in selection: return ('2', "")
+  ('0', selection)
+
 proc chooseTextPath(save: bool): FileChoice =
+  let zenity = findExe("zenity")
+  if zenity.len == 0: return nativeTextPath(save)
   let args = if save:
                @["--file-selection", "--save", "--title=Export text file", "--filename=note.txt"]
              else:
                @["--file-selection", "--title=Open text file"]
-  let picker = startProcess("zenity", args = args, options = {poUsePath})
+  let picker = try:
+                 startProcess(zenity, args = args, options = {})
+               except OSError:
+                 return nativeTextPath(save)
   defer: picker.close()
   let selection = picker.outputStream.readAll()
   case picker.waitForExit()

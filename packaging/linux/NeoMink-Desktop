@@ -1,0 +1,22 @@
+#!/bin/sh
+# Native desktop entry for this bundle. Python remains the package/CLI helper.
+set -eu
+case "$0" in
+    */*) location=${0%/*} ;;
+    *) location=. ;;
+esac
+bundle=$(CDPATH= cd -P -- "${location:-/}" && pwd -P)
+export SDL_APP_ID=neomink
+export LD_LIBRARY_PATH="$bundle/motor/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+engine="$bundle/motor/neomink"
+case "$#" in
+    0) exec "$engine" --native-home ;;
+    1)
+        case "$1" in
+            --version) exec "$engine" --version ;;
+            -*) exec "$bundle/NeoMink" "$@" ;;
+            *) exec "$engine" --native-open "$1" ;;
+        esac
+        ;;
+    *) exec "$bundle/NeoMink" "$@" ;;
+esac

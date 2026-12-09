@@ -1,0 +1,28 @@
+# Ramas y publicación de NeoMink
+
+## Dos ramas permanentes
+
+| Rama | Función |
+|---|---|
+| `development` | Integrar el trabajo por bloques, incluidos candidatos y compilaciones intermedias. Ejecutar juntos los cambios de un bloque antes de promoverlos. |
+| `main` | Mantener el código de la versión estable publicada. Promover únicamente una candidata validada mediante una revisión de integración. |
+
+### Transición del repositorio
+
+1. Inventariar las ramas, los commits y las PR abiertas. Crear `development` desde la línea de desarrollo que se confirme como vigente. Integrar allí los cambios útiles que existan solo en ramas anteriores.
+2. Etiquetar los hitos históricos que merezca conservar y publicar las etiquetas. Antes de borrar una rama antigua, comprobar que su trabajo quedó integrado o que su último commit tiene una referencia remota permanente. Redirigir las PR activas a `development`.
+3. Ajustar CI para usar `development` como integración y `main` como puerta de publicación. Mantener `main` como rama por defecto y proteger ambas contra sobrescrituras y borrados. Las ramas temporales de una tarea se eliminan después de integrarlas. La limpieza de ramas antiguas se ejecutará después de revisar el inventario y las referencias, como una operación separada.
+4. Guardar en `main` el primer corte de esta política al publicar 1.0.0. Los planes de promoción no alteran las ramas ni etiquetas existentes por sí solos.
+
+## Versiones y Releases
+
+- Dentro de `development` se pueden producir muchas compilaciones intermedias. Por ejemplo, tras publicar 1.1.0, un bloque puede pasar por varias revisiones internas hasta 1.1.34. Esas compilaciones sirven para integrar y evaluar el bloque.
+- Publicar el siguiente bloque estable como 1.2.0, luego 1.3.0 y así sucesivamente. Marcar el commit estable en `main` con una etiqueta `vX.Y.Z` y crear su GitHub Release con notas, paquetes por plataforma y sumas SHA-256. Conservar los paquetes estables anteriores en sus Releases.
+- Incrementar el número mayor cuando haya una ruptura de compatibilidad o una nueva generación del producto con un motivo documentado. Una serie como 1.20 puede seguir creciendo sin cambiar automáticamente a 2.0.
+- Antes de promover una versión, ejecutar una sola ronda de aceptación del bloque. Para la 1.0.0 incluye arranque e instalación en un Ubuntu limpio, ejecución y exportación, datos guardados, actualización y rollback, asociación de archivos, y comportamiento en X11 y Wayland.
+
+## GitHub Pages para 1.0.0
+
+Publicar al mismo tiempo que la primera Release estable. Usar GitHub Actions para desplegar Pages, de manera que no haga falta mantener una tercera rama permanente. La página tendrá la descarga estable recomendada, requisitos, instrucciones, documentación y un historial que enlace cada versión importante a su Release y sus sumas. GitHub Releases conserva los binarios. Los artefactos temporales de Actions se usan para candidatos y pueden caducar.
+
+La instalación local de trabajo se actualizará cuando se complete y publique la 1.0.0.

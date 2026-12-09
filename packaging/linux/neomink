@@ -894,6 +894,9 @@ def main(args):
         return home(isolated=True)
     if len(args) == 2 and args[0] == "--isolated" and not args[1].startswith("--"):
         return launch(Path(args[1]), graphical=True, isolated=True)
+    if args == ["--new-from-home"]:
+        selection = create_project_from_home()
+        return launch(Path(selection), graphical=True) if selection else 0
     if args == ["--help"]:
         print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
               "\n     neomink run --trusted [--isolated] [--timeout SECONDS] [--memory-mib MIB] <project>"

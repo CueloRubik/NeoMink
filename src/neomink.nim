@@ -1,15 +1,17 @@
 import std/[json, os]
+import neomink/desktop/launcher
 import neomink/platform/display
 import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.12"
+  version = "NeoMink 0.1.0-alpha.13"
   usage = """
 Usage:
   neomink --help
   neomink --version
   neomink --welcome
+  neomink --native-home
   neomink run --trusted <folder>
 
 Only run trusted local Nim projects.
@@ -46,7 +48,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "run"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "run"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -54,6 +56,19 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args == @["--native-home"] or (args.len == 2 and args[0] == "--native-open"):
+    try:
+      if args.len == 1:
+        return nativeHome(version[8..^1], launcherIcon())
+      return launchSelection(args[1])
+    except DisplayError as err:
+      return fail(6, err.msg)
+    except CatchableError as err:
+      try:
+        showNotice(err.msg, error = true)
+      except DisplayError:
+        discard
+      return fail(6, err.msg)
   elif args.len == 2 and args[0] == "--check-manifest":
     return checkManifest(args[1])
   elif args.len == 2 and args[0] == "--prompt-path" and args[1] in ["file", "folder"]:

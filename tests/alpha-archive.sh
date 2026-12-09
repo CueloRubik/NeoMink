@@ -17,6 +17,8 @@ tar -xzf "$archive" -C 'Extracted Alpha'
 bundle="$fixture/Extracted Alpha/NeoMink"
 test -x "$bundle/Install-NeoMink"
 test -x "$bundle/motor/neomink"
+test -x "$bundle/NeoMink-Desktop"
+PATH=/nonexistent "$bundle/NeoMink-Desktop" --version | grep -Fx "NeoMink $version"
 "$bundle/Install-NeoMink"
 test ! -e "$fixture/relative-data"
 test -f "$HOME/.local/share/applications/neomink.desktop"
