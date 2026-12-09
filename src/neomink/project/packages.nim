@@ -5,7 +5,7 @@ export PackageError
 
 {.compile: "package_zlib.c".}
 {.passL: "-Wl,-l:libz.so.1".}
-proc decodeEntry(input, output: File; compression: cint;
+proc decodeEntry(input, output: File; capture: pointer; compression: cint;
                  compressed, expanded, crc: uint32): cint
   {.importc: "neomink_decode_entry", cdecl.}
 proc flushOutput(output: File): cint {.importc: "fflush", cdecl, header: "<stdio.h>".}
@@ -138,7 +138,7 @@ proc directoryEntries(input: File; size: int): seq[ZipEntry] =
     if entry.header < finish: reject("ZIP entries overlap.")
     finish = entry.finish
 
-proc readPackage(source: string; root = ""): int =
+proc readPackage(source: string; root = ""; manifestLimit = -1): ProjectContents =
   let fd = posix.open(source.cstring, O_RDONLY or O_NONBLOCK or O_CLOEXEC)
   if fd < 0: raiseOSError(osLastError(), source)
   var input: File
@@ -152,7 +152,19 @@ proc readPackage(source: string; root = ""): int =
   if metadata.st_size < 0 or metadata.st_size > maxArchive:
     reject("Package exceeds 256 MiB.")
 
-  for entry in directoryEntries(input, int(metadata.st_size)):
+  let entries = directoryEntries(input, int(metadata.st_size))
+  if manifestLimit >= 0:
+    block chooseManifest:
+      for candidate in manifestNames:
+        for entry in entries:
+          if not entry.directory and entry.name == candidate:
+            result.manifestName = candidate
+            result.manifestOversized = entry.expanded > uint32(manifestLimit)
+            if not result.manifestOversized:
+              result.manifest = newString(int(entry.expanded))
+            break chooseManifest
+
+  for entry in entries:
     var output: File
     if root.len != 0:
       let target = root / entry.name
@@ -164,16 +176,23 @@ proc readPackage(source: string; root = ""): int =
           reject("Could not extract " & entry.name)
     try:
       input.setFilePos(entry.data)
-      if decodeEntry(input, output, cint(entry.compression), entry.compressed, entry.expanded, entry.crc) == 0:
+      let capture = if entry.name == result.manifestName and result.manifest.len != 0:
+                      addr result.manifest[0]
+                    else: nil
+      if decodeEntry(input, output, capture, cint(entry.compression), entry.compressed,
+                     entry.expanded, entry.crc) == 0:
         reject("Could not decode " & entry.name & " or its CRC does not match.")
       if not output.isNil and flushOutput(output) != 0:
         reject("Could not write " & entry.name)
     finally:
       if not output.isNil: output.close()
-    if not entry.directory: inc result
+    if not entry.directory: inc result.count
 
 proc verifyPackage*(source: string): int =
-  readPackage(source)
+  readPackage(source).count
+
+proc inspectPackage*(source: string; manifestLimit: int): ProjectContents =
+  readPackage(source, manifestLimit = manifestLimit)
 
 proc cleanupPackage*(root: string) =
   try:

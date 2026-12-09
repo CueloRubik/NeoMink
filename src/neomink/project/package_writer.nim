@@ -17,7 +17,7 @@ type
 proc inventory(root: string): seq[StoredEntry] =
   var pending = @[""]
   var paths: PackagePaths
-  var size = int64(packageMagic.len + 22)
+  var size: int64
   while pending.len != 0:
     let directory = pending.pop()
     for kind, leaf in walkDir(root / directory, relative = true, checkDir = true):
@@ -30,7 +30,7 @@ proc inventory(root: string): seq[StoredEntry] =
       of pcFile:
         let length = getFileSize(root / name)
         if length < 0 or length > maxFile: reject("Package file exceeds 64 MiB.")
-        size += length + int64(76 + 2 * name.len)
+        size += length
         if size > maxArchive: reject("Package exceeds 256 MiB.")
         result.add(StoredEntry(name: name, size: uint32(length)))
       else:
@@ -57,6 +57,33 @@ proc openAsset(root: cint; name: string): cint =
     parent = fd
   result = openChild(parent, parts[^1].cstring, 0)
   if result < 0: raiseOSError(osLastError(), name)
+
+proc inspectProjectFolder*(root: string; manifestLimit: int): ProjectContents =
+  let entries = inventory(root)
+  result.count = entries.len
+  for candidate in manifestNames:
+    for entry in entries:
+      if entry.name != candidate: continue
+      result.manifestName = candidate
+      let rootFd = openRoot(root.cstring)
+      if rootFd < 0: raiseOSError(osLastError(), root)
+      defer: discard posix.close(rootFd)
+      let fd = openAsset(rootFd, candidate)
+      var input: File
+      if not input.open(FileHandle(fd), fmRead):
+        discard posix.close(fd)
+        reject("Could not open the project manifest.")
+      defer: input.close()
+      var metadata: Stat
+      if fstat(fd, metadata) != 0 or not S_ISREG(metadata.st_mode) or metadata.st_size < 0:
+        reject("Project manifest must be a regular file.")
+      result.manifestOversized = metadata.st_size > manifestLimit
+      if not result.manifestOversized:
+        result.manifest = newString(manifestLimit + 1)
+        let length = input.readBuffer(addr result.manifest[0], result.manifest.len)
+        result.manifestOversized = length > manifestLimit
+        result.manifest.setLen(if result.manifestOversized: 0 else: length)
+      return
 
 proc copyEntry(root: cint; entry: StoredEntry; output: File): uint32 =
   let fd = openAsset(root, entry.name)
@@ -155,6 +182,10 @@ proc packProject*(source: string; destination = ""): string =
   if rootFd < 0: raiseOSError(osLastError(), root)
   defer: discard posix.close(rootFd)
   var entries = inventory(root)
+  var archiveSize = int64(packageMagic.len + 22)
+  for entry in entries:
+    archiveSize += int64(entry.size) + int64(76 + 2 * entry.name.len)
+  if archiveSize > maxArchive: reject("Package exceeds 256 MiB.")
 
   var staged = parent / ".neomink-pack-XXXXXX"
   let fd = mkstemp(cast[cstring](addr staged[0]))

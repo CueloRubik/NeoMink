@@ -66,6 +66,24 @@ test "$status" -eq 3
 cmp "$fixture/archive-test.mink" "$fixture/native-pack.mink"
 PATH=/nonexistent "$native" verify "$fixture/archive-test.mink" | grep -Fx 'Valid package. Files: 2'
 mkdir "$fixture/native-tmp"
+PATH=/nonexistent TMPDIR="$fixture/native-tmp" "$native" info "$fixture/archive-test.mink" \
+    > "$fixture/native-info.json"
+PATH=/nonexistent TMPDIR="$fixture/native-tmp" "$native" check --json "$fixture/archive-test.mink" \
+    > "$fixture/native-check.json"
+python3 - "$fixture" <<'PYTEST'
+import json
+from pathlib import Path
+from sys import argv
+
+root = Path(argv[1])
+info = json.loads((root / 'native-info.json').read_text())
+check = json.loads((root / 'native-check.json').read_text())
+assert info['kind'] == 'package' and info['files'] == 2
+assert info['manifest']['title'] == 'Alpha archive'
+assert check['ok'] and check['executed'] is False
+assert check['checks'] == {'layout': True, 'packageIntegrity': True, 'manifest': True}
+PYTEST
+test -z "$(find "$fixture/native-tmp" -mindepth 1 -print -quit)"
 timeout 20s env PATH=/nonexistent TMPDIR="$fixture/native-tmp" \
     "$native" run --trusted "$fixture/archive-test.mink"
 test -z "$(find "$fixture/native-tmp" -mindepth 1 -print -quit)"

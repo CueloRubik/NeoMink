@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 17
+
+Alpha 17 parte del commit local de Alpha 16. `info` y `check --json` funcionan desde la entrada nativa. Ambos pueden leer el manifiesto de un paquete sin extraerlo ni ejecutar el proyecto. `check` conserva los indicadores separados de estructura, integridad del paquete y validez del manifiesto.
+
+Siguiente paso: migrar por separado la supervisión y la exportación portátil, y después integrar la entrada nativa con el instalador. Las pruebas de instalación y escritorio se conservan para el cierre del bloque.
+
+
 ## Candidata Alpha 16
 
 Alpha 16 parte del commit local de Alpha 15. Añade `pack` nativo para carpetas de proyecto o su `main.nim`. El generador comparte las comprobaciones de rutas con el lector, escribe el paquete por bloques y lo publica sin sobrescribir el destino. Los archivos tienen orden y metadatos fijos para reproducir el paquete con los mismos contenidos.

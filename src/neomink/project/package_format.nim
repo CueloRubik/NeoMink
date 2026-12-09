@@ -2,12 +2,17 @@ import std/[sets, strutils, tables]
 
 type
   PackageError* = object of CatchableError
+  ProjectContents* = object
+    count*: int
+    manifestName*, manifest*: string
+    manifestOversized*: bool
   FileShape = tuple[name: string, directory: bool]
   PackagePaths* = object
     explicit: HashSet[string]
     layout: Table[string, FileShape]
 
 const
+  manifestNames* = ["neomink.json", "neoferret.json"]
   maxArchive* = 256 * 1024 * 1024
   maxFile* = 64 * 1024 * 1024
   maxFiles* = 4096

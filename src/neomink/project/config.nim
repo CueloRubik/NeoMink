@@ -63,6 +63,14 @@ proc applyManifest*(project: var Project; source, versionKey: string) =
   project.height = config{"height"}.getInt
   project.validateWindow()
 
+proc projectMetadata*(project: Project): JsonNode =
+  let kind = if project.applicationId.len == 0: "game" else: "app"
+  result = %*{"title": project.title, "kind": kind, "id": project.applicationId,
+              "width": project.width, "height": project.height, "resizable": project.resizable}
+  if kind == "game" and project.stateId.len != 0:
+    result["id"] = %(project.stateId[5..^1])
+    result["persistentState"] = %true
+
 proc loadProject*(path: string): Project =
   result = defaultProject()
   result.root = absolutePath(path)

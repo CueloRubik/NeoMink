@@ -1,9 +1,10 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <zlib.h>
 
 /* The caller has validated the ZIP records and positioned the input. */
-int neomink_decode_entry(FILE *input, FILE *output, int compression,
+int neomink_decode_entry(FILE *input, FILE *output, void *capture, int compression,
                          uint32_t compressed, uint32_t expanded, uint32_t expected_crc)
 {
     unsigned char input_buffer[16384], output_buffer[16384];
@@ -45,6 +46,7 @@ int neomink_decode_entry(FILE *input, FILE *output, int compression,
         if (count != 0) {
             crc = crc32(crc, bytes, count);
             if (output && fwrite(bytes, 1, count, output) != count) break;
+            if (capture) memcpy((unsigned char *)capture + written, bytes, count);
             written += count;
         }
         if (finished) {

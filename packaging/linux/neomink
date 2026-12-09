@@ -12,7 +12,7 @@ from zipfile import BadZipFile
 from zlib import error as CompressionError
 
 sys.dont_write_bytecode = True
-from neomink_package import pack, read_package, entries_for, parse_manifest, MANIFEST_NAMES
+from neomink_package import pack, read_package, entries_for, MANIFEST_NAMES
 
 ENGINE = Path(__file__).resolve().parent / "motor" / "neomink"
 PACKAGE_ERRORS = (OSError, ValueError, RuntimeError, BadZipFile, NotImplementedError, CompressionError)
@@ -165,31 +165,6 @@ def verify_command(args):
     return 0
 
 
-def info_command(args):
-    if len(args) != 1:
-        print("Usage: neomink info <folder|main.nim|file.mink>", file=sys.stderr)
-        return 2
-    source = Path(args[0])
-    try:
-        source, kind = resolve_project(source)
-        if kind == "folder":
-            entries = entries_for(source)
-            manifest = None
-            manifests = {name: path for name, path, _ in entries if name in MANIFEST_NAMES}
-            for name in MANIFEST_NAMES:
-                if name in manifests:
-                    with manifests[name].open("rb") as stream:
-                        manifest = parse_manifest(stream.read(16_385))
-                    break
-            result = {"files": len(entries), "manifest": manifest}
-        else:
-            result = read_package(source, inspect=True)
-    except PACKAGE_ERRORS as error:
-        return report(str(error), graphical=False)
-    print(json.dumps({"kind": kind, **result}, ensure_ascii=False, indent=2))
-    return 0
-
-
 def project_check(source):
     result = {"ok": False, "source": str(source), "kind": None, "files": None,
               "manifestName": None, "project": None,
@@ -240,23 +215,6 @@ def project_check(source):
     checks["manifest"] = True
     result["ok"] = True
     return 0, result
-
-
-def check_command(args):
-    machine = len(args) == 2 and args[0] == "--json"
-    if (not machine and len(args) != 1) or args[-1].startswith("--"):
-        print("Usage: neomink check [--json] <folder|main.nim|file.mink>", file=sys.stderr)
-        return 2
-    status, result = project_check(Path(args[-1]))
-    if machine:
-        print(json.dumps(result, ensure_ascii=True, indent=2))
-    elif status:
-        print(f"NF0{status} {result['diagnostic']}", file=sys.stderr)
-    else:
-        project = result["project"]
-        print(f"{project['title']} ({project['kind']}, {project['width']} × {project['height']})")
-        print(f"Checked {result['files']} files. Guest code was not executed.")
-    return status
 
 
 def export_command(args):
@@ -686,10 +644,8 @@ def main(args):
         return export_command(args[1:])
     if args[0] in ("verify-export", "extract-export"):
         return portable_export_command(args[1:], extract=args[0] == "extract-export")
-    if args[0] == "check":
-        return check_command(args[1:])
-    if args[0] == "info":
-        return info_command(args[1:])
+    if args[0] in ("check", "info"):
+        return subprocess.call([ENGINE, *args])
     if args[0] == "pack":
         return subprocess.call([ENGINE, *args])
     if args[0] == "verify":

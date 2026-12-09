@@ -1,11 +1,11 @@
 import std/[json, os]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/[config, packages, package_writer, templates]
+import neomink/project/[config, packages, package_writer, probe, templates]
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.16"
+  version = "NeoMink 0.1.0-alpha.17"
   usage = """
 Usage:
   neomink --help
@@ -14,6 +14,8 @@ Usage:
   neomink --native-home
   neomink pack <folder|main.nim> [-o <file.mink>]
   neomink verify <file.mink>
+  neomink info <folder|main.nim|file.mink>
+  neomink check [--json] <folder|main.nim|file.mink>
   neomink run --trusted <folder|main.nim|file.mink>
 
 Only run trusted local Nim projects.
@@ -32,13 +34,7 @@ proc checkManifest(format: string): int =
       var source = newString(manifestLimit + 1)
       source.setLen(stdin.readBuffer(addr source[0], source.len))
       project.applyManifest(source, format)
-    let kind = if project.applicationId.len == 0: "game" else: "app"
-    var info = %*{"title": project.title, "kind": kind, "id": project.applicationId,
-                  "width": project.width, "height": project.height, "resizable": project.resizable}
-    if kind == "game" and project.stateId.len != 0:
-      info["id"] = %(project.stateId[5..^1])
-      info["persistentState"] = %true
-    echo $info
+    echo $project.projectMetadata()
     return 0
   except CatchableError as err:
     return fail(3, err.msg)
@@ -58,6 +54,30 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args[0] == "info":
+    if args.len != 2:
+      return fail(2, "Usage: neomink info <folder|main.nim|file.mink>")
+    try:
+      echo inspectProject(args[1]).pretty()
+    except CatchableError as err:
+      return fail(3, err.msg)
+  elif args[0] == "check":
+    let machine = args.len == 3 and args[1] == "--json"
+    if args.len < 2 or (not machine and args.len != 2) or args[^1].len == 0 or
+        (args[^1].len >= 2 and args[^1][0..1] == "--"):
+      return fail(2, "Usage: neomink check [--json] <folder|main.nim|file.mink>")
+    let report = checkProject(args[^1])
+    let passed = report["ok"].getBool()
+    if machine:
+      echo report.pretty()
+    elif passed:
+      let project = report["project"]
+      echo project["title"].getStr(), " (", project["kind"].getStr(), ", ",
+           project["width"].getInt(), " × ", project["height"].getInt(), ")"
+      echo "Checked ", report["files"].getInt(), " files. Guest code was not executed."
+    else:
+      return fail(3, report["diagnostic"].getStr())
+    return if passed: 0 else: 3
   elif args[0] == "pack":
     if args.len notin [2, 4] or (args.len == 4 and (args[2] != "-o" or args[3].len == 0)):
       return fail(2, "Usage: neomink pack <folder|main.nim> [-o <file.mink>]")
