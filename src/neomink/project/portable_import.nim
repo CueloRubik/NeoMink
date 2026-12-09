@@ -8,8 +8,8 @@ type
   PortableUsageError* = object of CatchableError
 
 proc portableUsage*(extract: bool): string =
-  if extract: "Usage: neomink extract-export [--json] <file.zip> -o <new-directory>"
-  else: "Usage: neomink verify-export [--json] <file.zip>"
+  if extract: "Usage: mink extract-export [--json] <file.zip> -o <new-directory>"
+  else: "Usage: mink verify-export [--json] <file.zip>"
 
 proc parsePortableArguments*(args: openArray[string]; extract: bool): PortableArguments =
   if args.len == 1 and args[0] in ["--help", "-h"]:

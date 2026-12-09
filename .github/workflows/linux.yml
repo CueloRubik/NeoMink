@@ -2,7 +2,7 @@ name: Linux runtime
 
 on:
   push:
-    branches: [main, 'pre-alpha-*', 'alpha-*']
+    branches: [main, 'pre-alpha-*', 'alpha-*', 'beta-*']
   pull_request:
     branches: [main]
 
@@ -113,14 +113,15 @@ jobs:
             fi
           done < "$results/summary.tsv"
 
-      - name: Resolve the Alpha candidate
-        id: alpha
-        if: success() && github.event_name == 'push' && startsWith(github.ref_name, 'alpha-')
+      - name: Resolve the candidate
+        id: candidate
+        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-'))
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#alpha-}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]; then
-            echo "::error::Invalid Alpha branch name"
+          stage="${GITHUB_REF_NAME%%-*}"
+          version="${GITHUB_REF_NAME#*-}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-$stage\.[0-9]+$ ]]; then
+            echo "::error::Invalid candidate branch name"
             exit 1
           fi
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
@@ -128,12 +129,12 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "basename=NeoMink-$version-linux-amd64" >> "$GITHUB_OUTPUT"
 
-      - name: Archive and verify the Alpha bundle
-        if: success() && steps.alpha.outputs.version != ''
+      - name: Archive and verify the candidate bundle
+        if: success() && steps.candidate.outputs.version != ''
         shell: bash
         env:
-          VERSION: ${{ steps.alpha.outputs.version }}
-          BASENAME: ${{ steps.alpha.outputs.basename }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+          BASENAME: ${{ steps.candidate.outputs.basename }}
         run: |
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
           archive="$RUNNER_TEMP/$BASENAME.tar.gz"
@@ -143,13 +144,13 @@ jobs:
           bash tests/alpha-archive.sh "$archive" "$VERSION"
           bash tests/minimal-ubuntu.sh "$archive" "$VERSION"
 
-      - name: Upload the Alpha bundle
-        if: success() && steps.alpha.outputs.version != ''
+      - name: Upload the candidate bundle
+        if: success() && steps.candidate.outputs.version != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ${{ steps.alpha.outputs.basename }}
+          name: ${{ steps.candidate.outputs.basename }}
           path: |
-            ${{ runner.temp }}/${{ steps.alpha.outputs.basename }}.tar.gz
+            ${{ runner.temp }}/${{ steps.candidate.outputs.basename }}.tar.gz
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/dependencies.json
           if-no-files-found: error

@@ -68,6 +68,10 @@ The [draft 0.1 profile](neomink-0.1.0.md) remains a separate language and distri
 
 Follow the [engineering specification](../README.md#priority-engineering-specification-standalone-neomink-and-manifest-free-projects). Alpha 3 introduces the shared resolver and one-file default project. Next are the guest configuration lifecycle, dependency closure and private host tools, followed by standalone application building and clean-host validation.
 
+## Project fonts in 1.1.0
+
+Add TrueType and OpenType font assets with a project-scoped font handle, drawing and text measurement. Check packaged fonts, missing glyph fallback, invalid files and resource limits. Preserve existing text rendering defaults.
+
 ## Maintenance reviews
 
 Review the runtime structure and public API after roughly three feature versions or before a new platform or breaking API change, whichever comes first.

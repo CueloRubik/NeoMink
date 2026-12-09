@@ -6,23 +6,29 @@ import neomink/project/[application_spec, config, packages, package_writer, port
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.26"
+  version = "NeoMink 1.0.0-beta.1"
   usage = """
 Usage:
-  neomink --help
-  neomink --version
-  neomink --welcome
-  neomink --native-home
-  neomink pack <folder|main.nim> [-o <file.mink>]
-  neomink build <project> -o <new-directory|file.zip|file.deb> [options]
-  neomink export <folder|main.nim|file.mink> -o <new-file.zip>
-  neomink verify-export [--json] <file.zip>
-  neomink extract-export [--json] <file.zip> -o <new-directory>
-  neomink verify <file.mink>
-  neomink info <folder|main.nim|file.mink>
-  neomink doctor [--json] [--project <path>]
-  neomink check [--json] <folder|main.nim|file.mink>
-  neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <folder|main.nim|file.mink>
+  mink --help
+  mink --version
+  mink --welcome
+  mink new [--app | --template NAME] <folder>
+  mink new --list-templates
+  mink pack <folder|main.nim> [-o <file.mink>]
+  mink build <project> -o <new-directory|file.zip|file.deb> [options]
+  mink export <folder|main.nim|file.mink> -o <new-file.zip>
+  mink verify-export [--json] <file.zip>
+  mink extract-export [--json] <file.zip> -o <new-directory>
+  mink verify <file.mink>
+  mink info <folder|main.nim|file.mink>
+  mink doctor [--json] [--project <path>] [--sandbox]
+  mink check [--json] <folder|main.nim|file.mink>
+  mink run --trusted [--timeout SECONDS] [--memory-mib MIB] <folder|main.nim|file.mink>
+  mink run --trusted --isolated <project>
+  mink smoke --trusted [--windowed] [--timeout SECONDS] <project>
+  mink versions [--json]
+  mink use <installed-version|--latest>
+  mink rollback
 
 Only run trusted local Nim projects.
 """
@@ -56,7 +62,7 @@ proc main(args: seq[string]): int =
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
-  if args.len == 0 or args == @["--help"]:
+  if args.len == 0 or args in [@["--help"], @["-h"]]:
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
@@ -67,7 +73,7 @@ proc main(args: seq[string]): int =
       return fail(2, err.msg)
   elif args[0] == "info":
     if args.len != 2:
-      return fail(2, "Usage: neomink info <folder|main.nim|file.mink>")
+      return fail(2, "Usage: mink info <folder|main.nim|file.mink>")
     try:
       echo inspectProject(args[1]).pretty()
     except CatchableError as err:
@@ -76,7 +82,7 @@ proc main(args: seq[string]): int =
     let machine = args.len == 3 and args[1] == "--json"
     if args.len < 2 or (not machine and args.len != 2) or args[^1].len == 0 or
         (args[^1].len >= 2 and args[^1][0..1] == "--"):
-      return fail(2, "Usage: neomink check [--json] <folder|main.nim|file.mink>")
+      return fail(2, "Usage: mink check [--json] <folder|main.nim|file.mink>")
     let report = checkProject(args[^1])
     let passed = report["ok"].getBool()
     if machine:
@@ -91,7 +97,7 @@ proc main(args: seq[string]): int =
     return if passed: 0 else: 3
   elif args[0] == "pack":
     if args.len notin [2, 4] or (args.len == 4 and (args[2] != "-o" or args[3].len == 0)):
-      return fail(2, "Usage: neomink pack <folder|main.nim> [-o <file.mink>]")
+      return fail(2, "Usage: mink pack <folder|main.nim> [-o <file.mink>]")
     try:
       echo packProject(args[1], if args.len == 4: args[3] else: "")
     except CatchableError as err:
@@ -155,7 +161,7 @@ proc main(args: seq[string]): int =
     return if passed: 0 else: 3
   elif args[0] == "verify":
     if args.len != 2 or not isPackagePath(args[1]):
-      return fail(2, "Usage: neomink verify <file.mink>")
+      return fail(2, "Usage: mink verify <file.mink>")
     try:
       echo "Valid package. Files: ", verifyPackage(args[1])
     except CatchableError as err:
@@ -267,7 +273,7 @@ proc main(args: seq[string]): int =
     except DisplayError as err:
       return fail(6, err.msg)
   else:
-    return fail(2, "Use neomink --help")
+    return fail(2, "Use mink --help")
 
 when isMainModule:
   # Nim's POSIX quit clamps to a signed byte. Preserve the exit status bits.

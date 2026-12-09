@@ -156,7 +156,7 @@ proc managedVersion*(link, root: string; allowDispatcher = false): string =
 proc activeRuntime*(root: string): InstalledRuntime =
   let name = managedVersion(root / "current", root)
   if name.len == 0:
-    refuse("No active runtime. Run neomink versions, then neomink use <version>.")
+    refuse("No active runtime. Run mink versions, then mink use <version>.")
   lookupRuntime(root, name)
 
 proc inventory(root: string): Inventory =
@@ -202,7 +202,7 @@ proc recoveryVersion(root: string; older: bool): string =
   let installed = inventory(root)
   let active = versionOf(installed.active)
   if older and active.name.len == 0:
-    refuse("No active runtime. Run neomink use --latest.")
+    refuse("No active runtime. Run mink use --latest.")
   for item in installed.entries:
     if item.diagnostic.len == 0 and (not older or compareVersions(item.version, active) < 0):
       return item.version.name

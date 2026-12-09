@@ -14,7 +14,7 @@ It requires the host libraries listed in the NeoMink build documentation.
 The original project's saved data is not copied. Apps use their usual NeoMink
 application state directory on this machine.
 """
-  exportUsage* = "Usage: neomink export <folder|main.nim|file.mink> -o <new-file.zip>"
+  exportUsage* = "Usage: mink export <folder|main.nim|file.mink> -o <new-file.zip>"
 
 proc openDirectory(path: string): cint =
   result = openRoot(path.cstring)

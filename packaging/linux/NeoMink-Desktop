@@ -32,7 +32,7 @@ case "$#" in
     0) exec "$engine" --native-home ;;
     1)
         case "$1" in
-            --version) exec "$engine" --version ;;
+            --version|--help|-h) exec "$engine" "$@" ;;
             --welcome) exec "$engine" --native-home ;;
             -*) exec "$bundle/NeoMink" "$@" ;;
             *) exec "$engine" --native-open "$1" ;;

@@ -44,7 +44,7 @@ test -s "$motor/licenses/libturbojpeg.txt"
 test -s "$motor/licenses/ubuntu-codecs.tsv"
 test -s "$motor/fonts/DejaVuSans.ttf"
 test -s "$motor/licenses/DejaVu.txt"
-launcher="$HOME/.local/bin/neomink"
+launcher="$HOME/.local/bin/mink"
 PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink $version"
 mkdir project
 cat > project/neomink.json <<'JSON'

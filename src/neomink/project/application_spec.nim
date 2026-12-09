@@ -13,7 +13,7 @@ type
 const
   applicationIcon* = "Linux/neomink-application.png"
   applicationIconLimit* = 2 * 1024 * 1024
-  buildUsage* = "Usage: neomink build <project> -o <new-directory|file.zip|file.deb> [--name <name>] [--id <id>] [--icon <file.png>] [--deb] [--version <version>]"
+  buildUsage* = "Usage: mink build <project> -o <new-directory|file.zip|file.deb> [--name <name>] [--id <id>] [--icon <file.png>] [--deb] [--version <version>]"
 
 proc parseBuildArguments*(args: openArray[string]): BuildArguments =
   if args.len == 1 and args[0] in ["--help", "-h"]:

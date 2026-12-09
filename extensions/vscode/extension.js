@@ -1,6 +1,7 @@
 "use strict";
 const vscode = require("vscode");
 const path = require("node:path");
+const {access, constants} = require("node:fs/promises");
 const {api, callbacks, keys, modifiers, mouseButtons, signature} = require("./catalog");
 const {canonical, codeOnly, declarations, imports, isGameSource, callbackIssues, callContext} = require("./model");
 
@@ -311,10 +312,27 @@ async function startTask(label,args,root) {
   if (!allowed()) return;
   const folder = root && vscode.workspace.getWorkspaceFolder(root);
   const configured = vscode.workspace.getConfiguration(LANGUAGE,root).get("executablePath","");
-  const installed = process.platform === "linux" && process.env.HOME
-    ? vscode.Uri.file(path.join(process.env.HOME,".local/bin/neomink")) : undefined;
   let executable = configured;
-  if (!executable) executable = installed && await exists(installed) ? installed.fsPath : "neomink";
+  if (!executable && process.platform === "linux") {
+    const search = [
+      ...(process.env.HOME ? [path.join(process.env.HOME, ".local", "bin")] : []),
+      ...(process.env.PATH || "").split(path.delimiter).filter(Boolean)
+    ];
+    for (const name of ["mink", "neomink"]) {
+      for (const directory of search) {
+        const candidate = path.resolve(directory, name);
+        try {
+          await access(candidate, constants.X_OK);
+          executable = candidate;
+          break;
+        } catch {
+          // Keep searching when a candidate is missing or cannot be executed.
+        }
+      }
+      if (executable) break;
+    }
+  }
+  executable ||= "mink";
   const options = root ? {cwd:root.fsPath} : {};
   const task = new vscode.Task({type:"neomink",operation:args[0]},folder || vscode.TaskScope.Workspace,
     label,"NeoMink",new vscode.ProcessExecution(executable,args,options),args[0] === "run" ? ["$neomink"] : []);

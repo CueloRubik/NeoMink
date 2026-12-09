@@ -11,7 +11,7 @@ The supported release bundle targets Ubuntu 24.04 amd64. Use the release artifac
 
 The Ubuntu text and SVG stack stays system-managed in the current Alpha series. It shares Fontconfig, Cairo, image loaders and GLib with the desktop. Moving the stack into a private runtime would require its own closure, font and module discovery tests, and a way to keep those copies updated. The font file ships with its upstream and Ubuntu notices under `motor/licenses/DejaVu.txt`.
 
-Run `neomink doctor --json` for a local file inventory. It checks the packaged SDL3 and media libraries, guest runtime, icon, fallback font and runtime notices. Its report is a file-level check. Use the release artifact's ELF audit and clean-host acceptance results to confirm dependency resolution.
+Run `mink doctor --json` for a local file inventory. It checks the packaged SDL3 and media libraries, guest runtime, icon, fallback font and runtime notices. Its report is a file-level check. Use the release artifact's ELF audit and clean-host acceptance results to confirm dependency resolution.
 
 The offline container removes host fonts and checks that Fontconfig lists none before NeoMink starts. The installed runtime and an extracted export both check proportional text metrics, render a Unicode label, and load an SVG containing text. The container uses simulated video and audio. A clean graphical Ubuntu installation remains necessary for end-to-end desktop validation.
 

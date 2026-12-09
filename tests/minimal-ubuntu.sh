@@ -66,7 +66,7 @@ test -z "$(fc-list)"
 cd -- "$HOME"
 tar -xzf "$1"
 ./NeoMink/Install-NeoMink
-launcher="$HOME/.local/bin/neomink"
+launcher="$HOME/.local/bin/mink"
 mkdir -p project/assets
 cp /fixture/neomink.png /fixture/ridge.jpg /fixture/mint.webp /fixture/tone.ogg \
     /fixture/tone.flac /fixture/silence.mp3 project/assets/

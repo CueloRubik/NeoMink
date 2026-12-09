@@ -325,32 +325,33 @@ The required fields in a present manifest are the schema key, title, width, and 
 
 | Command | Effect |
 |---|---|
-| `neomink` | Opens the launcher. |
-| `neomink <folder-or-package>` | Asks for confirmation in the graphical session and opens the project. |
-| `neomink run --trusted <folder-or-package>` | Runs a trusted project without the graphical confirmation. |
-| `neomink new [--app \| --template NAME] <folder>` | Creates a project from `game`, `app`, `targets` or `pages`. The default is `game`, and `--app` selects `app`. |
-| `neomink new --list-templates` | Lists the template names accepted by `--template`. |
-| `neomink pack <folder> [-o <file.mink>]` | Creates a new package outside the project. Existing destinations are protected. |
-| `neomink verify <file.mink>` | Validates format and resources without running code. |
-| `neomink export <folder-or-package> -o <new-file.zip>` | Validates and exports a project with the installed Linux runtime as a portable ZIP. |
-| `neomink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
-| `neomink info <folder-or-package>` | Reports project or package metadata as JSON. |
-| `neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
-| `neomink run --trusted --isolated <project>` | Runs a trusted project with a private Wayland compositor and temporary state. Accepts the regular worker limits. |
-| `neomink --isolated [<project>]` | Opens the project with confirmation or starts the launcher in isolated mode. |
-| `neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
-| `neomink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
-| `neomink verify-export [--json] <file.zip>` | Checks a portable ZIP, the project SHA-256, and the packaged manifest without running its contents. |
-| `neomink extract-export [--json] <file.zip> -o <new-directory>` | Verifies a portable export and extracts it to a new directory with executable permissions restored. |
-| `neomink versions [--json]` | Lists usable and unavailable installations and identifies the active version. JSON includes an `unavailable` list with diagnostics. |
-| `neomink use <installed-version\|--latest>` | Switches future launches to the requested version or to the newest usable installation. |
-| `neomink rollback` | Switches future launches to the newest usable installation older than the active version. Returns status 3 if none qualifies. |
-| `neomink --version`, `neomink --help` | Reports the version or command usage. |
+| `mink` | Opens the NeoMink launcher. |
+| `mink <folder-or-package>` | Asks for confirmation in the graphical session and opens the project. |
+| `mink run --trusted <folder-or-package>` | Runs a trusted project without the graphical confirmation. |
+| `mink new [--app \| --template NAME] <folder>` | Creates a project from `game`, `app`, `targets` or `pages`. The default is `game`, and `--app` selects `app`. |
+| `mink new --list-templates` | Lists the template names accepted by `--template`. |
+| `mink pack <folder> [-o <file.mink>]` | Creates a new package outside the project. Existing destinations are protected. |
+| `mink verify <file.mink>` | Validates format and resources without running code. |
+| `mink export <folder-or-package> -o <new-file.zip>` | Validates and exports a project with the installed Linux runtime as a portable ZIP. |
+| `mink build <project> -o <destination>` | Builds a standalone directory, ZIP or Ubuntu amd64 Debian package. Run `mink build --help` for name, ID, icon and Debian version options. |
+| `mink check [--json] <folder-or-package>` | Checks project layout and runtime manifest rules. Packages also receive integrity and CRC checks. The command does not load guest code. |
+| `mink info <folder-or-package>` | Reports project or package metadata as JSON. |
+| `mink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>` | Runs a trusted project in a supervised process group. Optional limits cap wall time and virtual address space. |
+| `mink run --trusted --isolated <project>` | Runs a trusted project with a private Wayland compositor and temporary state. Accepts the regular worker limits. |
+| `mink --isolated [<project>]` | Opens the project with confirmation or starts the launcher in isolated mode. |
+| `mink smoke --trusted [--windowed] [--timeout SECONDS] <project>` | Runs a headless test of a trusted project using Bubblewrap, a read-only project snapshot and temporary state. |
+| `mink doctor [--json] [--project PATH] [--sandbox]` | Checks the runtime installation, optionally validates a project or package, and can check headless Bubblewrap startup without loading guest code. |
+| `mink verify-export [--json] <file.zip>` | Checks a portable ZIP, the project SHA-256, and the packaged manifest without running its contents. |
+| `mink extract-export [--json] <file.zip> -o <new-directory>` | Verifies a portable export and extracts it to a new directory with executable permissions restored. |
+| `mink versions [--json]` | Lists usable and unavailable installations and identifies the active version. JSON includes an `unavailable` list with diagnostics. |
+| `mink use <installed-version\|--latest>` | Switches future launches to the requested version or to the newest usable installation. |
+| `mink rollback` | Switches future launches to the newest usable installation older than the active version. Returns status 3 if none qualifies. |
+| `mink --version`, `mink --help` | Reports the version or command usage. |
 
 Exit codes are 0 for success, 2 for command usage, 3 for a project or package error, 4 for compilation or callback signatures, 5 for guest/API errors, and 6 for platform and runtime setup errors. Located Nim diagnostics use `path(line, column)` and are recognized by the VS Code problem matcher.
 
 See the [extension instructions](../extensions/vscode/README.md), [programming guide](programming-guide.md), and [roadmap](roadmap.md).
 
-On a Wayland session with Weston installed, `neomink smoke --trusted --windowed <project>` runs the smoke test in a nested compositor. It retains a read-only project snapshot, private network and temporary state. Requires a project you trust.
+On a Wayland session with Weston installed, `mink smoke --trusted --windowed <project>` runs the smoke test in a nested compositor. It retains a read-only project snapshot, private network and temporary state. Requires a project you trust.
 
 The installed launcher accepts `main.nim` directly as a project operand. It resolves the parent directory as the project root. Other Nim files remain modules. The default `new` template needs only `main.nim`.

@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.26** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **1.0.0-beta.1** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -63,16 +63,16 @@ Keep the NEOMINK1 package header and existing ZIP compatibility unless a demonst
 Expected commands (new behavior where applicable):
 
 ~~~sh
-neomink new MyProject
-neomink check MyProject
-neomink run --trusted MyProject
-neomink run --trusted MyProject/main.nim
-neomink pack MyProject -o MyProject.mink
-neomink verify MyProject.mink
-neomink run --trusted MyProject.mink
-neomink export MyProject.mink -o MyProject-Linux.zip
-neomink build MyProject -o MyProject-Linux
-neomink build MyProject --id my-project --deb --version 1.0.0 -o MyProject.deb
+mink new MyProject
+mink check MyProject
+mink run --trusted MyProject
+mink run --trusted MyProject/main.nim
+mink pack MyProject -o MyProject.mink
+mink verify MyProject.mink
+mink run --trusted MyProject.mink
+mink export MyProject.mink -o MyProject-Linux.zip
+mink build MyProject -o MyProject-Linux
+mink build MyProject --id my-project --deb --version 1.0.0 -o MyProject.deb
 ~~~
 
 Build outputs include a directory, a portable ZIP or a Debian package for Ubuntu 24.04 amd64. Check and verification stay passive. Opening a project in the desktop launcher asks for confirmation.
@@ -137,20 +137,20 @@ Open **NeoMink** from the application menu. Use **New project**, **Open package*
 For a project you trust:
 
 ```sh
-neomink --version
-neomink new --list-templates
-neomink new MyApp
-neomink check MyApp
-neomink run --trusted MyApp/main.nim
-neomink pack MyApp -o MyApp.mink
-neomink verify MyApp.mink
-neomink export MyApp.mink -o MyApp-Linux.zip
-neomink verify-export MyApp-Linux.zip
-neomink extract-export MyApp-Linux.zip -o MyApp-Portable
-neomink build MyApp --id my-app --name "My App" -o MyApp-Standalone
+mink --version
+mink new --list-templates
+mink new MyApp
+mink check MyApp
+mink run --trusted MyApp/main.nim
+mink pack MyApp -o MyApp.mink
+mink verify MyApp.mink
+mink export MyApp.mink -o MyApp-Linux.zip
+mink verify-export MyApp-Linux.zip
+mink extract-export MyApp-Linux.zip -o MyApp-Portable
+mink build MyApp --id my-app --name "My App" -o MyApp-Standalone
 ```
 
-Use `~/.local/bin/neomink` if the command is outside your PATH. With multiple versions installed, `neomink rollback` selects a usable older version and `neomink use --latest` returns to the newest usable version. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
+NeoMink is the application and `mink` is its terminal command. The installer keeps `neomink` as an alias for existing scripts. Use `~/.local/bin/mink` if the command is outside your PATH. With multiple versions installed, `mink rollback` selects a usable older version and `mink use --latest` returns to the newest usable version. **Note Desk** demonstrates editing, preview, clipboard shortcuts, and local persistence. Open the [source example](examples/note-desk/) or package it with the same commands.
 
 ## Build and install
 
@@ -172,6 +172,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 
 ## Documentation
 
+- [1.0.0-beta.1 development notes](docs/releases/1.0.0-beta.1.md)
 - [0.1.0-alpha.26 development notes](docs/releases/0.1.0-alpha.26.md)
 - [0.1.0-alpha.25 development notes](docs/releases/0.1.0-alpha.25.md)
 - [0.1.0-alpha.24 development notes](docs/releases/0.1.0-alpha.24.md)

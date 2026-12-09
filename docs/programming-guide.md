@@ -36,37 +36,37 @@ Put a 16-bit PCM WAV, MP3, Ogg Vorbis (`.ogg` or `.oga`) or native FLAC clip in 
 
 ## Testing a project without a desktop
 
-Run `neomink smoke --trusted MyApp.mink` on Linux with Bubblewrap 0.8 or later and user namespaces available. NeoMink stages a read-only copy and uses dummy video and audio with a temporary state directory. The default deadline is 15 seconds. Use a project that exits after checking its setup, or pass `--timeout SECONDS` to adjust the deadline. The command fails if Bubblewrap cannot start.
+Run `mink smoke --trusted MyApp.mink` on Linux with Bubblewrap 0.8 or later and user namespaces available. NeoMink stages a read-only copy and uses dummy video and audio with a temporary state directory. The default deadline is 15 seconds. Use a project that exits after checking its setup, or pass `--timeout SECONDS` to adjust the deadline. The command fails if Bubblewrap cannot start.
 
 ## Limiting a project run
 
-Use `neomink run --trusted --timeout 30 --memory-mib 768 MyApp.mink` for a bounded test run. The timer starts when the worker launches, after preparing the package. The memory limit applies to the Linux virtual address space of each process, including memory mappings. Without either option, the corresponding limit is unchanged. Ctrl+C and SIGTERM stop the worker's process group. This supervisor is for projects you trust and does not provide filesystem, network or host-service isolation.
+Use `mink run --trusted --timeout 30 --memory-mib 768 MyApp.mink` for a bounded test run. The timer starts when the worker launches, after preparing the package. The memory limit applies to the Linux virtual address space of each process, including memory mappings. Without either option, the corresponding limit is unchanged. Ctrl+C and SIGTERM stop the worker's process group. This supervisor is for projects you trust and does not provide filesystem, network or host-service isolation.
 
 ## Managing installed versions
 
-After installing NeoMink, run `neomink versions` to see the active runtime and previous installations. Run `neomink use 0.0.37`, for example, to switch to that version if it is installed. The change applies to future terminal launches and to the installed desktop entry. Running projects keep their current runtime. A portable export continues to use the runtime contained in its own archive.
+After installing NeoMink, run `mink versions` to see the active runtime and previous installations. Run `mink use 0.0.37`, for example, to switch to that version if it is installed. The change applies to future terminal launches and to the installed desktop entry. Running projects keep their current runtime. A portable export continues to use the runtime contained in its own archive.
 
-Run `neomink rollback` to switch to the newest usable installation older than the active version. Run `neomink use --latest` to select the highest usable version. When an installation has missing required files, `neomink versions --json` includes it under `unavailable` and reports the missing file. Installations created before the receipt was introduced can still be selected using their original launcher and engine checks.
+Run `mink rollback` to switch to the newest usable installation older than the active version. Run `mink use --latest` to select the highest usable version. When an installation has missing required files, `mink versions --json` includes it under `unavailable` and reports the missing file. Installations created before the receipt was introduced can still be selected using their original launcher and engine checks.
 
 The Linux installer checks the source bundle before changing the active version. It reuses an existing complete installation of the same version. A desktop cache warning indicates that the application menu or file association may need a refresh after the runtime is installed.
 
 ## Exporting a portable Linux project
 
-Use `neomink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It uses the same trusted-project prompt as the desktop launcher. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
+Use `mink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It uses the same trusted-project prompt as the desktop launcher. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
 
-Run `neomink verify-export MyApp-Linux.zip` before handing off a portable export. It verifies the archive layout, CRCs, project SHA-256 and package metadata. Use `--json` for a structured report. The verification runs with your installed NeoMink, and the reported runtime version comes from the archive's metadata. Keep the usual trust check before launching projects from another source.
+Run `mink verify-export MyApp-Linux.zip` before handing off a portable export. It verifies the archive layout, CRCs, project SHA-256 and package metadata. Use `--json` for a structured report. The verification runs with your installed NeoMink, and the reported runtime version comes from the archive's metadata. Keep the usual trust check before launching projects from another source.
 
-Use `neomink extract-export MyApp-Linux.zip -o MyApp-Portable` to verify and unpack an export to a new directory. The parent directory must exist. Extraction restores executable permissions for the portable launcher and engine and leaves existing destinations untouched. Open `MyApp-Portable/Run-NeoMink` when you are ready to launch the trusted project.
+Use `mink extract-export MyApp-Linux.zip -o MyApp-Portable` to verify and unpack an export to a new directory. The parent directory must exist. Extraction restores executable permissions for the portable launcher and engine and leaves existing destinations untouched. Open `MyApp-Portable/Run-NeoMink` when you are ready to launch the trusted project.
 
 ## Checking an installation and project
 
-Run `neomink doctor --project MyApp.mink` to check the installation and its project in one step. Use `--json` for a machine-readable report. Desktop session detection and Zenity availability are advisory. The project probe verifies structure, package integrity and configuration. It does not execute Nim source.
+Run `mink doctor --project MyApp.mink` to check the installation and its project in one step. Use `--json` for a machine-readable report. Desktop session detection and Zenity availability are advisory. The project probe verifies structure, package integrity and configuration. It does not execute Nim source.
 
-Use `neomink doctor --sandbox --json` to check whether the headless Bubblewrap environment can start the installed engine. It runs the engine with `--version` in an empty temporary directory with a five-second deadline. The JSON report includes `sandbox.ok`, `sandbox.version` and `sandbox.diagnostic`. An unavailable sandbox returns exit status 6. You can combine this option with `--project`.
+Use `mink doctor --sandbox --json` to check whether the headless Bubblewrap environment can start the installed engine. It runs the engine with `--version` in an empty temporary directory with a five-second deadline. The JSON report includes `sandbox.ok`, `sandbox.version` and `sandbox.diagnostic`. An unavailable sandbox returns exit status 6. You can combine this option with `--project`.
 
 ## Checking a project
 
-Run `neomink check MyApp` before packaging or `neomink check MyApp.mink` before opening a package. Add `--json` immediately after `check` for scripts or an editor. The report includes the project type, effective window dimensions and which checks completed. It covers structure, package integrity and the manifest. Nim source compilation and runtime behavior still need separate testing.
+Run `mink check MyApp` before packaging or `mink check MyApp.mink` before opening a package. Add `--json` immediately after `check` for scripts or an editor. The report includes the project type, effective window dimensions and which checks completed. It covers structure, package integrity and the manifest. Nim source compilation and runtime behavior still need separate testing.
 
 ## Project launcher
 
@@ -126,7 +126,7 @@ Read `mink.mouseWheelY()` in `update`, multiply by the distance per scroll unit,
 
 ## Create and run a project
 
-Use `neomink new --list-templates` to see the available starters. The launcher shows the same choices.
+Use `mink new --list-templates` to see the available starters. The launcher shows the same choices.
 
 | Name | Starter |
 |---|---|
@@ -135,11 +135,11 @@ Use `neomink new --list-templates` to see the available starters. The launcher s
 | `targets` | Complete Target Trail with the mouse. Press R to restart. |
 | `pages` | Browse Read Pages with Left and Right. Edit the single-line text files in `assets/` to change the pages. |
 
-Select a starter with `neomink new --template pages MyApp`. Target Trail and Read Pages include a short README and use a resizable window.
+Select a starter with `mink new --template pages MyApp`. Target Trail and Read Pages include a short README and use a resizable window.
 
 ```sh
-neomink new --app MyApp
-neomink run --trusted MyApp
+mink new --app MyApp
+mink run --trusted MyApp
 ```
 
 A project needs `main.nim`. You can pass the entry file directly to `run`, `check`, `info`, `pack` and `export`. The default template creates only `main.nim`. Put private Nim modules beside it or in subdirectories. Resource paths are relative to `assets/`. Configure a window and stable state ID in `neomink.json`. When developing in VS Code, open the folder and select **NeoMink: Run project**.
@@ -210,30 +210,36 @@ A project controls which view and widget have focus. Stop text input when leavin
 
 ## Build a standalone desktop application
 
-Use `neomink build MyApp --id my-app --name "My App" -o MyApp-Linux.zip` or choose a directory destination. The output contains the project and its NeoMink runtime. Open `Run-NeoMink` on a compatible Linux machine. Use only builds you trust.
+Use `mink build MyApp --id my-app --name "My App" -o MyApp-Linux.zip` or choose a directory destination. The output contains the project and its NeoMink runtime. Open `Run-NeoMink` on a compatible Linux machine. Use only builds you trust.
 
 Use the ID from your existing manifest or the same ID as your `configure()` callback. Projects with an app manifest can omit `--id`. Manifest-free projects must specify it. Keep the ID for updates so the app can read the same saved data. Use `--icon path.png` for a PNG icon up to 256 × 256 pixels. The builder validates the archive and manifest layout without running your source.
 
-Run `neomink verify-export MyApp-Linux.zip` to check the ZIP and `neomink extract-export MyApp-Linux.zip -o MyApp-Portable` to extract it with the launcher permissions. See [Work Queue](../examples/work-queue/) for an example.
+Run `mink verify-export MyApp-Linux.zip` to check the ZIP and `mink extract-export MyApp-Linux.zip -o MyApp-Portable` to extract it with the launcher permissions. See [Work Queue](../examples/work-queue/) for an example.
 
 For a package managed by Ubuntu 24.04 amd64, use:
 
 ~~~sh
-neomink build MyApp --id my-app --name "My App" --deb --version 1.2.0 -o MyApp.deb
+mink build MyApp --id my-app --name "My App" --deb --version 1.2.0 -o MyApp.deb
 sudo apt install ./MyApp.deb
 sudo apt remove neomink-my-app
 ~~~
 
 An output path ending in `.deb` also selects Debian output. `--version` sets the package version, which defaults to `1.0.0`. Keep the ID and increase the package version for an upgrade. The package registers the app as `neomink-<id>` and has no maintenance scripts or files in user home directories. Removing the package leaves application state under the usual per-user NeoMink data directory.
 
+## Resource formats
+
+Projects can package files under `assets/`. `mink.readBytes` reads up to 1 MiB of raw data. Dedicated loaders cover PNG, JPEG, still WebP, BMP, SVG rasterization, WAV, MP3, Ogg Vorbis and FLAC. Text, CSV and JSON also have dedicated helpers.
+
+Text uses the bundled DejaVu Sans fallback and system font support. You can ship a `.ttf` or `.otf` file as data today. Project font loading, drawing and measurement are planned for 1.1.0.
+
 ## Save and distribute
 
 Applications use a stable ID from `configure` or declare `"kind": "app"` and an ID in a legacy manifest. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.
 
 ```sh
-neomink pack MyApp -o MyApp.mink
-neomink verify MyApp.mink
-neomink info MyApp.mink
+mink pack MyApp -o MyApp.mink
+mink verify MyApp.mink
+mink info MyApp.mink
 ```
 
 See the [API and CLI reference](api-reference.md) for phases, toolchain limits, and package behavior.

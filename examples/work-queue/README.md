@@ -3,10 +3,10 @@
 Work Queue is a small desktop utility with an entry form and separate open and completed views. It saves tasks under the `work-queue` application ID. Opening it from source or a built artifact uses the same saved queue.
 
 ```sh
-neomink run --trusted examples/work-queue
-neomink build examples/work-queue --name "Work Queue" --id work-queue -o Work-Queue
-neomink build examples/work-queue --name "Work Queue" --id work-queue -o Work-Queue-Linux.zip
-neomink verify-export Work-Queue-Linux.zip
+mink run --trusted examples/work-queue
+mink build examples/work-queue --name "Work Queue" --id work-queue -o Work-Queue
+mink build examples/work-queue --name "Work Queue" --id work-queue -o Work-Queue-Linux.zip
+mink verify-export Work-Queue-Linux.zip
 ./Work-Queue/Run-NeoMink
 ```
 

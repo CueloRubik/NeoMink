@@ -84,8 +84,8 @@ proc createProject*(index: int; path: string): string =
   published = true
   target
 
-const newUsage* = "Usage: neomink new [--app | --template NAME] <new-folder>\n" &
-                  "       neomink new --list-templates"
+const newUsage* = "Usage: mink new [--app | --template NAME] <new-folder>\n" &
+                  "       mink new --list-templates"
 
 proc newProject*(args: openArray[string]): string =
   var index, selected = 0

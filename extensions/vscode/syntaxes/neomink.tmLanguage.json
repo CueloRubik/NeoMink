@@ -72,7 +72,7 @@
     "syntax": {
       "patterns": [
         {
-          "match": "\\b(mink|neomink|neoferret)(\\s*\\.\\s*)(log|quit|width|height|keyDown|gamepadConnected|gamepadDown|gamepadPressed|gamepadReleased|gamepadAxis|modifierDown|textCursorX|textIndexAt|setDrawClip|resetDrawClip|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|setTextInput|setTextInputArea|clipboardText|setClipboardText|drawText|len|toFloat|toInt|clear|fillRect|readText|loadJson|freeJson|jsonKind|jsonSize|jsonString|jsonInt|jsonFloat|jsonBool|readBytes|loadTexture|loadSvgTexture|freeTexture|textureWidth|textureHeight|drawTexture|mouseWheelX|mouseWheelY|openTextDialog|saveTextDialog|loadSound|freeSound|playSound|pauseVoice|resumeVoice|voicePaused|stopVoice|voicePlaying|setVoiceVolume|drawTextureRegion)\\b",
+          "match": "\\b(mink|neomink|neoferret)(\\s*\\.\\s*)(setTitle|setWindowSize|setResizable|setApplicationId|setPersistentState|log|quit|width|height|keyDown|gamepadConnected|gamepadDown|gamepadPressed|gamepadReleased|gamepadAxis|modifierDown|textCursorX|textIndexAt|setDrawClip|resetDrawClip|mouseInside|mouseX|mouseY|mouseDown|mousePressed|mouseReleased|isApplication|loadState|saveState|setTextInput|setTextInputArea|clipboardText|setClipboardText|drawText|len|toFloat|toInt|clear|fillRect|readText|loadJson|freeJson|jsonKind|jsonSize|jsonString|jsonInt|jsonFloat|jsonBool|readBytes|loadTexture|loadSvgTexture|freeTexture|textureWidth|textureHeight|drawTexture|mouseWheelX|mouseWheelY|openTextDialog|saveTextDialog|loadSound|freeSound|playSound|pauseVoice|resumeVoice|voicePaused|stopVoice|voicePlaying|setVoiceVolume|drawTextureRegion)\\b",
           "captures": {
             "1": {
               "name": "support.module.neomink"
@@ -97,7 +97,7 @@
           }
         },
         {
-          "match": "^([ \\t]*)(proc|func|iterator|template|macro)\\s+(load|draw|update|shutdown|keyPressed|keyReleased|keyRepeated|textEntered|textEditing)(\\*)?\\b",
+          "match": "^([ \\t]*)(proc|func|iterator|template|macro)\\s+(configure|load|draw|update|shutdown|keyPressed|keyReleased|keyRepeated|textEntered|textEditing)(\\*)?\\b",
           "captures": {
             "2": {
               "name": "storage.type.function.neomink"

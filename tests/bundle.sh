@@ -13,9 +13,21 @@ export XDG_CONFIG_HOME="$temporary/config"
 export SDL_VIDEODRIVER=dummy
 export SDL_RENDER_DRIVER=software
 
+mkdir -p "$temporary/conflict-home/.local/bin"
+printf 'existing command\n' > "$temporary/conflict-home/.local/bin/mink"
+status=0
+env HOME="$temporary/conflict-home" XDG_DATA_HOME="$temporary/conflict-data" \
+    PATH=/nonexistent "$bundle/Install-NeoMink" > "$temporary/conflict.log" 2>&1 || status=$?
+test "$status" -eq 1
+grep -F 'A different executable already exists' "$temporary/conflict.log"
+grep -Fx 'existing command' "$temporary/conflict-home/.local/bin/mink"
+
 PATH=/nonexistent "$bundle/Install-NeoMink"
-launcher="$HOME/.local/bin/neomink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.26"
+"$bundle/Install-NeoMink"
+launcher="$HOME/.local/bin/mink"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 1.0.0-beta.1"
+PATH=/nonexistent "$HOME/.local/bin/neomink" --version | grep -Fx "NeoMink 1.0.0-beta.1"
+PATH=/nonexistent "$launcher" --help | grep -F "mink build"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -636,7 +648,7 @@ with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     assert "neomink_export.py" not in archive.namelist()
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.26"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 1.0.0-beta.1"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -788,7 +800,8 @@ chmod +x "$legacy/NeoMink"
 cp "$legacy/NeoMink" "$legacy/motor/neomink"
 
 # Simulate the legacy launcher link and an existing Python dispatcher.
-ln -sfn "$legacy/NeoMink" "$launcher"
+rm "$launcher"
+ln -sfn "$legacy/NeoMink" "$HOME/.local/bin/neomink"
 cat > "$root/dispatch" <<'PYTHON'
 #!/usr/bin/env python3
 # NeoMink managed launcher
@@ -811,11 +824,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.26", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["1.0.0-beta.1", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.1.0-alpha.26' '0.0.99'; do
+for version in '../1.0.0-beta.1' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -839,8 +852,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.26/NeoMink"
-installed_icon="$root/0.1.0-alpha.26/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/1.0.0-beta.1/NeoMink"
+installed_icon="$root/1.0.0-beta.1/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -849,9 +862,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.1.0-alpha.26"
+assert report["active"] == "1.0.0-beta.1"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.26")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "1.0.0-beta.1")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -867,8 +880,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.26/NeoMink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.26"
+test "$(readlink "$root/current")" = "$root/1.0.0-beta.1/NeoMink"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 1.0.0-beta.1"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 

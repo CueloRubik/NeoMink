@@ -13,7 +13,7 @@ type
     limits*: WorkerLimits
   RunArgumentError* = object of CatchableError
 
-const runUsage* = "Usage: neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
+const runUsage* = "Usage: mink run --trusted [--timeout SECONDS] [--memory-mib MIB] <project>"
 
 proc parseLimit(text, option: string; first, last: int): int =
   try:

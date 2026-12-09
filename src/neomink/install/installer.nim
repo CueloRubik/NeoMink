@@ -136,7 +136,8 @@ proc install*(source: string) =
   if not home.isAbsolute(): refuse("NeoMink requires an absolute home directory.")
   let xdgData = getEnv("XDG_DATA_HOME")
   let data = if xdgData.isAbsolute(): xdgData else: home / ".local/share"
-  let command = home / ".local/bin/neomink"
+  let command = home / ".local/bin/mink"
+  let legacyCommand = home / ".local/bin/neomink"
   let entry = "[Desktop Entry]\nType=Application\nName=NeoMink\nExec=" & desktopExec(command) &
     " %f\nIcon=neomink-app-008\nTerminal=false\nStartupWMClass=neomink\n" &
     "Categories=Development;\nMimeType=" & mime & ";\n"
@@ -147,6 +148,7 @@ proc install*(source: string) =
   defer: discard posix.close(lock)
 
   discard managedVersion(command, root, allowDispatcher = true)
+  discard managedVersion(legacyCommand, root, allowDispatcher = true)
   discard managedVersion(root / "current", root)
   let dispatcher = root / "dispatch"
   if mode(dispatcher) != 0 and not managedDispatcher(dispatcher, allowLegacy = true):
@@ -156,7 +158,9 @@ proc install*(source: string) =
   registerDesktop(destination, data, entry)
   putFile(dispatcherSource, dispatcher)
   discard managedVersion(command, root, allowDispatcher = true)
+  discard managedVersion(legacyCommand, root, allowDispatcher = true)
   replaceLink(command, dispatcher)
+  replaceLink(legacyCommand, dispatcher)
   discard activateRuntime(root, version)
 
   refresh("gtk-update-icon-cache", ["--force", "--ignore-theme-index", data / "icons/hicolor"])

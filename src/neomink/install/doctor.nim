@@ -2,7 +2,7 @@ import std/[json, os, posix, strutils]
 import ../project/probe
 
 const
-  doctorUsage* = "Usage: neomink doctor [--json] [--project <path>] [--sandbox]"
+  doctorUsage* = "Usage: mink doctor [--json] [--project <path>] [--sandbox]"
   codecs = ["libpng16.so.16", "libturbojpeg.so.0", "libwebp.so.7", "libsharpyuv.so.0",
             "libvorbisfile.so.3", "libvorbis.so.0", "libogg.so.0", "libmpg123.so.0", "libFLAC.so.12"]
 

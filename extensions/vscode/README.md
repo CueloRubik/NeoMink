@@ -8,7 +8,7 @@ Language tools for NeoMink projects written in Nim. The extension uses NeoMink a
 - Key, modifier, and mouse button completions.
 - Run, package, verify, and installation check commands.
 
-Open the folder with `main.nim` and `neomink.json`. The extension detects `import mink` and also recognizes the legacy imports `neomink` and `neoferret`. Run **NeoMink: Set language mode** for a standalone file. Completions and hover help cover textures, audio, file dialogs and input.
+Open the folder with `main.nim`. A manifest is optional. The extension detects `import mink` and also recognizes the legacy imports `neomink` and `neoferret`. Run **NeoMink: Set language mode** for a standalone file. Completions and hover help cover textures, audio, file dialogs and input.
 
 To install from this repository:
 
@@ -17,4 +17,4 @@ To install from this repository:
 code --install-extension ./NeoMink-0.0.17.vsix
 ```
 
-The extension finds NeoMink at `~/.local/bin/neomink` or on your PATH. Set `neomink.executablePath` to use a custom binary. Running project commands requires workspace trust. Project analysis reports recognizable local constructs, and the runtime reports compiler diagnostics.
+The extension looks for `mink` in `~/.local/bin` and PATH, then falls back to `neomink` for earlier installations. Set `neomink.executablePath` to use a custom binary. Running project commands requires workspace trust. Project analysis reports recognizable local constructs, and the runtime reports compiler diagnostics.

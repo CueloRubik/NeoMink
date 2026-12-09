@@ -141,7 +141,7 @@ def choose_path(folder):
 
 def verify_command(args):
     if len(args) != 1:
-        print("Usage: neomink verify <file.mink>", file=sys.stderr)
+        print("Usage: mink verify <file.mink>", file=sys.stderr)
         return 2
     try:
         count = read_package(Path(args[0]))
@@ -282,7 +282,7 @@ def sandbox_check(expected_version):
 
 
 def doctor_command(args):
-    parser = argparse.ArgumentParser(prog="neomink doctor", allow_abbrev=False)
+    parser = argparse.ArgumentParser(prog="mink doctor", allow_abbrev=False)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--project", metavar="PATH")
     parser.add_argument("--sandbox", action="store_true", help="check headless Bubblewrap startup")
@@ -379,7 +379,7 @@ def run_command(args):
     except ImportError as error:
         print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
         return 6
-    parser = argparse.ArgumentParser(prog="neomink run", allow_abbrev=False)
+    parser = argparse.ArgumentParser(prog="mink run", allow_abbrev=False)
     parser.add_argument("--trusted", action="store_true", required=True)
     parser.add_argument("--timeout", type=int, metavar="SECONDS")
     parser.add_argument("--memory-mib", type=int, metavar="MIB")
@@ -402,7 +402,7 @@ def smoke_command(args):
         print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
         return 6
 
-    parser = argparse.ArgumentParser(prog="neomink smoke", allow_abbrev=False)
+    parser = argparse.ArgumentParser(prog="mink smoke", allow_abbrev=False)
     parser.add_argument("--trusted", action="store_true", required=True)
     parser.add_argument("--timeout", type=int, default=15, metavar="SECONDS")
     parser.add_argument("--windowed", action="store_true", help="use a private nested Wayland compositor")
@@ -506,24 +506,24 @@ def main(args):
     if len(args) == 2 and args[0] == "--isolated" and not args[1].startswith("--"):
         return launch(Path(args[1]), graphical=True, isolated=True)
     if args == ["--help"]:
-        print("Usage: neomink --version | neomink <project> | neomink run --trusted <project>"
-              "\n     neomink run --trusted [--isolated] [--timeout SECONDS] [--memory-mib MIB] <project>"
-              "\n     neomink --isolated [<project>]"
-              "\n     neomink smoke --trusted [--windowed] [--timeout SECONDS] <project>"
-              "\n     neomink pack <folder|main.nim> [-o <file.mink>]"
-              "\n     neomink verify <file.mink>"
-              "\n     neomink info <folder|main.nim|file.mink>"
-              "\n     neomink check [--json] <folder|main.nim|file.mink>"
-              "\n     neomink build <project> -o <new-directory|file.zip|file.deb> [options]"
-              "\n     neomink export <folder|main.nim|file.mink> -o <new-file.zip>"
-              "\n     neomink verify-export [--json] <file.zip>"
-              "\n     neomink extract-export [--json] <file.zip> -o <new-directory>"
-              "\n     neomink new [--app | --template NAME] <new-folder>"
-              "\n     neomink new --list-templates"
-              "\n     neomink doctor [--json] [--project PATH] [--sandbox]"
-              "\n     neomink versions [--json] (installed launcher)"
-              "\n     neomink use <installed-version|--latest> (installed launcher)"
-              "\n     neomink rollback (installed launcher)")
+        print("Usage: mink --version | mink <project> | mink run --trusted <project>"
+              "\n     mink run --trusted [--isolated] [--timeout SECONDS] [--memory-mib MIB] <project>"
+              "\n     mink --isolated [<project>]"
+              "\n     mink smoke --trusted [--windowed] [--timeout SECONDS] <project>"
+              "\n     mink pack <folder|main.nim> [-o <file.mink>]"
+              "\n     mink verify <file.mink>"
+              "\n     mink info <folder|main.nim|file.mink>"
+              "\n     mink check [--json] <folder|main.nim|file.mink>"
+              "\n     mink build <project> -o <new-directory|file.zip|file.deb> [options]"
+              "\n     mink export <folder|main.nim|file.mink> -o <new-file.zip>"
+              "\n     mink verify-export [--json] <file.zip>"
+              "\n     mink extract-export [--json] <file.zip> -o <new-directory>"
+              "\n     mink new [--app | --template NAME] <new-folder>"
+              "\n     mink new --list-templates"
+              "\n     mink doctor [--json] [--project PATH] [--sandbox]"
+              "\n     mink versions [--json] (installed launcher)"
+              "\n     mink use <installed-version|--latest> (installed launcher)"
+              "\n     mink rollback (installed launcher)")
         return 0
     if args[0] == "doctor":
         if "--sandbox" in args[1:]:

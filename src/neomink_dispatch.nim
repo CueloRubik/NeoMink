@@ -2,7 +2,7 @@ import std/[os, posix, strutils]
 import neomink/install/versions
 
 proc usage(message: string): int =
-  stderr.writeLine("Usage: neomink " & message)
+  stderr.writeLine("Usage: mink " & message)
   2
 
 proc main(args: seq[string]): int =
@@ -21,7 +21,7 @@ proc main(args: seq[string]): int =
     echo "NeoMink ", activateRuntime(root, "", older = true), " is active."
   else:
     let runtime = activeRuntime(root)
-    const nativeCommands = ["--version", "new", "pack", "verify", "info", "check",
+    const nativeCommands = ["--version", "--help", "-h", "new", "pack", "verify", "info", "check",
                             "export", "build", "verify-export", "extract-export", "run", "doctor"]
     let openDesktop = args.len == 0 or
       (args.len == 1 and (command == "--welcome" or

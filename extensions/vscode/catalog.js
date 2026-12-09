@@ -1,6 +1,11 @@
 "use strict";
 
 const api = {
+  setTitle: [["title: string"], "", "configure", "Sets the window title before the app opens."],
+  setWindowSize: [["width: int", "height: int"], "", "configure", "Sets the logical window dimensions."],
+  setResizable: [["enabled: bool"], "", "configure", "Allows the user to resize the window."],
+  setApplicationId: [["id: string"], "", "configure", "Sets the application's stable ID."],
+  setPersistentState: [["enabled: bool"], "", "configure", "Enables persistent state for the configured ID."],
   log: [["message: string"], "", "All", "Writes to stderr. Accepts up to 8192 bytes."],
   quit: [[], "", "Active", "Requests a normal shutdown after the current callback."],
   width: [[], "int", "All", "Logical window width."],
@@ -22,7 +27,7 @@ const api = {
   mouseDown: [["button: string"], "bool", "Active", "Returns whether left, middle, or right is held."],
   mousePressed: [["button: string"], "bool", "Active", "Returns whether the button was pressed this frame."],
   mouseReleased: [["button: string"], "bool", "Active", "Returns whether the button was released this frame."],
-  isApplication: [[], "bool", "All", "Returns whether the manifest declares kind: app."],
+  isApplication: [[], "bool", "All", "Returns whether the project has an application ID."],
   loadState: [[], "string", "load, update", "Reads up to 64 KiB of application state."],
   saveState: [["text: string"], "", "load, update, shutdown", "Saves UTF-8 state for the application ID."],
   setTextInput: [["enabled: bool"], "", "load, input, update", "Enables or disables system text input."],
@@ -68,6 +73,7 @@ const api = {
 };
 
 const callbacks = {
+  configure: [[], "Configures the application before its window is created."],
   load: ["", "Runs once after opening the window."],
   keyPressed: ["key: string", "Receives a physical key press without repeats."],
   keyRepeated: ["key: string", "Receives an auto-repeat for a held key with keyboard focus."],
