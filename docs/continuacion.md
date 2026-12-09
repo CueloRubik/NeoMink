@@ -1,6 +1,13 @@
 # Continuar NeoMink
 
-La rama vigente es `alpha-0.1.0-alpha.11`, basada en Alpha 10 (`69a2a21efb03c2d420cfd45a0b0e68db70f4101d`). La [ejecución verificada de Alpha 11](https://github.com/CueloRubik/NeoMink/actions/runs/48206325272) corresponde al commit `340858acc911c16322d5521daae987dd757b7faf`. Pasó integración, empaquetado, X11, Wayland, instalación desde el archivo y Ubuntu mínimo sin red. El [paquete de Alpha 11](https://github.com/CueloRubik/NeoMink/actions/runs/48206325272/artifacts/16238319388) incluye el archivo para Ubuntu 24.04 amd64, `SHA256SUMS` y `dependencies.json`. Consulta las [notas de Alpha 11](releases/0.1.0-alpha.11.md). La [ejecución verificada de Alpha 10](https://github.com/CueloRubik/NeoMink/actions/runs/47888795496) pasó X11, Wayland, instalación desde el archivo y Ubuntu mínimo sin red. El [paquete de Alpha 10](https://github.com/CueloRubik/NeoMink/actions/runs/47888795496/artifacts/16089503877) incluye el archivo para Ubuntu 24.04 amd64, SHA-256 e inventario de dependencias. Los artefactos de Actions tienen caducidad.
+## Candidata Alpha 12
+
+La rama de desarrollo de Alpha 12 continúa desde `dev/new-project-without-zenity`, que desciende de Alpha 11. La creación de proyectos desde el inicio ahora usa un selector SDL de plantillas y una entrada de ruta SDL. El flujo de empaquetado de CI calcula el identificador de la candidata a partir de ramas `alpha-<versión>` y comprueba que coincida con el binario antes de archivar.
+
+La validación del bloque incluye elegir las cuatro plantillas con teclado y ratón, cancelar en cada pantalla y proteger un destino existente. También debe producir y validar el archivo de una candidata desde CI. Después, siguen los diálogos de proyectos y la migración del arranque y del instalador fuera de Python.
+
+
+La última alfa verificada en este registro es `alpha-0.1.0-alpha.11`, basada en Alpha 10 (`69a2a21efb03c2d420cfd45a0b0e68db70f4101d`). La [ejecución verificada de Alpha 11](https://github.com/CueloRubik/NeoMink/actions/runs/48206325272) corresponde al commit `340858acc911c16322d5521daae987dd757b7faf`. Pasó integración, empaquetado, X11, Wayland, instalación desde el archivo y Ubuntu mínimo sin red. El [paquete de Alpha 11](https://github.com/CueloRubik/NeoMink/actions/runs/48206325272/artifacts/16238319388) incluye el archivo para Ubuntu 24.04 amd64, `SHA256SUMS` y `dependencies.json`. Consulta las [notas de Alpha 11](releases/0.1.0-alpha.11.md). La [ejecución verificada de Alpha 10](https://github.com/CueloRubik/NeoMink/actions/runs/47888795496) pasó X11, Wayland, instalación desde el archivo y Ubuntu mínimo sin red. El [paquete de Alpha 10](https://github.com/CueloRubik/NeoMink/actions/runs/47888795496/artifacts/16089503877) incluye el archivo para Ubuntu 24.04 amd64, SHA-256 e inventario de dependencias. Los artefactos de Actions tienen caducidad.
 
 | Bloque | Estado y dónde continuar |
 |---|---|

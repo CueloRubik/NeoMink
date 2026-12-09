@@ -115,46 +115,23 @@ def prompt_new_project(title, hint):
 
 
 def create_project_from_home():
-    dialog = shutil.which("zenity")
-    labels = {entry["label"]: name for name, entry in PROJECT_TEMPLATES.items()}
-    name = None
-    if dialog:
-        try:
-            template = subprocess.run([dialog, "--list", "--title=New NeoMink project", "--column=Template",
-                                       *labels.keys()], capture_output=True, check=False)
-        except OSError:
-            pass
-        else:
-            if template.returncode == 1:
-                return ""
-            if template.returncode == 0:
-                name = labels.get(os.fsdecode(template.stdout).strip())
-                if name is None:
-                    return ""
-    if name is None:
-        choice = prompt_new_project("New NeoMink project", "Template: " + ", ".join(PROJECT_TEMPLATES))
-        if not choice:
-            return ""
-        name = choice.strip().lower()
-        if name not in PROJECT_TEMPLATES:
-            report("Unknown project template: " + name, graphical=True)
-            return ""
-        dialog = None
-
-    selected = None
-    if dialog:
-        try:
-            destination = subprocess.run([dialog, "--file-selection", "--save", "--title=Name the new project folder",
-                                          "--filename=New Project"], capture_output=True, check=False)
-        except OSError:
-            pass
-        else:
-            if destination.returncode == 1:
-                return ""
-            if destination.returncode == 0:
-                selected = os.fsdecode(destination.stdout.removesuffix(b"\n"))
-    if selected is None:
-        selected = prompt_new_project("New project destination", "Enter the path to a new project folder")
+    templates = list(PROJECT_TEMPLATES)
+    labels = [PROJECT_TEMPLATES[name]["label"] for name in templates]
+    try:
+        choice = subprocess.run([ENGINE, "--choose-template", *labels],
+                                stdout=subprocess.PIPE, check=False)
+    except OSError as error:
+        report(str(error), graphical=True)
+        return ""
+    if choice.returncode or (choice.stdout and
+                             choice.stdout not in [str(index).encode("ascii")
+                                                   for index in range(1, len(templates) + 1)]):
+        report("Could not select a project template.", graphical=True)
+        return ""
+    if not choice.stdout:
+        return ""
+    name = templates[int(choice.stdout) - 1]
+    selected = prompt_new_project("New project destination", "Enter the path to a new project folder")
     if not selected:
         return ""
     try:

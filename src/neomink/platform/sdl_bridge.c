@@ -214,6 +214,84 @@ int neomink_home(char **path, const char *version, const char *icon, const char 
     return result;
 }
 
+enum { TEMPLATE_LEFT = 24, TEMPLATE_TOP = 58, TEMPLATE_WIDTH = 432, TEMPLATE_ROW = 39 };
+
+static bool draw_templates(NeoMinkDisplay *display, const char *const *labels, int count, int focus)
+{
+    SDL_Renderer *r = display->renderer;
+    const SDL_Color ink = {249, 240, 255, 255};
+    if (!SDL_SetRenderDrawColor(r, 24, 20, 36, 255) || !SDL_RenderClear(r) ||
+        !neomink_label(r, &display->text, "Choose a template", 24, 18, 22, ink))
+        return false;
+
+    for (int i = 0; i < count; ++i) {
+        const int top = TEMPLATE_TOP + i * TEMPLATE_ROW;
+        if (i == focus) {
+            const SDL_FRect row = {TEMPLATE_LEFT, top, TEMPLATE_WIDTH, TEMPLATE_ROW - 3};
+            if (!SDL_SetRenderDrawColor(r, 92, 66, 132, 255) || !SDL_RenderFillRect(r, &row))
+                return false;
+        }
+        if (!neomink_label(r, &display->text, labels[i], TEMPLATE_LEFT + 12, top + 6, 18, ink))
+            return false;
+    }
+    return neomink_label(r, &display->text, "Arrow keys or Tab  /  Enter select  /  Esc cancel",
+                          24, TEMPLATE_TOP + count * TEMPLATE_ROW + 10, 15, ink) &&
+           SDL_RenderPresent(r);
+}
+
+int neomink_template_prompt(const char *const *labels, int count)
+{
+    if (count < 1 || count > 8) {
+        SDL_SetError("Expected between one and eight templates");
+        return -1;
+    }
+    NeoMinkDisplay *display = neomink_open("New NeoMink project", 480,
+                                            TEMPLATE_TOP + count * TEMPLATE_ROW + 44, false);
+    if (!display) return -1;
+    int result = -1;
+    int focus = 0;
+    bool redraw = true;
+    SDL_Event event;
+    while ((!redraw || draw_templates(display, labels, count, focus)) && SDL_WaitEvent(&event)) {
+        if (is_close(display, &event)) {
+            result = 0;
+            break;
+        }
+        if (SDL_GetWindowFromEvent(&event) != display->window) continue;
+        redraw = event.type == SDL_EVENT_WINDOW_EXPOSED;
+        if (event.type == SDL_EVENT_KEY_DOWN) {
+            const SDL_Scancode key = event.key.scancode;
+            if (key == SDL_SCANCODE_ESCAPE) { result = 0; break; }
+            if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_SPACE) {
+                result = focus + 1;
+                break;
+            }
+            if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN || key == SDL_SCANCODE_TAB) {
+                const bool backwards = key == SDL_SCANCODE_UP ||
+                    (key == SDL_SCANCODE_TAB && (event.key.mod & SDL_KMOD_SHIFT));
+                focus = (focus + (backwards ? count - 1 : 1)) % count;
+                redraw = true;
+            }
+        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT) {
+            float x, y;
+            if (SDL_RenderCoordinatesFromWindow(display->renderer, event.button.x, event.button.y, &x, &y) &&
+                x >= TEMPLATE_LEFT && x < TEMPLATE_LEFT + TEMPLATE_WIDTH &&
+                y >= TEMPLATE_TOP && y < TEMPLATE_TOP + count * TEMPLATE_ROW) {
+                const int row = (int)(y - TEMPLATE_TOP);
+                if (row % TEMPLATE_ROW < TEMPLATE_ROW - 3) {
+                    result = row / TEMPLATE_ROW + 1;
+                    break;
+                }
+            }
+        }
+    }
+    char error[512];
+    SDL_strlcpy(error, SDL_GetError(), sizeof(error));
+    neomink_close(display);
+    if (result < 0) SDL_SetError("%s", error);
+    return result;
+}
+
 static void append_path(char *path, size_t capacity, const char *text)
 {
     const size_t length = SDL_strlen(path);
@@ -258,7 +336,7 @@ int neomink_path_prompt(char **selected, const char *title, const char *hint)
                 !SDL_RenderLine(r, 31 + text_width - offset, 78, 31 + text_width - offset, 101) ||
                 !SDL_SetRenderClipRect(r, NULL) ||
                 !neomink_label(r, &display->text,
-                    "Ctrl+V paste  /  Ctrl+U clear  /  Enter open  /  Esc cancel", 22, 133, 16, ink) ||
+                    "Ctrl+V paste  /  Ctrl+U clear  /  Enter confirm  /  Esc cancel", 22, 133, 16, ink) ||
                 !SDL_RenderPresent(r)) break;
         }
         if (!SDL_WaitEvent(&event)) break;

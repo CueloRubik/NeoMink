@@ -113,30 +113,43 @@ jobs:
             fi
           done < "$results/summary.tsv"
 
-      - name: Archive the tested Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.11'
+      - name: Resolve the Alpha candidate
+        id: alpha
+        if: success() && github.event_name == 'push' && startsWith(github.ref_name, 'alpha-')
         shell: bash
         run: |
+          version="${GITHUB_REF_NAME#alpha-}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]; then
+            echo "::error::Invalid Alpha branch name"
+            exit 1
+          fi
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
-          "$bundle/NeoMink" --version | grep -Fx 'NeoMink 0.1.0-alpha.11'
+          "$bundle/NeoMink" --version | grep -Fx "NeoMink $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "basename=NeoMink-$version-linux-amd64" >> "$GITHUB_OUTPUT"
+
+      - name: Archive and verify the Alpha bundle
+        if: success() && steps.alpha.outputs.version != ''
+        shell: bash
+        env:
+          VERSION: ${{ steps.alpha.outputs.version }}
+          BASENAME: ${{ steps.alpha.outputs.basename }}
+        run: |
+          bundle="$RUNNER_TEMP/neomink-results/NeoMink"
+          archive="$RUNNER_TEMP/$BASENAME.tar.gz"
           python3 scripts/audit-linux-deps.py "$bundle" "$RUNNER_TEMP/dependencies.json" --revision "$GITHUB_SHA"
-          tar -C "$(dirname "$bundle")" -czf "$RUNNER_TEMP/NeoMink-0.1.0-alpha.11-linux-amd64.tar.gz" NeoMink
-          cd "$RUNNER_TEMP"
-          sha256sum "NeoMink-0.1.0-alpha.11-linux-amd64.tar.gz" dependencies.json > SHA256SUMS
-      - name: Verify installation from the downloadable archive
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.11'
-        run: bash tests/alpha-archive.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.11-linux-amd64.tar.gz" "0.1.0-alpha.11"
-      - name: Verify offline installation in minimal Ubuntu
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.11'
-        run: bash tests/minimal-ubuntu.sh "$RUNNER_TEMP/NeoMink-0.1.0-alpha.11-linux-amd64.tar.gz" "0.1.0-alpha.11"
+          tar -C "$(dirname "$bundle")" -czf "$archive" NeoMink
+          (cd "$RUNNER_TEMP" && sha256sum "$BASENAME.tar.gz" dependencies.json > SHA256SUMS)
+          bash tests/alpha-archive.sh "$archive" "$VERSION"
+          bash tests/minimal-ubuntu.sh "$archive" "$VERSION"
 
       - name: Upload the Alpha bundle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/alpha-0.1.0-alpha.11'
+        if: success() && steps.alpha.outputs.version != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: NeoMink-0.1.0-alpha.11-linux-amd64
+          name: ${{ steps.alpha.outputs.basename }}
           path: |
-            ${{ runner.temp }}/NeoMink-0.1.0-alpha.11-linux-amd64.tar.gz
+            ${{ runner.temp }}/${{ steps.alpha.outputs.basename }}.tar.gz
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/dependencies.json
           if-no-files-found: error

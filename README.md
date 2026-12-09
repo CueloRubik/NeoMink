@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.11** ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries in the Ubuntu 24.04 amd64 bundle, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.12** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries in the Ubuntu 24.04 amd64 bundle, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -171,6 +171,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 
 ## Documentation
 
+- [0.1.0-alpha.12 development notes](docs/releases/0.1.0-alpha.12.md)
 - [0.1.0-alpha.11 release notes](docs/releases/0.1.0-alpha.11.md)
 - [0.1.0-alpha.10 release notes](docs/releases/0.1.0-alpha.10.md)
 - [0.1.0-alpha.9 release notes](docs/releases/0.1.0-alpha.9.md)

@@ -4,7 +4,7 @@ import neomink/project/config
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.11"
+  version = "NeoMink 0.1.0-alpha.12"
   usage = """
 Usage:
   neomink --help
@@ -46,7 +46,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "run"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "run"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -59,6 +59,15 @@ proc main(args: seq[string]): int =
   elif args.len == 2 and args[0] == "--prompt-path" and args[1] in ["file", "folder"]:
     try:
       stdout.write(promptProjectPath(args[1] == "folder"))
+    except DisplayError as err:
+      return fail(6, err.msg)
+  elif args[0] == "--choose-template":
+    if args.len notin 2..9:
+      return fail(2, "Expected between one and eight templates")
+    try:
+      let choice = chooseTemplate(args[1..^1])
+      if choice > 0:
+        stdout.write($choice)
     except DisplayError as err:
       return fail(6, err.msg)
   elif args.len == 3 and args[0] == "--prompt-text":

@@ -27,6 +27,7 @@ proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
 proc confirmNative(message: cstring): cint {.importc: "neomink_confirm".}
 proc homeNative(path: ptr cstring; version, icon: cstring; recent: cstringArray; count: cint): cint {.importc: "neomink_home".}
+proc templatePromptNative(labels: cstringArray; count: cint): cint {.importc: "neomink_template_prompt".}
 proc pathPromptNative(path: ptr cstring; title, hint: cstring): cint {.importc: "neomink_path_prompt".}
 proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
@@ -82,6 +83,13 @@ proc chooseProject*(version, icon: string; recent: openArray[string]): string =
   if status == 1:
     defer: freeNativePath(path)
     result = $path
+
+proc chooseTemplate*(labels: openArray[string]): int =
+  let native = allocCStringArray(labels)
+  defer: deallocCStringArray(native)
+  let choice = templatePromptNative(native, cint(labels.len))
+  require(choice >= 0)
+  int(choice)
 
 proc promptProjectPath*(folder: bool): string =
   let title = if folder: "Open project folder" else: "Open project file"
