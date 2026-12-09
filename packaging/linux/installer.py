@@ -19,6 +19,8 @@ if not DATA.is_absolute():
 BIN = Path.home() / ".local/bin"
 MIME = "application/x-neomink-app"
 APP_ID = "neomink.desktop"
+NATIVE_RECEIPT = ".neomink-native-cli-v1"
+DISPATCHER_TRAILER = b"NeoMink managed launcher ELF v1\n"
 
 
 def desktop_exec(path):
@@ -36,11 +38,24 @@ def put(source, destination):
         os.replace(staged, destination)
 
 
-def write_receipt(bundle, version):
+def write_receipt(bundle, name, version):
     with tempfile.TemporaryDirectory(dir=bundle) as temp:
-        staged = Path(temp) / INSTALL_RECEIPT
+        staged = Path(temp) / name
         staged.write_text(version + "\n", encoding="ascii")
-        os.replace(staged, bundle / INSTALL_RECEIPT)
+        os.replace(staged, bundle / name)
+
+
+def managed_dispatcher(path, *, accept_legacy=False):
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as stream:
+        prefix = stream.read(128)
+        if not prefix.startswith(b"\x7fELF"):
+            return accept_legacy and b"# NeoMink managed launcher" in prefix
+        if len(prefix) < len(DISPATCHER_TRAILER):
+            return False
+        stream.seek(-len(DISPATCHER_TRAILER), os.SEEK_END)
+        return stream.read() == DISPATCHER_TRAILER
 
 
 def refresh(command, *args):
@@ -53,13 +68,13 @@ def refresh(command, *args):
 
 
 def install():
-    validate_bundle(SOURCE)
-    dispatcher_source = SOURCE / "neomink_dispatch.py"
-    if (dispatcher_source.is_symlink() or not dispatcher_source.is_file()
+    validate_bundle(SOURCE, native_cli=True)
+    dispatcher_source = SOURCE / "NeoMink-Dispatch"
+    if (not managed_dispatcher(dispatcher_source)
             or not os.access(dispatcher_source, os.X_OK)):
         raise ValueError(f"Missing NeoMink dispatcher executable: {dispatcher_source}")
     version_message = subprocess.check_output(
-        [SOURCE / "NeoMink", "--version"], text=True, timeout=5,
+        [SOURCE / "NeoMink-Desktop", "--version"], text=True, timeout=5,
     ).split()
     if len(version_message) < 2 or not valid_version(version_message[1]):
         raise ValueError("The bundle reported an invalid version.")
@@ -70,33 +85,28 @@ def install():
     managed_link(link, root, accept_dispatcher=True)
     managed_link(root / CURRENT, root)
     dispatcher = root / DISPATCHER
-    if dispatcher.is_symlink():
+    if (dispatcher.exists() or dispatcher.is_symlink()) and not managed_dispatcher(
+            dispatcher, accept_legacy=True):
         raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
-    if dispatcher.exists():
-        if not dispatcher.is_file():
-            raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
-        with dispatcher.open("rb") as stream:
-            if b"# NeoMink managed launcher" not in stream.read(128):
-                raise ValueError(f"Not a managed NeoMink dispatcher: {dispatcher}")
     destination = root / version
     if destination.is_symlink():
         raise ValueError(f"Installation directory is a symbolic link: {destination}")
     if destination.exists():
-        validate_bundle(destination)
-        write_receipt(destination, version)
+        validate_bundle(destination, native_cli=True)
+        write_receipt(destination, INSTALL_RECEIPT, version)
+        write_receipt(destination, NATIVE_RECEIPT, version)
     else:
         with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
             staged = Path(temp) / "bundle"
             staged.mkdir()
             for name in BUNDLE_SCRIPTS:
                 shutil.copy2(SOURCE / name, staged / name)
-            native_desktop = SOURCE / "NeoMink-Desktop"
-            if native_desktop.is_file() and not native_desktop.is_symlink():
-                shutil.copy2(native_desktop, staged / native_desktop.name)
+            shutil.copy2(SOURCE / "NeoMink-Desktop", staged / "NeoMink-Desktop")
             for name in ("motor", "Linux"):
                 shutil.copytree(SOURCE / name, staged / name)
-            validate_bundle(staged)
-            write_receipt(staged, version)
+            validate_bundle(staged, native_cli=True)
+            write_receipt(staged, INSTALL_RECEIPT, version)
+            write_receipt(staged, NATIVE_RECEIPT, version)
             staged.rename(destination)
 
     put(destination / "Linux/neomink.xml", DATA / "mime/packages/neomink.xml")

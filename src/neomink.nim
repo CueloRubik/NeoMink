@@ -5,7 +5,7 @@ import neomink/project/[config, packages, package_writer, portable_export, porta
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.20"
+  version = "NeoMink 0.1.0-alpha.21"
   usage = """
 Usage:
   neomink --help

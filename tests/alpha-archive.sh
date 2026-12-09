@@ -18,6 +18,7 @@ bundle="$fixture/Extracted Alpha/NeoMink"
 test -x "$bundle/Install-NeoMink"
 test -x "$bundle/motor/neomink"
 test -x "$bundle/NeoMink-Desktop"
+test -x "$bundle/NeoMink-Dispatch"
 PATH=/nonexistent "$bundle/NeoMink-Desktop" --version | grep -Fx "NeoMink $version"
 native_project="$fixture/Proyecto Café"
 PATH=/nonexistent "$bundle/NeoMink-Desktop" new --template pages "$native_project"
@@ -43,7 +44,7 @@ test -s "$motor/licenses/ubuntu-codecs.tsv"
 test -s "$motor/fonts/DejaVuSans.ttf"
 test -s "$motor/licenses/DejaVu.txt"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink $version"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink $version"
 mkdir project
 cat > project/neomink.json <<'JSON'
 {"neomink":"0.1.0","kind":"app","id":"alpha-archive","title":"Alpha archive","width":320,"height":240}
@@ -56,7 +57,7 @@ proc load*() =
   mink.quit()
 NIM
 "$launcher" doctor --project "$fixture/project"
-"$launcher" pack "$fixture/project" -o "$fixture/archive-test.mink"
+PATH=/nonexistent "$launcher" pack "$fixture/project" -o "$fixture/archive-test.mink"
 native="$HOME/.local/share/neomink/$version/NeoMink-Desktop"
 PATH=/nonexistent "$native" pack "$fixture/project/main.nim" -o "$fixture/native-pack.mink"
 cmp "$fixture/archive-test.mink" "$fixture/native-pack.mink"
@@ -87,5 +88,5 @@ test -z "$(find "$fixture/native-tmp" -mindepth 1 -print -quit)"
 timeout 20s env PATH=/nonexistent TMPDIR="$fixture/native-tmp" \
     "$native" run --trusted "$fixture/archive-test.mink"
 test -z "$(find "$fixture/native-tmp" -mindepth 1 -print -quit)"
-timeout 20s "$launcher" run --trusted "$fixture/archive-test.mink"
+timeout 20s env PATH=/nonexistent "$launcher" run --trusted "$fixture/archive-test.mink"
 grep -Fx 'installed archive verified' "$HOME/.local/share/neomink/state/alpha-archive/state.txt"

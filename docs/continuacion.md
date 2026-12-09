@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 21
+
+Alpha 21 instala un selector de versiones nativo. El comando instalado `neomink` puede listar, activar y revertir versiones sin Python. Para los runtimes con entrada nativa certificada por el instalador, deriva también la creación, validación, empaquetado, exportación y ejecución de confianza a esa entrada. Las versiones anteriores conservan su propio lanzador.
+
+El instalador sigue usando Python. También se conserva el flujo gráfico de recientes y las funciones de diagnóstico y aislamiento. El siguiente paso puede migrar los recientes y conectar la entrada gráfica instalada con el lanzador SDL. Las pruebas completas de instalación y escritorio se reservan para el cierre del bloque.
+
 ## Candidata Alpha 20
 
 Alpha 20 completa el flujo portátil nativo con `verify-export` y `extract-export`. Reutiliza el lector ZIP de los paquetes de proyecto, conserva el formato JSON de los informes y verifica la copia del paquete antes de publicar la extracción. Acepta exportaciones anteriores con su lanzador original. Los paquetes nuevos ya omiten el ayudante Python de exportación.
