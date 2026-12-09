@@ -123,18 +123,43 @@ def create_project_from_home():
 
 def choose_path(folder):
     dialog = shutil.which("zenity")
-    if not dialog:
-        report("The file picker requires Zenity. You can drop a project on the window.", graphical=True)
+    if dialog:
+        options = ["--directory"] if folder else [
+            "--file-filter=NeoMink projects | main.nim *.mink *.nfapp *.nfp *.nfgame",
+            "--file-filter=All files | *",
+        ]
+        try:
+            result = subprocess.run([dialog, "--file-selection", "--title=Open NeoMink project", *options],
+                                    capture_output=True, check=False)
+        except OSError:
+            pass
+        else:
+            if result.returncode == 0:
+                return os.fsdecode(result.stdout.removesuffix(b"\n"))
+            if result.returncode == 1:
+                return ""
+
+    mode = "folder" if folder else "file"
+    try:
+        result = subprocess.run([ENGINE, "--prompt-path", mode], stdout=subprocess.PIPE, check=False)
+    except OSError as error:
+        report(str(error), graphical=True)
         return ""
-    options = ["--directory"] if folder else [
-        "--file-filter=NeoMink projects | main.nim *.mink *.nfapp *.nfp *.nfgame",
-        "--file-filter=All files | *",
-    ]
-    result = subprocess.run([dialog, "--file-selection", "--title=Open NeoMink project", *options],
-                            capture_output=True, check=False)
-    if result.returncode not in (0, 1):
-        report("Could not open the file picker. You can drop a project on the window.", graphical=True)
-    return os.fsdecode(result.stdout.rstrip(b"\n")) if result.returncode == 0 else ""
+    if result.returncode:
+        report("Could not open the path prompt. You can drop a project on the window.", graphical=True)
+        return ""
+    if not result.stdout:
+        return ""
+    try:
+        path = Path(os.fsdecode(result.stdout)).expanduser()
+        matches = path.is_dir() if folder else path.is_file()
+        if matches:
+            return str(path.absolute())
+    except (OSError, RuntimeError) as error:
+        report(str(error), graphical=True)
+        return ""
+    report("The selected path does not match the requested file or folder.", graphical=True)
+    return ""
 
 
 def pack_command(args):

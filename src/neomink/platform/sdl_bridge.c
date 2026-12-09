@@ -214,6 +214,103 @@ int neomink_home(char **path, const char *version, const char *icon, const char 
     return result;
 }
 
+static void append_path(char *path, size_t capacity, const char *text)
+{
+    const size_t length = SDL_strlen(path);
+    const size_t added = SDL_strlen(text);
+    if (added < capacity - length && !SDL_strchr(text, '\n') && !SDL_strchr(text, '\r'))
+        SDL_memcpy(path + length, text, added + 1);
+}
+
+int neomink_path_prompt(char **selected, const char *title, const char *hint)
+{
+    *selected = NULL;
+    NeoMinkDisplay *display = neomink_open(title, 720, 182, false);
+    if (!display) return -1;
+
+    char path[4096] = {0};
+    char error[512];
+    const SDL_Color ink = {249, 240, 255, 255};
+    const SDL_Rect field = {22, 69, 676, 40};
+    int result = -1;
+    bool redraw = true;
+    SDL_Event event;
+    if (!SDL_StartTextInput(display->window) ||
+        !SDL_SetTextInputArea(display->window, &field, 0)) goto finished;
+
+    while (true) {
+        if (redraw) {
+            SDL_Renderer *r = display->renderer;
+            const size_t length = SDL_strlen(path);
+            const char *visible = path + (length > 160 ? length - 160 : 0);
+            while (((unsigned char)*visible & 0xc0) == 0x80) ++visible;
+            float text_width = 0;
+            if (!neomink_text_cursor(visible, 18, (int)SDL_strlen(visible), &text_width))
+                break;
+            const int offset = text_width > field.w - 18 ? (int)text_width - field.w + 18 : 0;
+            const SDL_FRect outline = {22, 69, 676, 40};
+            if (!SDL_SetRenderDrawColor(r, 24, 20, 36, 255) || !SDL_RenderClear(r) ||
+                !neomink_label(r, &display->text, hint, 22, 23, 20, ink) ||
+                !SDL_SetRenderDrawColor(r, 125, 91, 161, 255) || !SDL_RenderRect(r, &outline) ||
+                !SDL_SetRenderClipRect(r, &field) ||
+                !neomink_label(r, &display->text, visible, 30 - offset, 76, 18, ink) ||
+                !SDL_SetRenderDrawColor(r, ink.r, ink.g, ink.b, ink.a) ||
+                !SDL_RenderLine(r, 31 + text_width - offset, 78, 31 + text_width - offset, 101) ||
+                !SDL_SetRenderClipRect(r, NULL) ||
+                !neomink_label(r, &display->text,
+                    "Ctrl+V paste  /  Ctrl+U clear  /  Enter open  /  Esc cancel", 22, 133, 16, ink) ||
+                !SDL_RenderPresent(r)) break;
+        }
+        if (!SDL_WaitEvent(&event)) break;
+        if (is_close(display, &event)) {
+            result = 0;
+            break;
+        }
+        if (SDL_GetWindowFromEvent(&event) != display->window) continue;
+        redraw = true;
+        if (event.type == SDL_EVENT_TEXT_INPUT) {
+            append_path(path, sizeof(path), event.text.text);
+        } else if (event.type == SDL_EVENT_KEY_DOWN) {
+            switch (event.key.scancode) {
+            case SDL_SCANCODE_ESCAPE:
+                result = 0;
+                goto finished;
+            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER:
+                if (!path[0]) break;
+                *selected = SDL_strdup(path);
+                if (*selected) result = 1;
+                else SDL_OutOfMemory();
+                goto finished;
+            case SDL_SCANCODE_BACKSPACE: {
+                size_t end = SDL_strlen(path);
+                if (end) {
+                    do { --end; } while (end && ((unsigned char)path[end] & 0xc0) == 0x80);
+                    path[end] = '\0';
+                }
+                break;
+            }
+            case SDL_SCANCODE_U:
+                if (event.key.mod & SDL_KMOD_CTRL) path[0] = '\0';
+                break;
+            case SDL_SCANCODE_V:
+                if (event.key.mod & SDL_KMOD_CTRL) {
+                    char *clipboard = SDL_GetClipboardText();
+                    if (clipboard) append_path(path, sizeof(path), clipboard);
+                    SDL_free(clipboard);
+                }
+                break;
+            default: break;
+            }
+        }
+    }
+
+finished:
+    SDL_strlcpy(error, SDL_GetError(), sizeof(error));
+    neomink_close(display);
+    if (result < 0) SDL_SetError("%s", error);
+    return result;
+}
+
 void neomink_free_path(char *path)
 {
     SDL_free(path);

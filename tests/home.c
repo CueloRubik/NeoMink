@@ -20,6 +20,41 @@ static bool watch_window(void *action, SDL_Event *event)
     return true;
 }
 
+static bool watch_prompt(void *submit, SDL_Event *event)
+{
+    if (event->type != SDL_EVENT_WINDOW_SHOWN) return true;
+    const SDL_WindowID id = event->window.windowID;
+    SDL_Event key = {.type = SDL_EVENT_KEY_DOWN};
+    key.key.windowID = id;
+    if (submit) {
+        SDL_Event text = {.type = SDL_EVENT_TEXT_INPUT};
+        text.text.windowID = id;
+        text.text.text = "/tmp/Proyecto Café.minké";
+        assert(SDL_PushEvent(&text));
+        key.key.scancode = SDL_SCANCODE_BACKSPACE;
+        assert(SDL_PushEvent(&key));
+        key.key.scancode = SDL_SCANCODE_RETURN;
+    } else {
+        key.key.scancode = SDL_SCANCODE_ESCAPE;
+    }
+    assert(SDL_PushEvent(&key));
+    return true;
+}
+
+static void test_path_prompt(void)
+{
+    char *selected = NULL;
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(SDL_AddEventWatch(watch_prompt, &selected));
+    assert(neomink_path_prompt(&selected, "Open project", "Enter the project path") == 1);
+    assert(selected && SDL_strcmp(selected, "/tmp/Proyecto Café.mink") == 0);
+    neomink_free_path(selected);
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(SDL_AddEventWatch(watch_prompt, NULL));
+    assert(neomink_path_prompt(&selected, "Open project", "Enter the project path") == 0);
+    assert(!selected);
+}
+
 static void test_game_events(void)
 {
     NeoMinkDisplay *display = neomink_open("Input test", 320, 240, false);
@@ -429,6 +464,7 @@ int main(int argc, char **argv)
     assert(neomink_home(&path, "0.0.33 Pre-Alpha", icon, recent, 1) == 1);
     assert(path && SDL_strcmp(path, "::recent:0") == 0);
     neomink_free_path(path);
+    test_path_prompt();
     if (launcher_only) {
         test_home_logo(icon);
         return 0;

@@ -27,6 +27,7 @@ proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
 proc confirmNative(message: cstring): cint {.importc: "neomink_confirm".}
 proc homeNative(path: ptr cstring; version, icon: cstring; recent: cstringArray; count: cint): cint {.importc: "neomink_home".}
+proc pathPromptNative(path: ptr cstring; title, hint: cstring): cint {.importc: "neomink_path_prompt".}
 proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
 proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neomink_text_input".}
@@ -77,6 +78,16 @@ proc chooseProject*(version, icon: string; recent: openArray[string]): string =
   let labels = allocCStringArray(recent)
   defer: deallocCStringArray(labels)
   let status = homeNative(addr path, version.cstring, icon.cstring, labels, cint(recent.len))
+  require(status >= 0)
+  if status == 1:
+    defer: freeNativePath(path)
+    result = $path
+
+proc promptProjectPath*(folder: bool): string =
+  let title = if folder: "Open project folder" else: "Open project file"
+  let hint = if folder: "Enter the project folder path" else: "Enter the path to a package or main.nim"
+  var path: cstring
+  let status = pathPromptNative(addr path, title.cstring, hint.cstring)
   require(status >= 0)
   if status == 1:
     defer: freeNativePath(path)

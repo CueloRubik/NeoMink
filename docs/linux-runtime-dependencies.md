@@ -7,7 +7,7 @@ The supported release bundle targets Ubuntu 24.04 amd64. Use the release artifac
 | Guest execution and media formats | NeoMink ships its Nim environment, SDL3 and the PNG, JPEG, WebP, Vorbis, MP3 and FLAC codec libraries. |
 | Text and SVG | NeoMink ships one fallback font, DejaVu Sans. Fontconfig registers it for the running engine process. The Ubuntu base supplies Fontconfig, Cairo, Pango, librsvg and their supporting libraries. Available host fonts can provide extra glyphs and styles. |
 | Desktop and system ABI | Ubuntu supplies the Linux loader and libc, graphics drivers, display server or compositor, and input and audio services. |
-| Installation and tools | The installer and launcher use host Python 3. File selection uses Zenity. Isolated execution uses Bubblewrap. |
+| Installation and tools | The installer and launcher use host Python 3. Opening files and folders supports a built-in path prompt if Zenity is unavailable. The New Project dialog uses Zenity. Isolated execution uses Bubblewrap. |
 
 The Ubuntu text and SVG stack stays system-managed in the current Alpha series. It shares Fontconfig, Cairo, image loaders and GLib with the desktop. Moving the stack into a private runtime would require its own closure, font and module discovery tests, and a way to keep those copies updated. The font file ships with its upstream and Ubuntu notices under `motor/licenses/DejaVu.txt`.
 
