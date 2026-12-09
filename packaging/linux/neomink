@@ -101,22 +101,67 @@ def home(*, isolated=False):
                 launch(Path(selection), graphical=True)
 
 
+def prompt_new_project(title, hint):
+    try:
+        result = subprocess.run([ENGINE, "--prompt-text", title, hint],
+                                stdout=subprocess.PIPE, check=False)
+    except OSError as error:
+        report(str(error), graphical=True)
+        return ""
+    if result.returncode:
+        report("Could not open the new project prompt.", graphical=True)
+        return ""
+    return os.fsdecode(result.stdout)
+
+
 def create_project_from_home():
     dialog = shutil.which("zenity")
-    if not dialog:
-        report("Creating a project from the launcher requires Zenity.", graphical=True)
-        return ""
     labels = {entry["label"]: name for name, entry in PROJECT_TEMPLATES.items()}
-    template = subprocess.run([dialog, "--list", "--title=New NeoMink project", "--column=Template",
-                               *labels.keys()], capture_output=True, check=False)
-    name = labels.get(os.fsdecode(template.stdout).strip())
-    if template.returncode != 0 or name is None:
+    name = None
+    if dialog:
+        try:
+            template = subprocess.run([dialog, "--list", "--title=New NeoMink project", "--column=Template",
+                                       *labels.keys()], capture_output=True, check=False)
+        except OSError:
+            pass
+        else:
+            if template.returncode == 1:
+                return ""
+            if template.returncode == 0:
+                name = labels.get(os.fsdecode(template.stdout).strip())
+                if name is None:
+                    return ""
+    if name is None:
+        choice = prompt_new_project("New NeoMink project", "Template: " + ", ".join(PROJECT_TEMPLATES))
+        if not choice:
+            return ""
+        name = choice.strip().lower()
+        if name not in PROJECT_TEMPLATES:
+            report("Unknown project template: " + name, graphical=True)
+            return ""
+        dialog = None
+
+    selected = None
+    if dialog:
+        try:
+            destination = subprocess.run([dialog, "--file-selection", "--save", "--title=Name the new project folder",
+                                          "--filename=New Project"], capture_output=True, check=False)
+        except OSError:
+            pass
+        else:
+            if destination.returncode == 1:
+                return ""
+            if destination.returncode == 0:
+                selected = os.fsdecode(destination.stdout.removesuffix(b"\n"))
+    if selected is None:
+        selected = prompt_new_project("New project destination", "Enter the path to a new project folder")
+    if not selected:
         return ""
-    destination = subprocess.run([dialog, "--file-selection", "--save", "--title=Name the new project folder",
-                                  "--filename=New Project"], capture_output=True, check=False)
-    if destination.returncode != 0 or not destination.stdout:
+    try:
+        target = Path(selected).expanduser().absolute()
+    except (OSError, RuntimeError) as error:
+        report(str(error), graphical=True)
         return ""
-    target = Path(os.fsdecode(destination.stdout.rstrip(b"\n")))
     args = ["--template", name, "--", str(target)]
     return str(target) if new_command(args, graphical=True) == 0 else ""
 
