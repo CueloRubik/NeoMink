@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NeoMink is a desktop runtime and SDK for building and distributing applications in Nim.">
+  <link rel="icon" href="neomink.png">
+  <title>NeoMink</title>
+  <style>
+    :root { color-scheme: light dark; font: 1.0625rem/1.6 system-ui, sans-serif; }
+    body { max-width: 46rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 4rem); }
+    h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1.1; margin: .35em 0; }
+    h2 { margin: 1.7em 0 .35em; }
+    p, li { max-width: 60ch; }
+    a { text-underline-offset: .16em; }
+    .download { display: inline-block; background: #286342; color: white; padding: .65rem 1rem; border-radius: .45rem; }
+    pre { overflow: auto; background: color-mix(in srgb, CanvasText 8%, Canvas); padding: 1rem; border-radius: .45rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="neomink.png" alt="" width="64" height="64">
+      <h1>NeoMink</h1>
+      <p>Build desktop applications in Nim. Mink runs your project, packages it as a <code>.mink</code> file, and exports standalone Linux applications.</p>
+      <p><a class="download" href="https://github.com/CueloRubik/NeoMink/releases/latest">Download the stable release</a></p>
+      <p>For Ubuntu 24.04, 64-bit. The installer includes the Mink runtime and the Nim environment.</p>
+    </header>
+    <section>
+      <h2>Get started</h2>
+      <p>Download the Linux archive and <code>SHA256SUMS</code> from the same Release. Verify the download, extract it, and run <code>Install-NeoMink</code> from the extracted directory.</p>
+      <pre><code>mink new --app MyApp
+mink check MyApp
+mink run --trusted MyApp</code></pre>
+    </section>
+    <section>
+      <h2>Documentation</h2>
+      <ul>
+        <li><a href="https://github.com/CueloRubik/NeoMink/blob/main/docs/programming-guide.md">Programming guide</a></li>
+        <li><a href="https://github.com/CueloRubik/NeoMink/blob/main/docs/api-reference.md">Mink API reference</a></li>
+        <li><a href="https://github.com/CueloRubik/NeoMink/tree/main/examples">Example projects</a></li>
+        <li><a href="https://github.com/CueloRubik/NeoMink/releases">Release history and checksums</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

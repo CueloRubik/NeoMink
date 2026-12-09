@@ -18,6 +18,10 @@ Mantener una rama por candidata, como `alpha-0.1.0-alpha.13` y `alpha-0.1.0-alph
 3. Ajustar CI para usar `development` como integración y `main` como puerta de publicación. Mantener `main` como rama por defecto y proteger ambas contra sobrescrituras y borrados. Las ramas temporales de una tarea se eliminan después de integrarlas. La limpieza de ramas antiguas se ejecutará después de revisar el inventario y las referencias, como una operación separada.
 4. Guardar en `main` el primer corte de esta política al publicar 1.0.0. Los planes de promoción no alteran las ramas ni etiquetas existentes por sí solos.
 
+### Inventario de RC.1
+
+La revisión encontró 59 ramas remotas. La línea de RC.1 contiene los commits de 58 de ellas. `neomink-ai-knowledge` contiene documentación y guías para asistentes en una línea distinta. Se registraron además 57 PR abiertas, muchas encadenadas entre ramas históricas. Al preparar el corte estable, revisar cuáles siguen vigentes y preservar las referencias antes de cerrar, redirigir o retirar ramas.
+
 ## Versiones y Releases
 
 - Dentro de `development` se pueden producir muchas compilaciones intermedias. Por ejemplo, tras publicar 1.1.0, un bloque puede pasar por varias revisiones internas hasta 1.1.34. Esas compilaciones sirven para integrar y evaluar el bloque.
@@ -28,5 +32,13 @@ Mantener una rama por candidata, como `alpha-0.1.0-alpha.13` y `alpha-0.1.0-alph
 ## GitHub Pages para 1.0.0
 
 Publicar al mismo tiempo que la primera Release estable. Usar GitHub Actions para desplegar Pages, de manera que no haga falta mantener una tercera rama permanente. La página tendrá la descarga estable recomendada, requisitos, instrucciones, documentación y un historial que enlace cada versión importante a su Release y sus sumas. GitHub Releases conserva los binarios. Los artefactos temporales de Actions se usan para candidatos y pueden caducar.
+
+Para preparar el artefacto local desde un paquete ensamblado:
+
+```sh
+bash scripts/archive-linux.sh /ruta/NeoMink /ruta/resultados 1.0.0-rc.1
+```
+
+Para 1.0.0, ejecutar la validación de la etiqueta estable y adjuntar a la Release el archivo generado, `SHA256SUMS` y `dependencies.json` de esa misma ejecución. Cuando la Release esté visible, seleccionar GitHub Actions como fuente de Pages y ejecutar manualmente **NeoMink documentation site** desde `main`. El sitio enlaza a la última Release estable.
 
 La instalación local de trabajo se actualizará cuando se complete y publique la 1.0.0.

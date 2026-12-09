@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata RC.1
+
+RC.1 prepara un archivo Linux auditable con sumas SHA-256 y conserva el instalador nativo por usuario. GitHub Actions prepara el mismo formato para candidatas RC y etiquetas estables. El sitio estático queda preparado para GitHub Pages. La publicación y la actualización del equipo se reservan para 1.0.0.
+
+Las notas de desarrollo quedan reflejadas en [las prioridades de escritorio](roadmap.md#desktop-priorities-after-10). Para la estable se priorizan las regresiones medibles del flujo de Ubuntu. La funcionalidad de AppImage, Minkify, otros formatos estructurados, red y plataformas tiene criterios de aceptación propios.
+
 ## Candidata Beta 2
 
 El paquete de Linux compila SDL con PipeWire, PulseAudio y ALSA. El empaquetador valida que SDL incluya alguna salida real. El diagnóstico de Mink informa las salidas compiladas y cualquier selección forzada por `SDL_AUDIO_DRIVER`. El motor registra un mensaje por ejecución si SDL falla al abrir la salida.

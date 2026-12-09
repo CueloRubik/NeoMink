@@ -1,6 +1,6 @@
 # Plan de NeoMink hasta la 1.0.0
 
-El plan parte de `0.1.0-alpha.22` y tiene **8 hitos de versión**, contando la propia **1.0.0**. Con Beta.2 validada quedan **2 hitos planificados**, incluida la estable. Cada candidata se desarrolla por separado. Las correcciones de un bloque se integran en la misma rama de candidata mientras sea viable. Cada promoción depende del criterio de cierre. Una prueba bloqueante aplaza la fase y cualquier cambio del calendario de versiones se registra aquí.
+El plan parte de `0.1.0-alpha.22` y tiene **8 hitos de versión**, contando la propia **1.0.0**. RC.1 prepara la publicación. La promoción a **1.0.0** queda sujeta a la validación del artefacto de distribución. Cada candidata se desarrolla por separado. Las correcciones de un bloque se integran en la misma rama de candidata mientras sea viable. Cada promoción depende del criterio de cierre. Una prueba bloqueante aplaza la fase y cualquier cambio del calendario de versiones se registra aquí.
 
 ```mermaid
 flowchart TD
@@ -32,5 +32,7 @@ NeoMink 1.0.0 será un SDK de escritorio para Ubuntu 24.04 amd64. Un proyecto pu
 Las fuentes de proyecto TTF y OTF están previstas para 1.1.0. El primer bloque añadirá carga desde assets/, dibujo y medición con la fuente elegida.
 
 Android APK, una interfaz C pública ampliada y la compilación de Nim a ejecutables nativos independientes del runtime tienen hitos propios posteriores. Otras distribuciones y arquitecturas adquieren soporte cuando superan su propia matriz de pruebas. La 1.0.0 se publica cuando cumple los criterios, sin una fecha fijada por el número de candidatas.
+
+La candidata incorpora las prioridades de las notas de desarrollo al [roadmap](roadmap.md#desktop-priorities-after-10). La estable conserva el alcance de Ubuntu. Los bloqueos reproducibles de instalación, uso o rendimiento para el flujo que se publica se corrigen antes de promover.
 
 [Especificación y matriz de aceptación](../README.md#priority-engineering-specification-standalone-neomink-and-manifest-free-projects) · [Ramas y publicación](release-process.md)

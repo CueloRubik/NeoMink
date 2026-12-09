@@ -6,7 +6,7 @@ import neomink/project/[application_spec, config, packages, package_writer, port
 import neomink/runtime/[audio, loop, script, session, worker]
 
 const
-  version = "NeoMink 1.0.0-beta.2"
+  version = "NeoMink 1.0.0-rc.1"
   usage = """
 Usage:
   mink --help

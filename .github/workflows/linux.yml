@@ -2,9 +2,10 @@ name: Linux runtime
 
 on:
   push:
-    branches: [main, 'pre-alpha-*', 'alpha-*', 'beta-*']
+    branches: [main, development, 'pre-alpha-*', 'alpha-*', 'beta-*', 'rc-*']
+    tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, development]
 
 permissions:
   contents: read
@@ -61,7 +62,8 @@ jobs:
           cmake -S .deps/SDL3-3.2.0 -B .deps/sdl-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/.deps/sdl3" \
             -DCMAKE_INSTALL_LIBDIR=lib -DSDL_INSTALL=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF \
-            -DSDL_PIPEWIRE=ON -DSDL_PULSEAUDIO=ON -DSDL_ALSA=ON
+            -DSDL_PIPEWIRE=ON -DSDL_PULSEAUDIO=ON -DSDL_ALSA=ON \
+            -DSDL_PIPEWIRE_SHARED=ON -DSDL_PULSEAUDIO_SHARED=ON -DSDL_ALSA_SHARED=ON
           cmake --build .deps/sdl-build --parallel 2
           cmake --install .deps/sdl-build
           install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
@@ -117,14 +119,16 @@ jobs:
 
       - name: Resolve the candidate
         id: candidate
-        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-'))
+        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'rc-') || github.ref_type == 'tag')
         shell: bash
         run: |
-          stage="${GITHUB_REF_NAME%%-*}"
-          version="${GITHUB_REF_NAME#*-}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-$stage\.[0-9]+$ ]]; then
-            echo "::error::Invalid candidate branch name"
-            exit 1
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          else
+            stage="${GITHUB_REF_NAME%%-*}"
+            version="${GITHUB_REF_NAME#*-}"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-$stage\.[0-9]+$ ]] || exit 1
           fi
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
           "$bundle/NeoMink" --version | grep -Fx "NeoMink $version"
@@ -139,10 +143,9 @@ jobs:
           BASENAME: ${{ steps.candidate.outputs.basename }}
         run: |
           bundle="$RUNNER_TEMP/neomink-results/NeoMink"
-          archive="$RUNNER_TEMP/$BASENAME.tar.gz"
-          python3 scripts/audit-linux-deps.py "$bundle" "$RUNNER_TEMP/dependencies.json" --revision "$GITHUB_SHA"
-          tar -C "$(dirname "$bundle")" -czf "$archive" NeoMink
-          (cd "$RUNNER_TEMP" && sha256sum "$BASENAME.tar.gz" dependencies.json > SHA256SUMS)
+          output="$RUNNER_TEMP/release"
+          bash scripts/archive-linux.sh "$bundle" "$output" "$VERSION"
+          archive="$output/$BASENAME.tar.gz"
           bash tests/alpha-archive.sh "$archive" "$VERSION"
           bash tests/minimal-ubuntu.sh "$archive" "$VERSION"
 
@@ -152,8 +155,8 @@ jobs:
         with:
           name: ${{ steps.candidate.outputs.basename }}
           path: |
-            ${{ runner.temp }}/${{ steps.candidate.outputs.basename }}.tar.gz
-            ${{ runner.temp }}/SHA256SUMS
-            ${{ runner.temp }}/dependencies.json
+            ${{ runner.temp }}/release/${{ steps.candidate.outputs.basename }}.tar.gz
+            ${{ runner.temp }}/release/SHA256SUMS
+            ${{ runner.temp }}/release/dependencies.json
           if-no-files-found: error
           compression-level: 0
