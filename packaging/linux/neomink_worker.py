@@ -90,12 +90,12 @@ def supervise(command, limits, stderr=None, stdin=None, stdout=None):
             raise
 
 
-def headless_command(bwrap, engine_dir, project, engine_args=("run", "--trusted", "/project")):
+def headless_command(bwrap, engine_dir, project, engine_args=("--run-worker", "--trusted", "/project")):
     return sandbox_command(bwrap, engine_dir, project, engine_args=engine_args)
 
 
 def sandbox_command(bwrap, engine_dir, project, *, display_socket=None,
-                    engine_args=("run", "--trusted", "/project")):
+                    engine_args=("--run-worker", "--trusted", "/project")):
     command = [
         str(bwrap), "--unshare-all", "--unshare-user", "--disable-userns",
         "--die-with-parent", "--clearenv", "--cap-drop", "ALL",

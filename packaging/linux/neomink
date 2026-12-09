@@ -464,7 +464,7 @@ def run_folder(folder, graphical, limits):
         print(f"NF06 Worker helper unavailable: {error}", file=sys.stderr)
         return 6
     limits = limits or WorkerLimits()
-    command = [ENGINE, "run", "--trusted", folder]
+    command = [ENGINE, "--run-worker", "--trusted", folder]
     if not graphical:
         status, diagnostic = supervise(command, limits)
         if diagnostic:
@@ -653,7 +653,10 @@ def main(args):
     if args[0] == "smoke":
         return smoke_command(args[1:])
     if args[0] == "run":
-        return run_command(args[1:])
+        flags = args[1:args.index("--")] if "--" in args else args[1:]
+        if "--isolated" in flags:
+            return run_command(args[1:])
+        os.execv(ENGINE, [str(ENGINE), *args])
     if len(args) == 1 and not args[0].startswith("-"):
         return launch(Path(args[0]), graphical=True)
     os.execv(ENGINE, [str(ENGINE), *args])

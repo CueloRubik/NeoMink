@@ -1,17 +1,7 @@
-import std/[os, osproc]
+import std/os
 import ../platform/display
 import ../project/[packages, templates]
-
-proc execute(command: string; args: seq[string]): int =
-  let process = startProcess(command, args = args, options = {poParentStreams})
-  defer: process.close()
-  process.waitForExit()
-
-proc projectFolder*(source: string): string =
-  if dirExists(source) and fileExists(source / "main.nim"):
-    return source
-  if source.extractFilename == "main.nim" and fileExists(source):
-    return source.parentDir
+import ../runtime/worker
 
 proc launchSelection*(selection: string): int =
   if selection.len == 0: return 0
@@ -24,7 +14,7 @@ proc launchSelection*(selection: string): int =
     return 3
   if not confirmRun("Run “" & source.extractFilename & "”?\n\nOnly open projects you trust."):
     return 0
-  result = execute(getAppFilename(), @["run", "--trusted", project])
+  result = runTrusted(project)
   if result != 0 and result notin [130, 143]:
     showNotice("The project closed with an error. Check the terminal output.", error = true)
 

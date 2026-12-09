@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 18
+
+Alpha 18 parte de la Alpha 17 y añade supervisión nativa para proyectos de confianza. `run --trusted` ejecuta el motor invitado en un grupo de procesos separado, con límite de tiempo y memoria opcionales. El supervisor reenvía la cancelación, termina el grupo si no responde y mantiene el código de salida del proyecto. Tras recuperar el control, el anfitrión limpia la extracción temporal.
+
+La ruta aislada sigue usando Bubblewrap y el flujo de Python. La validación agrupada debe cubrir el supervisor y el ciclo de extracción completo antes de migrar el resto del lanzador.
+
+
 ## Candidata Alpha 17
 
 Alpha 17 parte del commit local de Alpha 16. `info` y `check --json` funcionan desde la entrada nativa. Ambos pueden leer el manifiesto de un paquete sin extraerlo ni ejecutar el proyecto. `check` conserva los indicadores separados de estructura, integridad del paquete y validez del manifiesto.

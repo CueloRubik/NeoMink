@@ -2,10 +2,10 @@ import std/[json, os]
 import neomink/desktop/launcher
 import neomink/platform/display
 import neomink/project/[config, packages, package_writer, probe, templates]
-import neomink/runtime/[loop, script, session]
+import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.17"
+  version = "NeoMink 0.1.0-alpha.18"
   usage = """
 Usage:
   neomink --help
@@ -16,7 +16,7 @@ Usage:
   neomink verify <file.mink>
   neomink info <folder|main.nim|file.mink>
   neomink check [--json] <folder|main.nim|file.mink>
-  neomink run --trusted <folder|main.nim|file.mink>
+  neomink run --trusted [--timeout SECONDS] [--memory-mib MIB] <folder|main.nim|file.mink>
 
 Only run trusted local Nim projects.
 """
@@ -46,7 +46,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "--new-dialog", "run"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "--new-dialog", "--run-worker"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -163,20 +163,21 @@ proc main(args: seq[string]): int =
         return 1
     except DisplayError as err:
       return fail(6, err.msg)
-  else:
-    if args.len != 3 or args[0] != "run" or args[1] != "--trusted":
-      return fail(2, "Use neomink run --trusted <project> or neomink --help")
-    var project: Project
-    var extracted = ""
-    defer:
-      if extracted.len != 0: cleanupPackage(extracted)
+  elif args[0] == "run":
+    if args == @["run", "--help"] or args == @["run", "-h"]:
+      echo runUsage
+      return 0
     try:
-      let source = absolutePath(expandTilde(args[2]))
-      var folder = projectFolder(source)
-      if folder.len == 0 and isPackagePath(source) and not dirExists(source):
-        extracted = unpackPackage(source)
-        folder = extracted
-      project = loadProject(if folder.len == 0: source else: folder)
+      let flags = parseRunOptions(args[1..<args.len])
+      return runTrusted(flags.source, flags.limits)
+    except RunArgumentError as err:
+      return fail(2, err.msg)
+    except CatchableError as err:
+      return fail(3, err.msg)
+  elif args.len == 3 and args[0] == "--run-worker" and args[1] == "--trusted":
+    var project: Project
+    try:
+      project = loadProject(args[2])
     except CatchableError as err:
       return fail(3, err.msg)
     try:
@@ -187,6 +188,9 @@ proc main(args: seq[string]): int =
       return fail(5, err.msg)
     except DisplayError as err:
       return fail(6, err.msg)
+  else:
+    return fail(2, "Use neomink --help")
 
 when isMainModule:
-  quit(main(commandLineParams()))
+  # Nim's POSIX quit clamps to a signed byte. Preserve the exit status bits.
+  quit(cast[int8](main(commandLineParams()) and 0xff).int)
