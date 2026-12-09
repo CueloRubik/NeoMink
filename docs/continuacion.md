@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 26
+
+Alpha 26 añade el formato `.deb` al constructor. Usa un escritor nativo de `ar` y `tar` y genera el paquete para Ubuntu 24.04 amd64 a partir del mismo proyecto y runtime que los formatos portátiles. El paquete añade su entrada del menú, icono y comando, y mantiene la identidad de guardado fuera del árbol instalado.
+
+Las pruebas puntuales validaron la estructura y la reproducción del archivo, y comprobaron instalación, actualización y retirada con una raíz temporal de `dpkg` y un motor de prueba. Siguiente hito, Beta.1. Corresponde ejecutar la validación agrupada del SDK, los proyectos heredados y la distribución.
+
 ## Candidata Alpha 25
 
 Alpha 25 incorpora `neomink build` para generar una aplicación Linux portátil en carpeta o en ZIP. El resultado incluye el proyecto, el runtime, un lanzador directo y la identidad de guardado. El usuario puede proporcionar un nombre y un icono PNG. `verify-export` y `extract-export` aceptan las nuevas aplicaciones y los ZIP portátiles anteriores. El ejemplo Work Queue incluye formulario, vistas de tareas, importación y exportación de texto y guardado persistente.

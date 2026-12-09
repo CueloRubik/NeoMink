@@ -49,7 +49,7 @@ proc runProject*(project: Project; applicationId = ""; icon = "") =
   if applicationId.len != 0:
     if settings.applicationId != applicationId or settings.stateId notin ["", applicationId]:
       raise newException(GameError, "configure() changed the built application ID.")
-    putEnv("SDL_APP_ID", applicationId)
+    putEnv("SDL_APP_ID", "neomink-" & applicationId)
   game.display = openDisplay(settings.title, settings.width, settings.height, settings.resizable)
   defer: game.display.close()
   if icon.len != 0: game.display.setWindowIcon(icon.cstring)

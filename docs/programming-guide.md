@@ -216,6 +216,16 @@ Use the ID from your existing manifest or the same ID as your `configure()` call
 
 Run `neomink verify-export MyApp-Linux.zip` to check the ZIP and `neomink extract-export MyApp-Linux.zip -o MyApp-Portable` to extract it with the launcher permissions. See [Work Queue](../examples/work-queue/) for an example.
 
+For a package managed by Ubuntu 24.04 amd64, use:
+
+~~~sh
+neomink build MyApp --id my-app --name "My App" --deb --version 1.2.0 -o MyApp.deb
+sudo apt install ./MyApp.deb
+sudo apt remove neomink-my-app
+~~~
+
+An output path ending in `.deb` also selects Debian output. `--version` sets the package version, which defaults to `1.0.0`. Keep the ID and increase the package version for an upgrade. The package registers the app as `neomink-<id>` and has no maintenance scripts or files in user home directories. Removing the package leaves application state under the usual per-user NeoMink data directory.
+
 ## Save and distribute
 
 Applications use a stable ID from `configure` or declare `"kind": "app"` and an ID in a legacy manifest. `loadState` and `saveState` store UTF-8 text under that ID, including when run from a package. Keep the same ID when you publish an update. Package a project to a new file outside its root and verify before sharing.

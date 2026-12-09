@@ -6,7 +6,7 @@ import neomink/project/[application_spec, config, packages, package_writer, port
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.25"
+  version = "NeoMink 0.1.0-alpha.26"
   usage = """
 Usage:
   neomink --help
@@ -14,7 +14,7 @@ Usage:
   neomink --welcome
   neomink --native-home
   neomink pack <folder|main.nim> [-o <file.mink>]
-  neomink build <project> -o <new-directory|file.zip> [--name <name>] [--id <id>] [--icon <file.png>]
+  neomink build <project> -o <new-directory|file.zip|file.deb> [options]
   neomink export <folder|main.nim|file.mink> -o <new-file.zip>
   neomink verify-export [--json] <file.zip>
   neomink extract-export [--json] <file.zip> -o <new-directory>

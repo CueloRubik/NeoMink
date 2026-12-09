@@ -14,3 +14,7 @@ The Ubuntu text and SVG stack stays system-managed in the current Alpha series. 
 Run `neomink doctor --json` for a local file inventory. It checks the packaged SDL3 and media libraries, guest runtime, icon, fallback font and runtime notices. Its report is a file-level check. Use the release artifact's ELF audit and clean-host acceptance results to confirm dependency resolution.
 
 The offline container removes host fonts and checks that Fontconfig lists none before NeoMink starts. The installed runtime and an extracted export both check proportional text metrics, render a Unicode label, and load an SVG containing text. The container uses simulated video and audio. A clean graphical Ubuntu installation remains necessary for end-to-end desktop validation.
+
+## Debian application packages
+
+The `build --deb` option packages applications for Ubuntu 24.04 amd64. Declared host dependencies are `libc6 (>= 2.39)`, `zlib1g`, `libfontconfig1`, `libcairo2`, `libpango-1.0-0`, `libpangocairo-1.0-0`, `librsvg2-2` and `libglib2.0-0t64`. The runtime and private codecs retain their bundle layout under `/opt/neomink-<id>`. The installed launcher and desktop entry use system locations managed by the package manager. User state stays outside the package.

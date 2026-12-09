@@ -1,19 +1,19 @@
-import std/[json, strutils]
+import std/[json, os, strutils]
 import ./[config, image_png, package_format]
 
 type
   ApplicationSpec* = object
     name*, id*: string
   BuildArguments* = object
-    source*, destination*, icon*: string
+    source*, destination*, icon*, version*: string
     application*: ApplicationSpec
-    help*: bool
+    help*, deb*: bool
   BuildUsageError* = object of CatchableError
 
 const
   applicationIcon* = "Linux/neomink-application.png"
   applicationIconLimit* = 2 * 1024 * 1024
-  buildUsage* = "Usage: neomink build <project> -o <new-directory|file.zip> [--name <name>] [--id <id>] [--icon <file.png>]"
+  buildUsage* = "Usage: neomink build <project> -o <new-directory|file.zip|file.deb> [--name <name>] [--id <id>] [--icon <file.png>] [--deb] [--version <version>]"
 
 proc parseBuildArguments*(args: openArray[string]): BuildArguments =
   if args.len == 1 and args[0] in ["--help", "-h"]:
@@ -26,7 +26,9 @@ proc parseBuildArguments*(args: openArray[string]): BuildArguments =
     inc index
     if not positional and flag == "--":
       positional = true
-    elif not positional and flag in ["-o", "--name", "--id", "--icon"]:
+    elif not positional and flag == "--deb":
+      result.deb = true
+    elif not positional and flag in ["-o", "--name", "--id", "--icon", "--version"]:
       if index == args.len or args[index].len == 0 or args[index].startsWith("-"):
         raise newException(BuildUsageError, buildUsage)
       let value = args[index]
@@ -36,6 +38,7 @@ proc parseBuildArguments*(args: openArray[string]): BuildArguments =
       of "--name": result.application.name = value
       of "--id": result.application.id = value
       of "--icon": result.icon = value
+      of "--version": result.version = value
       else: discard
     elif result.source.len == 0 and (positional or not flag.startsWith("-")):
       result.source = flag
@@ -43,6 +46,10 @@ proc parseBuildArguments*(args: openArray[string]): BuildArguments =
       raise newException(BuildUsageError, buildUsage)
   if result.source.len == 0 or result.destination.len == 0:
     raise newException(BuildUsageError, buildUsage)
+  let debOutput = result.destination.splitFile.ext.toLowerAscii() == ".deb"
+  if (result.deb or result.version.len != 0) and not debOutput:
+    raise newException(BuildUsageError, "--deb and --version require a .deb output path.")
+  result.deb = debOutput
 
 proc validateApplication*(application: ApplicationSpec) =
   var appearance = defaultProject()

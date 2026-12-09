@@ -1,5 +1,5 @@
 import std/[algorithm, json, os, posix, strutils, tempfiles, unicode, sequtils]
-import ./[application_spec, package_format, package_writer, portable_format, probe, publication, selection, stored_zip]
+import ./[application_spec, debian, package_format, package_writer, portable_format, probe, publication, selection, stored_zip]
 
 const
   readme = """NeoMink portable project
@@ -130,11 +130,10 @@ proc writePortable*(source, destination, bundlePath, version: string;
   if not report["ok"].getBool(): reject(report["diagnostic"].getStr())
   let metadata = %*{"format": 1, "runtimeVersion": version, "project": report["project"],
                     "package": packageName, "packageSha256": packageDigest(snapshot)}
-  var applicationName = ""
+  var spec: ApplicationSpec
   if application:
     let label = if folder: selected.path.extractFilename else: selected.path.splitFile.name
-    let spec = chooseApplication(build.application, report["project"], label)
-    applicationName = spec.name
+    spec = chooseApplication(build.application, report["project"], label)
     metadata["format"] = %2
     metadata["application"] = %*{"name": spec.name, "id": spec.id}
     let icon = if build.icon.len != 0: absolutePath(expandTilde(build.icon))
@@ -147,7 +146,7 @@ proc writePortable*(source, destination, bundlePath, version: string;
   if encoded.len > metadataLimit: reject("Portable export metadata exceeds 64 KiB.")
   writeFile(staged / "export.json", encoded)
   let instructions =
-    if application: applicationName & "\n\nOpen Run-NeoMink to start the app. Only run software you trust.\n" &
+    if application: spec.name & "\n\nOpen Run-NeoMink to start the app. Only run software you trust.\n" &
       "The included NeoMink runtime requires the compatible Linux system libraries.\n"
     else: readme
   writeFile(staged / "README.txt", instructions & "\nTo inspect the package:\n    ./NeoMink-Desktop check " & packageName & "\n")
@@ -157,7 +156,9 @@ proc writePortable*(source, destination, bundlePath, version: string;
   for name in @portableFiles & @[packageName]:
     entries.add(fileEntry(stagedRoot, name, maxArchive))
   if application: entries.add(fileEntry(stagedRoot, applicationIcon, applicationIconLimit))
-  if application and target.splitFile.ext.toLowerAscii() != ".zip":
+  if application and build.deb:
+    writeDebian(entries, spec, build.version, staged, target)
+  elif application and target.splitFile.ext.toLowerAscii() != ".zip":
     let payload = staged / "output"
     copyFiles(entries, payload)
     if publishDirectory(payload.cstring, target.cstring) != 0:

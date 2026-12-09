@@ -514,7 +514,7 @@ def main(args):
               "\n     neomink verify <file.mink>"
               "\n     neomink info <folder|main.nim|file.mink>"
               "\n     neomink check [--json] <folder|main.nim|file.mink>"
-              "\n     neomink build <project> -o <new-directory|file.zip> [--name <name>] [--id <id>] [--icon <file.png>]"
+              "\n     neomink build <project> -o <new-directory|file.zip|file.deb> [options]"
               "\n     neomink export <folder|main.nim|file.mink> -o <new-file.zip>"
               "\n     neomink verify-export [--json] <file.zip>"
               "\n     neomink extract-export [--json] <file.zip> -o <new-directory>"

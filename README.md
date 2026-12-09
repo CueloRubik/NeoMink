@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.25** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.26** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -72,10 +72,10 @@ neomink verify MyProject.mink
 neomink run --trusted MyProject.mink
 neomink export MyProject.mink -o MyProject-Linux.zip
 neomink build MyProject -o MyProject-Linux
-neomink build MyProject --deb -o MyProject.deb
+neomink build MyProject --id my-project --deb --version 1.0.0 -o MyProject.deb
 ~~~
 
-The directory and ZIP build outputs are available from Alpha 25. Debian output is planned for Alpha 26. Check and verification stay passive. Opening a project in the desktop launcher asks for confirmation.
+Build outputs include a directory, a portable ZIP or a Debian package for Ubuntu 24.04 amd64. Check and verification stay passive. Opening a project in the desktop launcher asks for confirmation.
 
 ### 5. Self-contained runtime distribution
 
@@ -172,6 +172,7 @@ To collect the automated Pre-Alpha results from an existing Linux build, run `./
 
 ## Documentation
 
+- [0.1.0-alpha.26 development notes](docs/releases/0.1.0-alpha.26.md)
 - [0.1.0-alpha.25 development notes](docs/releases/0.1.0-alpha.25.md)
 - [0.1.0-alpha.24 development notes](docs/releases/0.1.0-alpha.24.md)
 - [0.1.0-alpha.23 development notes](docs/releases/0.1.0-alpha.23.md)
