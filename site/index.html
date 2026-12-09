@@ -1,47 +1,34 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="NeoMink is a desktop runtime and SDK for building and distributing applications in Nim.">
-  <link rel="icon" href="neomink.png">
-  <title>NeoMink</title>
-  <style>
-    :root { color-scheme: light dark; font: 1.0625rem/1.6 system-ui, sans-serif; }
-    body { max-width: 46rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 4rem); }
-    h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1.1; margin: .35em 0; }
-    h2 { margin: 1.7em 0 .35em; }
-    p, li { max-width: 60ch; }
-    a { text-underline-offset: .16em; }
-    .download { display: inline-block; background: #286342; color: white; padding: .65rem 1rem; border-radius: .45rem; }
-    pre { overflow: auto; background: color-mix(in srgb, CanvasText 8%, Canvas); padding: 1rem; border-radius: .45rem; }
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <img src="neomink.png" alt="" width="64" height="64">
-      <h1>NeoMink</h1>
-      <p>Build desktop applications in Nim. Mink runs your project, packages it as a <code>.mink</code> file, and exports standalone Linux applications.</p>
-      <p><a class="download" href="https://github.com/CueloRubik/NeoMink/releases/latest">Download the stable release</a></p>
-      <p>For Ubuntu 24.04, 64-bit. The installer includes the Mink runtime and the Nim environment.</p>
-    </header>
-    <section>
-      <h2>Get started</h2>
-      <p>Download the Linux archive, <code>SHA256SUMS</code>, and <code>dependencies.json</code> from the same Release. In the download directory, run <code>sha256sum --check SHA256SUMS</code>. Extract the verified archive and run <code>Install-NeoMink</code> from the extracted directory.</p>
-      <pre><code>mink new --app MyApp
-mink check MyApp
-mink run --trusted MyApp</code></pre>
-    </section>
-    <section>
-      <h2>Documentation</h2>
-      <ul>
-        <li><a href="https://github.com/CueloRubik/NeoMink/blob/main/docs/programming-guide.md">Programming guide</a></li>
-        <li><a href="https://github.com/CueloRubik/NeoMink/blob/main/docs/api-reference.md">Mink API reference</a></li>
-        <li><a href="https://github.com/CueloRubik/NeoMink/tree/main/examples">Example projects</a></li>
-        <li><a href="https://github.com/CueloRubik/NeoMink/releases">Release history and checksums</a></li>
-      </ul>
-    </section>
-  </main>
-</body>
-</html>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker">DESKTOP SDK FOR NIM</p>
+    <h1>Build desktop apps<br>with <em>NeoMink.</em></h1>
+    <p class="intro">Write your application in Nim. Mink runs it on your desktop and packages it for others to use.</p>
+    <div class="actions">
+      <a class="button" href="download/index.html">Download for Linux</a>
+      <a class="button secondary" href="docs/index.html">Read the docs</a>
+    </div>
+    <p class="platform">Ubuntu 24.04 LTS · x86-64</p>
+  </div>
+  <div class="workbench">
+    <div class="bench-top"><span class="bench-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>main.nim</span></div>
+    <pre aria-label="Example Mink application"><code><span class="syntax">import</span> mink
+
+<span class="syntax">proc</span> <span class="method">configure</span>*() =
+  mink.setTitle(<span class="string">"My desktop app"</span>)
+  mink.setResizable(<span class="syntax">true</span>)
+
+<span class="syntax">proc</span> <span class="method">draw</span>*() =
+  mink.clear(24, 24, 27, 255)
+  mink.drawText(<span class="string">"Hello, Mink"</span>,
+    24.0, 24.0, 2, 248, 243, 235, 255)</code></pre>
+    <div class="bench-terminal"><span aria-hidden="true">$</span> mink run --trusted MyApp</div>
+  </div>
+</section>
+<section class="band" aria-labelledby="workflow">
+  <h2 id="workflow">From a Nim file to a desktop app</h2>
+  <div class="features">
+    <article><h3>Start with one file</h3><p>Scaffold an app and open it in your editor. The NeoMink bundle includes the Nim environment.</p><a href="docs/programming-guide.html">Start a project</a></article>
+    <article><h3>Build your interface</h3><p>Draw text and graphics, handle keyboard and mouse input, open documents and save application state.</p><a href="docs/api-reference.html">Explore the API</a></article>
+    <article><h3>Ship it on Linux</h3><p>Share a <code>.mink</code> project or build a standalone folder, portable ZIP or Debian package.</p><a href="download/index.html">See Linux downloads</a></article>
+  </div>
+</section>

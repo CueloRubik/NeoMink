@@ -1,14 +1,28 @@
-name: NeoMink documentation site
+name: NeoMink official website
 
 on:
+  release:
+    types: [published, edited, unpublished, deleted]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  refresh:
+    if: github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Request a refresh from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main --repo "$REPOSITORY"
+
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -20,12 +34,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Prepare site
-        run: install -m 644 packaging/linux/neomink-app-008-128.png site/neomink.png
+        with:
+          ref: main
+      - name: Build website and release catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-markdown-it
+          gh api --paginate --slurp "repos/$REPOSITORY/releases?per_page=100" |
+            jq 'add // []' > "$RUNNER_TEMP/neomink-releases.json"
+          /usr/bin/python3 scripts/build-site.py build/site --releases "$RUNNER_TEMP/neomink-releases.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: build/site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

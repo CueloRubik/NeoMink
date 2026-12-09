@@ -39,6 +39,8 @@ Para preparar el artefacto local desde un paquete ensamblado:
 bash scripts/archive-linux.sh /ruta/NeoMink /ruta/resultados 1.0.0-rc.1
 ```
 
-Para 1.0.0, ejecutar la validación de la etiqueta estable y adjuntar a la Release el archivo generado, `SHA256SUMS` y `dependencies.json` de esa misma ejecución. Cuando la Release esté visible, seleccionar GitHub Actions como fuente de Pages y ejecutar manualmente **NeoMink documentation site** desde `main`. El sitio enlaza a la última Release estable.
+Para 1.0.0, ejecutar la validación de la etiqueta estable y adjuntar a la Release el archivo generado, `SHA256SUMS` y `dependencies.json` de esa misma ejecución. Seleccionar GitHub Actions como fuente de Pages y ejecutar **NeoMink official website** manualmente desde `main` para la primera activación. Las publicaciones y cambios posteriores en Releases estables vuelven a compilar el catálogo. Los visitantes reciben páginas estáticas y pueden consultar las versiones anteriores sin consultar la API desde el navegador. La página de descarga requiere que estén publicados el archivo Linux, las sumas y el inventario en la misma Release.
+
+Para una vista local, instalar `python3-markdown-it` y ejecutar `/usr/bin/python3 scripts/build-site.py build/site`. Abrir `build/site/index.html`. Para incluir el catálogo, pasar `--releases` con el JSON de la API de GitHub, por ejemplo el generado por el flujo de Pages.
 
 La instalación local de trabajo se actualizará cuando se complete y publique la 1.0.0.
