@@ -1,8 +1,6 @@
 import std/[json, os, posix, strutils, unicode]
 
-{.compile: "template_linux.c".}
-proc publishProject(staged, destination: cstring): cint
-  {.importc: "neomink_publish_project", cdecl.}
+import ./publication
 
 type
   TemplateError* = object of CatchableError
@@ -88,7 +86,7 @@ proc createProject*(index: int; path: string): string =
     createDir(staged / "assets")
     for asset in starter.assets:
       writeFile(staged / "assets" / asset.name, asset.content)
-  if publishProject(staged.cstring, target.cstring) != 0:
+  if publishDirectory(staged.cstring, target.cstring) != 0:
     raiseOSError(osLastError(), target)
   published = true
   target

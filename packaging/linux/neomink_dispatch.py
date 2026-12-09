@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 DISPATCHER = "dispatch"
 CURRENT = "current"
 INSTALL_RECEIPT = ".neomink-install-v1"
-BUNDLE_SCRIPTS = ("NeoMink", "neomink_package.py", "neomink_export.py", "neomink_worker.py")
+BUNDLE_SCRIPTS = ("NeoMink", "neomink_package.py", "neomink_worker.py")
 ICON_SIZES = (32, 48, 64, 128, 256)
 ICONS = (("apps", "neomink-app-008"), ("mimetypes", "neomink-project-014"))
 VERSION = re.compile(r"[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?")
@@ -33,8 +33,11 @@ def validate_bundle(bundle):
         if path.is_symlink() or not path.is_dir():
             raise ValueError(f"Incomplete NeoMink bundle: {path}")
 
+    legacy_export = bundle / "neomink_export.py"
+    has_legacy_export = legacy_export.exists() or legacy_export.is_symlink()
+    portable_launcher = "neomink_export.py" if has_legacy_export else "NeoMink-Desktop"
     files = (
-        *BUNDLE_SCRIPTS, "motor/neomink", "motor/runtime/nim/system.nim",
+        *BUNDLE_SCRIPTS, portable_launcher, "motor/neomink", "motor/runtime/nim/system.nim",
         "motor/runtime/guest/mink.nim", "motor/lib/libSDL3.so.0", "Linux/neomink.xml",
         *(f"Linux/{name}-{size}.png" for _, name in ICONS for size in ICON_SIZES),
     )
@@ -42,7 +45,10 @@ def validate_bundle(bundle):
         path = bundle / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Incomplete NeoMink bundle: {path}")
-    for name in ("NeoMink", "motor/neomink"):
+    executables = ("NeoMink", "motor/neomink")
+    if not has_legacy_export:
+        executables += (portable_launcher,)
+    for name in executables:
         if not os.access(bundle / name, os.X_OK):
             raise ValueError(f"NeoMink executable lacks execute permission: {bundle / name}")
 

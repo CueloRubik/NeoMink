@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 20
+
+Alpha 20 completa el flujo portátil nativo con `verify-export` y `extract-export`. Reutiliza el lector ZIP de los paquetes de proyecto, conserva el formato JSON de los informes y verifica la copia del paquete antes de publicar la extracción. Acepta exportaciones anteriores con su lanzador original. Los paquetes nuevos ya omiten el ayudante Python de exportación.
+
+El siguiente bloque puede migrar el punto de entrada instalado y el selector de versiones. La validación agrupada debe cubrir exportación, apertura, instalación y reversión entre versiones.
+
 ## Candidata Alpha 19
 
 Alpha 19 parte de Alpha 18 y lleva la creación del ZIP portátil al motor. `NeoMink-Desktop export` reutiliza el escritor ZIP de `pack`, verifica la copia del proyecto y publica el archivo de forma atómica. `Run-NeoMink` ejecuta el lanzador nativo incluido. El cálculo SHA-256 usa `sha256sum` del sistema.
@@ -62,7 +68,7 @@ La última alfa verificada en este registro es `alpha-0.1.0-alpha.11`, basada en
 | Proyecto sin JSON | Alpha 3 abrió `main.nim` directamente y añadió la plantilla básica de un archivo. Alpha 4 añadió `configure()`. Quedan los títulos por defecto derivados del origen y migrar las plantillas especiales conservando sus IDs de guardado. Revisar `packaging/linux/neomink`, `src/neomink/project/config.nim` y `src/neomink/runtime/session.nim`. |
 | Dependencias privadas | Alpha 10 incluye una fuente de respaldo y documenta la [política de dependencias Linux](linux-runtime-dependencies.md). La prueba en `tests/minimal-ubuntu.sh` comprueba texto y SVG en un contenedor sin fuentes del sistema. Cairo, Pango, Fontconfig y librsvg son requisitos del sistema base en esta línea Alpha. El próximo bloque de autonomía es quitar Python y Zenity del flujo habitual. |
 | Instalación y selector | Alpha 11 añade entrada de ruta en SDL para abrir paquetes, `main.nim` y carpetas si falla o falta Zenity. La creación gráfica y los diálogos de los proyectos todavía usan Zenity. El instalador, el lanzador instalado y la CLI todavía usan Python. Mantener regresiones para rollback, guardado y apertura en X11 y Wayland. Entradas: `packaging/linux/`, `tests/bundle.sh` y `tests/desktop.sh`. |
-| Distribución de apps | Partir de `packaging/linux/neomink_export.py` cuando el runtime privado esté listo. Entregar directorio y archivo portátil con lanzador propio. Después generar Debian y verificar instalación y desinstalación sin tocar el estado. |
+| Distribución de apps | El archivo portátil ya tiene lanzador propio y verificación y extracción nativas. Entregar también un directorio directamente desde el flujo de construcción. Después generar Debian y verificar instalación y desinstalación sin tocar el estado. |
 | Validación final | La prueba de contenedor usa SDL con vídeo y audio simulados. Falta validar la instalación y exportación en un Ubuntu 24.04 de escritorio limpio, con X11 o Wayland y audio real. También queda repetir la prueba sin Python cuando el instalador y el lanzador ya no lo necesiten. |
 | Historial de instaladores | Después de estabilizar la instalación, adjuntar a cada GitHub Release los instaladores por sistema y arquitectura junto con sus sumas SHA-256. Crear en GitHub Pages una página de descarga con la versión recomendada y un historial enlazado a cada Release, para que se puedan seguir instalando versiones anteriores. Mantener los instaladores versionados en Releases y usar Pages como índice. |
 

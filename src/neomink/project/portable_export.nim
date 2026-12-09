@@ -1,16 +1,7 @@
-import std/[algorithm, json, os, osproc, posix, streams, strutils, tempfiles, unicode]
-import ./[package_format, package_writer, packages, probe, stored_zip]
+import std/[algorithm, json, os, posix, strutils, tempfiles, unicode]
+import ./[package_format, package_writer, packages, portable_format, probe, stored_zip]
 
 const
-  archiveLimit = 512 * 1024 * 1024
-  runtimeEntryLimit = 8192
-  metadataLimit = 64 * 1024
-  bundleFiles = ["NeoMink", "NeoMink-Desktop", "neomink_package.py",
-                 "neomink_export.py", "neomink_worker.py"]
-  runtimeFiles = ["motor/neomink", "motor/lib/libSDL3.so.0",
-                  "motor/runtime/nim/system.nim", "motor/runtime/guest/mink.nim",
-                  "Linux/neomink-app-008-128.png"]
-  executableFiles = ["Run-NeoMink", "NeoMink", "NeoMink-Desktop", "motor/neomink"]
   readme = """NeoMink portable project
 
 Extract the complete archive and open Run-NeoMink. If your extractor drops
@@ -24,11 +15,6 @@ The original project's saved data is not copied. Apps use their usual NeoMink
 application state directory on this machine.
 """
   exportUsage* = "Usage: neomink export <folder|main.nim|file.mink> -o <new-file.zip>"
-
-proc launcherScript(package: string): string =
-  "#!/bin/sh\nset -eu\n" &
-    "base=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\n" &
-    "exec \"$base/NeoMink-Desktop\" \"$base/" & package & "\"\n"
 
 proc openDirectory(path: string): cint =
   result = openRoot(path.cstring)
@@ -77,19 +63,6 @@ proc snapshotPackage(path, snapshot: string) =
   defer: output.close()
   discard copyEntry(entry, output)
 
-proc packageDigest(snapshot: string): string =
-  let executable = findExe("sha256sum")
-  if executable.len == 0:
-    reject("Portable export requires sha256sum from GNU coreutils.")
-  let checksum = startProcess(absolutePath(executable), workingDir = snapshot.parentDir,
-    args = ["--", snapshot.extractFilename], options = {poStdErrToStdOut})
-  defer: checksum.close()
-  let output = checksum.outputStream.readAll()
-  if checksum.waitForExit() != 0 or output.len <= 64 or output[64] != ' ' or
-      output[0..<64].find(AllChars - {'0'..'9', 'a'..'f'}) >= 0:
-    reject("Could not calculate the package SHA-256.")
-  output[0..<64]
-
 proc writePortable*(source, destination, bundlePath, version: string): string =
   let selected = absolutePath(expandTilde(source))
   let sourcePath =
@@ -133,7 +106,7 @@ proc writePortable*(source, destination, bundlePath, version: string): string =
   writeFile(staged / "Run-NeoMink", launcherScript(packageName))
   let stagedRoot = openDirectory(staged)
   defer: discard posix.close(stagedRoot)
-  for name in ["README.txt", "Run-NeoMink", "export.json", packageName]:
+  for name in @portableFiles & @[packageName]:
     entries.add(fileEntry(stagedRoot, name, maxArchive))
   publishArchive(entries, target, "", archiveLimit, utf8 = true)
   absolute

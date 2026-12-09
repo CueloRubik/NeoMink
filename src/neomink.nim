@@ -1,11 +1,11 @@
 import std/[json, os, strutils]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/[config, packages, package_writer, portable_export, probe, templates]
+import neomink/project/[config, packages, package_writer, portable_export, portable_import, probe, templates]
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.19"
+  version = "NeoMink 0.1.0-alpha.20"
   usage = """
 Usage:
   neomink --help
@@ -14,6 +14,8 @@ Usage:
   neomink --native-home
   neomink pack <folder|main.nim> [-o <file.mink>]
   neomink export <folder|main.nim|file.mink> -o <new-file.zip>
+  neomink verify-export [--json] <file.zip>
+  neomink extract-export [--json] <file.zip> -o <new-directory>
   neomink verify <file.mink>
   neomink info <folder|main.nim|file.mink>
   neomink check [--json] <folder|main.nim|file.mink>
@@ -96,6 +98,28 @@ proc main(args: seq[string]): int =
         echo writePortable(args[1], args[3], getAppFilename().parentDir.parentDir, version)
       except CatchableError as err:
         return fail(3, err.msg)
+  elif args[0] in ["verify-export", "extract-export"]:
+    let extract = args[0] == "extract-export"
+    var flags: PortableArguments
+    try:
+      flags = parsePortableArguments(args[1..<args.len], extract)
+    except PortableUsageError as err:
+      return fail(2, err.msg)
+    if flags.help:
+      echo portableUsage(extract)
+      return 0
+    let report = checkPortable(flags)
+    let passed = report["ok"].getBool()
+    if flags.jsonOutput:
+      echo report.pretty()
+    elif not passed:
+      return fail(3, report["diagnostic"].getStr())
+    elif extract:
+      echo "Verified portable export extracted to ", report["destination"].getStr()
+    else:
+      echo "Valid portable export. Files: ", report["entries"].getInt(),
+        ". Runtime: ", report["export"]["runtimeVersion"].getStr(), "."
+    return if passed: 0 else: 3
   elif args[0] == "verify":
     if args.len != 2 or not isPackagePath(args[1]):
       return fail(2, "Usage: neomink verify <file.mink>")
