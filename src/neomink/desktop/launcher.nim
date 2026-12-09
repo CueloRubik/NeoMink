@@ -1,18 +1,13 @@
 import std/[os, osproc]
 import ../platform/display
-import ../project/templates
+import ../project/[packages, templates]
 
 proc execute(command: string; args: seq[string]): int =
   let process = startProcess(command, args = args, options = {poParentStreams})
   defer: process.close()
   process.waitForExit()
 
-proc legacyLauncher(): string =
-  if findExe("python3").len == 0:
-    raise newException(IOError, "This operation still requires Python 3 in Alpha 14.")
-  getAppDir().parentDir / "NeoMink"
-
-proc projectFolder(source: string): string =
+proc projectFolder*(source: string): string =
   if dirExists(source) and fileExists(source / "main.nim"):
     return source
   if source.extractFilename == "main.nim" and fileExists(source):
@@ -21,16 +16,15 @@ proc projectFolder(source: string): string =
 proc launchSelection*(selection: string): int =
   if selection.len == 0: return 0
   let source = absolutePath(expandTilde(selection))
-  let folder = projectFolder(source)
-  if folder.len == 0:
-    if fileExists(source) and source.splitFile.ext in [".mink", ".nfapp", ".nfp", ".nfgame"]:
-      # The existing CLI still handles package verification and extraction.
-      return execute(legacyLauncher(), @[source])
+  var project = projectFolder(source)
+  if project.len == 0 and isPackagePath(source) and fileExists(source):
+    project = source
+  if project.len == 0:
     showNotice("Choose a project folder, its main.nim, or a NeoMink package.", error = true)
     return 3
   if not confirmRun("Run “" & source.extractFilename & "”?\n\nOnly open projects you trust."):
     return 0
-  result = execute(getAppFilename(), @["run", "--trusted", folder])
+  result = execute(getAppFilename(), @["run", "--trusted", project])
   if result != 0 and result notin [130, 143]:
     showNotice("The project closed with an error. Check the terminal output.", error = true)
 

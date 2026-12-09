@@ -1,18 +1,19 @@
 import std/[json, os]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/[config, templates]
+import neomink/project/[config, packages, templates]
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.14"
+  version = "NeoMink 0.1.0-alpha.15"
   usage = """
 Usage:
   neomink --help
   neomink --version
   neomink --welcome
   neomink --native-home
-  neomink run --trusted <folder>
+  neomink verify <file.mink>
+  neomink run --trusted <folder|main.nim|file.mink>
 
 Only run trusted local Nim projects.
 """
@@ -56,6 +57,13 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args[0] == "verify":
+    if args.len != 2 or not isPackagePath(args[1]):
+      return fail(2, "Usage: neomink verify <file.mink>")
+    try:
+      echo "Valid package. Files: ", verifyPackage(args[1])
+    except CatchableError as err:
+      return fail(3, err.msg)
   elif args[0] == "new":
     if args == @["new", "--help"] or args == @["new", "-h"]:
       echo newUsage
@@ -129,10 +137,18 @@ proc main(args: seq[string]): int =
       return fail(6, err.msg)
   else:
     if args.len != 3 or args[0] != "run" or args[1] != "--trusted":
-      return fail(2, "Use neomink run --trusted <folder> or neomink --help")
+      return fail(2, "Use neomink run --trusted <project> or neomink --help")
     var project: Project
+    var extracted = ""
+    defer:
+      if extracted.len != 0: cleanupPackage(extracted)
     try:
-      project = loadProject(args[2])
+      let source = absolutePath(expandTilde(args[2]))
+      var folder = projectFolder(source)
+      if folder.len == 0 and isPackagePath(source) and not dirExists(source):
+        extracted = unpackPackage(source)
+        folder = extracted
+      project = loadProject(if folder.len == 0: source else: folder)
     except CatchableError as err:
       return fail(3, err.msg)
     try:

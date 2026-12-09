@@ -25,7 +25,7 @@ jobs:
           APT
           apt_options=(-o "Dir::Etc::sourcelist=$binary_list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false)
           sudo apt-get "${apt_options[@]}" update
-          sudo apt-get "${apt_options[@]}" install -y libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libfontconfig-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
+          sudo apt-get "${apt_options[@]}" install -y zlib1g-dev libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libfontconfig-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
             libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston
       - name: Download the matching mpg123 source package

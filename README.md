@@ -1,6 +1,6 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.14** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. **0.1.0-alpha.15** is a development candidate. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects
@@ -165,12 +165,13 @@ Development requires Nim 2.2.4 with compiler sources, a C compiler, Fontconfig d
 ./build/NeoMink/Install-NeoMink
 ```
 
-The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries with third-party notices. Bundling also needs the matching Ubuntu mpg123 source package under `.deps/mpg123-source` or `NEOMINK_MPG123_SOURCE_ROOT`. The Linux workflow downloads it by installed source version. The installer and launcher still use system Python 3. The bundle provides DejaVu Sans as a fallback without registering it on the desktop. The runtime uses host Fontconfig, Cairo, Pango, zlib and librsvg. See the [Linux dependency policy](docs/linux-runtime-dependencies.md). Opening a file or folder from the launcher can use NeoMink’s built-in path prompt when Zenity is unavailable. The candidate bundle also contains `NeoMink-Desktop`, a Python-free entry for starting the desktop screen and opening source projects. The same entry can create all starter projects without Python through its SDL template menu or `new` command. Packaged projects and advanced commands still use the existing CLI. Optional isolated execution uses Bubblewrap. The installed menu entry and `.mink` file association use the existing application and package artwork.
+The prebuilt bundle includes SDL3, the embedded Nim environment, libpng, TurboJPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries with third-party notices. Bundling also needs the matching Ubuntu mpg123 source package under `.deps/mpg123-source` or `NEOMINK_MPG123_SOURCE_ROOT`. The Linux workflow downloads it by installed source version. The installer and launcher still use system Python 3. The bundle provides DejaVu Sans as a fallback without registering it on the desktop. The runtime uses host Fontconfig, Cairo, Pango, zlib and librsvg. See the [Linux dependency policy](docs/linux-runtime-dependencies.md). Opening a file or folder from the launcher can use NeoMink’s built-in path prompt when Zenity is unavailable. The candidate bundle also contains `NeoMink-Desktop`, a Python-free entry for starting the desktop screen and opening source projects. The same entry can create all starter projects without Python through its SDL template menu or `new` command. The same entry opens and verifies `.mink` and previous package extensions without Python. Package creation, export, isolation, and version management still use the existing CLI. The native reader builds with zlib development headers (`zlib1g-dev` on Ubuntu) and uses system zlib at runtime. Optional isolated execution uses Bubblewrap. The installed menu entry and `.mink` file association use the existing application and package artwork.
 
 To collect the automated Pre-Alpha results from an existing Linux build, run `./tests/pre-alpha.sh "$PWD/build/pre-alpha-results"` with Bubblewrap available. See the [Alpha readiness checklist](docs/alpha-readiness.md) for desktop and media checks.
 
 ## Documentation
 
+- [0.1.0-alpha.15 development notes](docs/releases/0.1.0-alpha.15.md)
 - [0.1.0-alpha.14 development notes](docs/releases/0.1.0-alpha.14.md)
 - [0.1.0-alpha.13 development notes](docs/releases/0.1.0-alpha.13.md)
 - [Repository and release policy](docs/release-process.md)

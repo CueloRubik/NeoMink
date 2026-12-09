@@ -57,5 +57,11 @@ proc load*() =
 NIM
 "$launcher" doctor --project "$fixture/project"
 "$launcher" pack "$fixture/project" -o "$fixture/archive-test.mink"
+native="$HOME/.local/share/neomink/$version/NeoMink-Desktop"
+PATH=/nonexistent "$native" verify "$fixture/archive-test.mink" | grep -Fx 'Valid package. Files: 2'
+mkdir "$fixture/native-tmp"
+timeout 20s env PATH=/nonexistent TMPDIR="$fixture/native-tmp" \
+    "$native" run --trusted "$fixture/archive-test.mink"
+test -z "$(find "$fixture/native-tmp" -mindepth 1 -print -quit)"
 timeout 20s "$launcher" run --trusted "$fixture/archive-test.mink"
 grep -Fx 'installed archive verified' "$HOME/.local/share/neomink/state/alpha-archive/state.txt"

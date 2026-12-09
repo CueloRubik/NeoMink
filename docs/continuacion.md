@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 15
+
+Alpha 15 parte del commit local de Alpha 14. `NeoMink-Desktop` puede verificar y abrir paquetes sin Python. El lector nativo usa zlib para ZIP almacenado o deflate, valida rutas y CRC, y extrae en una carpeta temporal privada antes de ejecutar el código. La apertura gráfica pide confirmación y la ejecución directa exige `--trusted`.
+
+Siguiente bloque: llevar la creación de paquetes y la inspección a Nim, unificar el punto de entrada y preservar el supervisor, la instalación y el rollback. Las pruebas completas de las candidatas se ejecutarán en conjunto.
+
+
 ## Candidata Alpha 14
 
 Alpha 14 parte del commit local de Alpha 13 y lleva la creación de proyectos al motor. El menú SDL y el comando `new` usan las mismas cuatro plantillas integradas. La carpeta se prepara completa junto a su destino y se publica con renombrado atómico sin reemplazo.
