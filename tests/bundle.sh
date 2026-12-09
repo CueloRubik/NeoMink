@@ -15,7 +15,7 @@ export SDL_RENDER_DRIVER=software
 
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/neomink"
-"$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.13"
+"$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.14"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
 cmp packaging/linux/neomink-project-014-48.png "$icons/mimetypes/neomink-project-014.png"
@@ -424,32 +424,11 @@ with patch.object(api["shutil"], "which", return_value="/usr/bin/zenity"), \
     assert dialog.call_count == 1
 
 created = temporary / "Created from home"
-with patch.object(api["subprocess"], "run", side_effect=[
-    SimpleNamespace(stdout=b"2", returncode=0),
-    SimpleNamespace(stdout=os.fsencode(created), returncode=0),
-]) as engine:
+with patch.object(api["subprocess"], "run", return_value=SimpleNamespace(
+    stdout=os.fsencode(created), returncode=0,
+)) as engine:
     assert api["create_project_from_home"]() == str(created)
-    assert '"kind": "app"' in (created / "neomink.json").read_text()
-    assert (created / "main.nim").read_text().startswith("import mink\n")
-    assert engine.call_args_list[0].args[0][1:] == [
-        "--choose-template", "Game", "Application", "Target Trail", "Read Pages",
-    ]
-    assert engine.call_args_list[1].args[0][1] == "--prompt-text"
-
-pages = temporary / "Proyecto Café"
-with patch.object(api["subprocess"], "run", side_effect=[
-    SimpleNamespace(stdout=b"4", returncode=0),
-    SimpleNamespace(stdout=os.fsencode(pages), returncode=0),
-]):
-    assert api["create_project_from_home"]() == str(pages)
-    assert (pages / "assets/resources.txt").is_file()
-
-with patch.object(api["subprocess"], "run", side_effect=[
-    SimpleNamespace(stdout=b"1", returncode=0),
-    SimpleNamespace(stdout=b"", returncode=0),
-]) as engine:
-    assert api["create_project_from_home"]() == ""
-    assert engine.call_count == 2
+    assert engine.call_args.args[0][1:] == ["--new-dialog"]
 
 with patch.object(api["subprocess"], "run", return_value=SimpleNamespace(
     stdout=b"", returncode=0,
@@ -458,17 +437,10 @@ with patch.object(api["subprocess"], "run", return_value=SimpleNamespace(
     assert engine.call_count == 1
 
 with patch.object(api["subprocess"], "run", return_value=SimpleNamespace(
-    stdout=b"5", returncode=0,
+    stdout=b"", returncode=3,
 )) as engine, patch.dict(api, {"report": lambda *args, **kwargs: 3}):
     assert api["create_project_from_home"]() == ""
     assert engine.call_count == 1
-
-with patch.object(api["subprocess"], "run", side_effect=[
-    SimpleNamespace(stdout=b"1", returncode=0),
-    SimpleNamespace(stdout=os.fsencode(pages), returncode=0),
-]), patch.dict(api, {"report": lambda *args, **kwargs: 3}):
-    assert api["create_project_from_home"]() == ""
-    assert (pages / "assets/resources.txt").is_file()
 
 second.unlink()
 assert api["read_recent"]() == [first]
@@ -637,7 +609,7 @@ root = Path(argv[1])
 with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.13"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 0.1.0-alpha.14"
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -764,11 +736,11 @@ from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.13", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == ["0.1.0-alpha.14", "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../0.1.0-alpha.13' '0.0.99'; do
+for version in '../0.1.0-alpha.14' '0.0.99'; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -792,8 +764,8 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.13/NeoMink"
-installed_icon="$root/0.1.0-alpha.13/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.14/NeoMink"
+installed_icon="$root/0.1.0-alpha.14/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
@@ -802,9 +774,9 @@ from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "0.1.0-alpha.13"
+assert report["active"] == "0.1.0-alpha.14"
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.13")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == "0.1.0-alpha.14")
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -820,8 +792,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/0.1.0-alpha.13/NeoMink"
-"$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.13"
+test "$(readlink "$root/current")" = "$root/0.1.0-alpha.14/NeoMink"
+"$launcher" --version | grep -Fx "NeoMink 0.1.0-alpha.14"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 

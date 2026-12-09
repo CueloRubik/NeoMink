@@ -1,11 +1,11 @@
 import std/[json, os]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/config
+import neomink/project/[config, templates]
 import neomink/runtime/[loop, script, session]
 
 const
-  version = "NeoMink 0.1.0-alpha.13"
+  version = "NeoMink 0.1.0-alpha.14"
   usage = """
 Usage:
   neomink --help
@@ -48,7 +48,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "run"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-template", "--native-home", "--native-open", "--new-dialog", "run"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -56,6 +56,26 @@ proc main(args: seq[string]): int =
     stdout.write(usage)
   elif args == @["--version"]:
     echo version
+  elif args[0] == "new":
+    if args == @["new", "--help"] or args == @["new", "-h"]:
+      echo newUsage
+    else:
+      try:
+        let created = newProject(args[1..<args.len])
+        if created.len > 0: echo created
+      except TemplateError as err:
+        return fail(2, err.msg)
+      except CatchableError as err:
+        return fail(3, err.msg)
+  elif args == @["--new-dialog"]:
+    try:
+      stdout.write(newProjectDialog())
+    except DisplayError as err:
+      return fail(6, err.msg)
+    except IOError as err:
+      return fail(3, err.msg)
+    except OSError as err:
+      return fail(3, err.msg)
   elif args == @["--native-home"] or (args.len == 2 and args[0] == "--native-open"):
     try:
       if args.len == 1:

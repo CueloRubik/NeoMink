@@ -1,5 +1,12 @@
 # Continuar NeoMink
 
+## Candidata Alpha 14
+
+Alpha 14 parte del commit local de Alpha 13 y lleva la creación de proyectos al motor. El menú SDL y el comando `new` usan las mismas cuatro plantillas integradas. La carpeta se prepara completa junto a su destino y se publica con renombrado atómico sin reemplazo.
+
+Hasta la 1.0.0 cada candidata conserva su rama, por ejemplo `alpha-0.1.0-alpha.14`. No se retiran ramas históricas durante esta etapa. La [organización posterior](release-process.md) queda pendiente para el corte estable.
+
+
 ## Candidata Alpha 13
 
 Alpha 13 parte del commit local de Alpha 12. Añade `NeoMink-Desktop` como entrada alternativa del paquete. La pantalla inicial y los proyectos en carpeta o `main.nim` pueden abrirse sin Python; los paquetes y las plantillas todavía pasan por la CLI existente. Los diálogos de texto de aplicaciones disponen de una entrada de ruta SDL cuando falta Zenity.

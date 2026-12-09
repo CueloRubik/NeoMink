@@ -7,6 +7,10 @@
 | `development` | Integrar el trabajo por bloques, incluidos candidatos y compilaciones intermedias. Ejecutar juntos los cambios de un bloque antes de promoverlos. |
 | `main` | Mantener el código de la versión estable publicada. Promover únicamente una candidata validada mediante una revisión de integración. |
 
+## Organización hasta la 1.0.0
+
+Mantener una rama por candidata, como `alpha-0.1.0-alpha.13` y `alpha-0.1.0-alpha.14`, con su historial de desarrollo. Conservar las ramas existentes durante esta etapa. La transición a las dos ramas permanentes se reserva para el corte de la 1.0.0.
+
 ### Transición del repositorio
 
 1. Inventariar las ramas, los commits y las PR abiertas. Crear `development` desde la línea de desarrollo que se confirme como vigente. Integrar allí los cambios útiles que existan solo en ramas anteriores.

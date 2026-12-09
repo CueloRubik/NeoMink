@@ -19,6 +19,15 @@ test -x "$bundle/Install-NeoMink"
 test -x "$bundle/motor/neomink"
 test -x "$bundle/NeoMink-Desktop"
 PATH=/nonexistent "$bundle/NeoMink-Desktop" --version | grep -Fx "NeoMink $version"
+native_project="$fixture/Proyecto Café"
+PATH=/nonexistent "$bundle/NeoMink-Desktop" new --template pages "$native_project"
+test -f "$native_project/assets/resources.txt"
+printf 'keep me\n' > "$native_project/main.nim"
+status=0
+PATH=/nonexistent "$bundle/NeoMink-Desktop" new --app "$native_project" || status=$?
+test "$status" -eq 3
+grep -Fx 'keep me' "$native_project/main.nim"
+test -z "$(find "$fixture" -name '.neomink-project-*' -print -quit)"
 "$bundle/Install-NeoMink"
 test ! -e "$fixture/relative-data"
 test -f "$HOME/.local/share/applications/neomink.desktop"

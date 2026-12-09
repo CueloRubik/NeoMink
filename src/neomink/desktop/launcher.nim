@@ -1,5 +1,6 @@
 import std/[os, osproc]
 import ../platform/display
+import ../project/templates
 
 proc execute(command: string; args: seq[string]): int =
   let process = startProcess(command, args = args, options = {poParentStreams})
@@ -8,7 +9,7 @@ proc execute(command: string; args: seq[string]): int =
 
 proc legacyLauncher(): string =
   if findExe("python3").len == 0:
-    raise newException(IOError, "This operation still requires Python 3 in Alpha 13.")
+    raise newException(IOError, "This operation still requires Python 3 in Alpha 14.")
   getAppDir().parentDir / "NeoMink"
 
 proc projectFolder(source: string): string =
@@ -33,6 +34,12 @@ proc launchSelection*(selection: string): int =
   if result != 0 and result notin [130, 143]:
     showNotice("The project closed with an error. Check the terminal output.", error = true)
 
+proc newProjectDialog*(): string =
+  let choice = chooseTemplate(templateLabels())
+  if choice == 0: return
+  let path = promptText("New project destination", "Enter the path to a new project folder")
+  if path.len != 0: result = createProject(choice - 1, path)
+
 proc nativeHome*(version, icon: string): int =
   while true:
     try:
@@ -41,7 +48,7 @@ proc nativeHome*(version, icon: string): int =
       of "":
         return 0
       of "::new":
-        discard execute(legacyLauncher(), @["--new-from-home"])
+        discard launchSelection(newProjectDialog())
       of "::file", "::folder":
         discard launchSelection(promptProjectPath(selection == "::folder"))
       else:
