@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0 Alpha.1
+
+El lanzador de escritorio incorpora un espacio de trabajo con apertura pasiva de proyectos, vista previa de `main.nim`, proyectos recientes y nueve ejemplos de fundamentos disponibles sin conexión. Las [notas de Alpha.1](releases/1.1.0-alpha.1.md) registran el inventario del escritorio y las pruebas. Alpha.2 añade el modelo editable de Minkify, pestañas, historial de edición, búsqueda y guardado seguro.
+
 ## Candidata RC.1
 
 RC.1 prepara un archivo Linux auditable con sumas SHA-256 y conserva el instalador nativo por usuario. GitHub Actions prepara el mismo formato para candidatas RC y etiquetas estables. El sitio estático queda preparado para GitHub Pages. La publicación y la actualización del equipo se reservan para 1.0.0.

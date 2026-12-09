@@ -11,6 +11,7 @@ export LD_LIBRARY_PATH="$bundle/motor/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 engine="$bundle/motor/neomink"
 case "${1-}" in
     new|pack|build|--run-built-application|export|verify-export|extract-export|verify|info|check) exec "$engine" "$@" ;;
+    --workspace) exec "$engine" "$@" ;;
     smoke) exec "$bundle/NeoMink" "$@" ;;
     doctor)
         for argument do

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+export NEOMINK_TEST_VERSION="$(cat VERSION)"
 temporary="$(mktemp -d)"
 trap 'rm -r -- "$temporary"' EXIT
 bundle="$temporary/NeoMink with spaces"
@@ -25,8 +26,8 @@ grep -Fx 'existing command' "$temporary/conflict-home/.local/bin/mink"
 PATH=/nonexistent "$bundle/Install-NeoMink"
 "$bundle/Install-NeoMink"
 launcher="$HOME/.local/bin/mink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 1.0.0"
-PATH=/nonexistent "$HOME/.local/bin/neomink" --version | grep -Fx "NeoMink 1.0.0"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink $NEOMINK_TEST_VERSION"
+PATH=/nonexistent "$HOME/.local/bin/neomink" --version | grep -Fx "NeoMink $NEOMINK_TEST_VERSION"
 PATH=/nonexistent "$launcher" --help | grep -F "mink build"
 icons="$XDG_DATA_HOME/icons/hicolor/48x48"
 cmp packaging/linux/neomink-app-008-48.png "$icons/apps/neomink-app-008.png"
@@ -637,6 +638,7 @@ test ! -e "$temporary/project/inside.zip"
 
 "$launcher" export "$temporary/old-project.nfapp" -o "$temporary/Legacy-Linux.zip"
 python3 - "$temporary" <<'PY'
+from os import environ
 from hashlib import sha256
 from json import loads
 from pathlib import Path
@@ -648,7 +650,7 @@ with ZipFile(root / "Project-Linux.zip") as archive:
     assert archive.testzip() is None
     assert "neomink_export.py" not in archive.namelist()
     data = loads(archive.read("export.json"))
-    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink 1.0.0"
+    assert data["format"] == 1 and data["runtimeVersion"] == "NeoMink " + environ["NEOMINK_TEST_VERSION"]
     assert data["project"]["width"] == 800
     assert data["package"] == "project/project.mink"
     assert sha256(archive.read(data["package"])).hexdigest() == data["packageSha256"]
@@ -810,7 +812,7 @@ PYTHON
 chmod +x "$root/dispatch"
 "$bundle/Install-NeoMink"
 test "$(readlink "$launcher")" = "$root/dispatch"
-grep -Fx "Exec=\"$launcher\" %f" "$XDG_DATA_HOME/applications/neomink.desktop"
+grep -Fx "Exec=\"$launcher\" --workspace %f" "$XDG_DATA_HOME/applications/neomink.desktop"
 
 mkdir -p "$root/state/upgrade-check"
 printf '%s\n' 'keep my project state' > "$root/state/upgrade-check/state.txt"
@@ -818,17 +820,18 @@ printf '%s\n' 'keep my project state' > "$root/state/upgrade-check/state.txt"
 "$launcher" --version | grep -Fx "NeoMink 0.0.37 Pre-Alpha"
 PATH=/nonexistent "$launcher" versions --json > "$temporary/versions.json"
 python3 - "$temporary/versions.json" <<'PY'
+from os import environ
 from json import loads
 from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
 assert report["active"] == "0.0.37"
-assert [entry["version"] for entry in report["versions"]] == ["1.0.0", "0.0.37"]
+assert [entry["version"] for entry in report["versions"]] == [environ["NEOMINK_TEST_VERSION"], "0.0.37"]
 assert [entry["active"] for entry in report["versions"]] == [False, True]
 assert [(entry["version"], entry["active"]) for entry in report["unavailable"]] == [("0.0.99", False)]
 PY
-for version in '../1.0.0' '0.0.99'; do
+for version in "../$NEOMINK_TEST_VERSION" "0.0.99"; do
     status=0
     "$launcher" use "$version" > "$temporary/use-error.log" 2>&1 || status=$?
     test "$status" -eq 3
@@ -852,19 +855,20 @@ chmod +x "$temporary/cache-tools/gtk-update-icon-cache"
 PATH="$temporary/cache-tools:$PATH" \
     "$bundle/Install-NeoMink" > "$temporary/install-warning.log" 2>&1
 grep -F 'desktop integration warning (gtk-update-icon-cache)' "$temporary/install-warning.log"
-test "$(readlink "$root/current")" = "$root/1.0.0/NeoMink"
-installed_icon="$root/1.0.0/Linux/neomink-app-008-48.png"
+test "$(readlink "$root/current")" = "$root/$NEOMINK_TEST_VERSION/NeoMink"
+installed_icon="$root/$NEOMINK_TEST_VERSION/Linux/neomink-app-008-48.png"
 mv "$installed_icon" "$installed_icon.disabled"
 "$launcher" versions --json > "$temporary/versions-damaged.json"
 python3 - "$temporary/versions-damaged.json" <<'PY'
+from os import environ
 from json import loads
 from pathlib import Path
 from sys import argv
 
 report = loads(Path(argv[1]).read_text())
-assert report["active"] == "1.0.0"
+assert report["active"] == environ["NEOMINK_TEST_VERSION"]
 assert [entry["version"] for entry in report["versions"]] == ["0.0.37"]
-damaged = next(entry for entry in report["unavailable"] if entry["version"] == "1.0.0")
+damaged = next(entry for entry in report["unavailable"] if entry["version"] == environ["NEOMINK_TEST_VERSION"])
 assert damaged["active"] and "neomink-app-008-48.png" in damaged["diagnostic"]
 PY
 status=0
@@ -880,8 +884,8 @@ test "$status" -eq 3
 test "$(readlink "$root/current")" = "$legacy/NeoMink"
 mv "$installed_icon.disabled" "$installed_icon"
 "$launcher" use --latest
-test "$(readlink "$root/current")" = "$root/1.0.0/NeoMink"
-PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink 1.0.0"
+test "$(readlink "$root/current")" = "$root/$NEOMINK_TEST_VERSION/NeoMink"
+PATH=/nonexistent "$launcher" --version | grep -Fx "NeoMink $NEOMINK_TEST_VERSION"
 grep -Fx 'keep my project state' "$root/state/upgrade-check/state.txt"
 test -x "$legacy/NeoMink"
 

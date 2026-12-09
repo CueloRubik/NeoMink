@@ -1,12 +1,12 @@
 import std/[json, os, strutils]
-import neomink/desktop/[launcher, recent]
+import neomink/desktop/[launcher, recent, workspace]
 import neomink/install/doctor
 import neomink/platform/display
 import neomink/project/[application_spec, config, packages, package_writer, portable_export, portable_format, portable_import, probe, templates]
 import neomink/runtime/[audio, loop, script, session, worker]
 
 const
-  version = "NeoMink 1.0.0"
+  version = "NeoMink " & staticRead("../VERSION").strip()
   usage = """
 Usage:
   mink --help
@@ -58,7 +58,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-path", "--choose-template", "--native-home", "--native-open", "--new-dialog", "--run-worker"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-path", "--choose-template", "--native-home", "--native-open", "--workspace", "--new-dialog", "--run-worker"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -190,11 +190,15 @@ proc main(args: seq[string]): int =
       return fail(3, err.msg)
     except OSError as err:
       return fail(3, err.msg)
-  elif args == @["--native-home"] or (args.len == 2 and args[0] == "--native-open"):
+  elif args.len == 2 and args[0] == "--native-open":
     try:
-      if args.len == 1:
-        return nativeHome(version[8..^1], launcherIcon())
       return launchSelection(args[1])
+    except DisplayError as err:
+      return fail(6, err.msg)
+  elif args == @["--native-home"] or (args.len in 1..2 and args[0] == "--workspace"):
+    try:
+      return workspaceHome(version[8..^1], launcherIcon(),
+                           if args.len == 1: "" else: args[1])
     except DisplayError as err:
       return fail(6, err.msg)
     except CatchableError as err:

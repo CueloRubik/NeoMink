@@ -17,7 +17,7 @@ type
     mouseHeld, mouseBegan, mouseEnded
   Rgba* = array[4, cint]
   EventKind* = enum
-    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText, repeated
+    none, ignored, closing, focused, blurred, pressed, released, enteredText, editingText, repeated, droppedFile
   InputEvent* = tuple[kind: EventKind, value: string]
 
 proc registerFont*(path: cstring): bool {.importc: "neomink_register_font", cdecl, header: "text_linux.h".}
@@ -33,6 +33,7 @@ proc homeNative(path: ptr cstring; version, icon: cstring; recent: cstringArray;
 proc templatePromptNative(labels: cstringArray; count: cint): cint {.importc: "neomink_template_prompt".}
 proc pathPromptNative(path: ptr cstring; title, hint: cstring): cint {.importc: "neomink_path_prompt".}
 proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
+proc enableProjectDrop*(display: ptr Display) {.importc: "neomink_enable_project_drop".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
 proc textInputNative(display: ptr Display; enabled: bool): bool {.importc: "neomink_text_input".}
 proc inputAreaNative(display: ptr Display; x, y, w, h, cursor: cint): bool {.importc: "neomink_text_input_area".}
@@ -59,6 +60,8 @@ proc getPointer(display: ptr Display; x, y: ptr cfloat): bool {.importc: "neomin
 proc getMouseButtons(display: ptr Display; state: cint): cuint {.importc: "neomink_mouse_buttons".}
 proc drawTextNative(display: ptr Display; text: cstring; x, y: cfloat; scale: cint): bool
   {.importc: "neomink_text".}
+proc drawCodeNative(display: ptr Display; text: cstring; x, y: cfloat; pixels: cint): bool
+  {.importc: "neomink_code_text".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -181,6 +184,11 @@ proc mouseButton*(display: ptr Display; state: MouseState; button: int): bool =
 proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])
   require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))
+
+
+proc drawCode*(display: ptr Display; text: string; x, y: int; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require drawCodeNative(display, text.cstring, x.cfloat, y.cfloat, 14)
 
 
 proc promptText*(title, hint: string): string =

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+fixture="$(mktemp -d)"
+workspace_pid=
+cleanup() {
+    if [[ -n "$workspace_pid" ]]; then
+        cat "$fixture/workspace.log" >&2
+        kill "$workspace_pid" 2>/dev/null || true
+    fi
+    rm -rf -- "$fixture"
+}
+trap cleanup EXIT
+
+export SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software
+export XDG_CONFIG_HOME="$fixture/config"
+project="$fixture/Proyecto ñ"
+mkdir -p "$project"
+
+cat > "$project/main.nim" <<'NIM'
+import mink
+
+# Código UTF-8 que el escritorio debe mostrar sin evaluar.
+proc load*() =
+  mink.log("guest executed")
+  mink.quit()
+NIM
+
+binary="$PWD/build/neomink"
+timeout 20s "$binary" run --trusted "$project" > "$fixture/run.log" 2>&1
+grep -Fx "guest executed" "$fixture/run.log"
+"$binary" pack "$project" -o "$fixture/project.mink"
+
+open_workspace() {
+    "$binary" --workspace "$@" > "$fixture/workspace.log" 2>&1 &
+    workspace_pid=$!
+    window="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^NeoMink$' | head -n 1)"
+    xdotool windowfocus --sync "$window"
+}
+
+close_workspace() {
+    xdotool key Escape
+    for attempt in {1..100}; do
+        if ! kill -0 "$workspace_pid" 2>/dev/null; then break; fi
+        sleep 0.05
+    done
+    if kill -0 "$workspace_pid" 2>/dev/null; then
+        cat "$fixture/workspace.log" >&2
+        return 1
+    fi
+    wait "$workspace_pid"
+    workspace_pid=
+    test ! -s "$fixture/workspace.log"
+}
+
+open_workspace "$project/main.nim"
+close_workspace
+open_workspace "$fixture/project.mink"
+close_workspace
+python3 - "$XDG_CONFIG_HOME/neomink/recent-projects.json" "$fixture/project.mink" "$project" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+assert json.loads(Path(sys.argv[1]).read_text()) == sys.argv[2:]
+PY
+
+open_workspace
+# The examples list is the fourth item, then there are two recent projects.
+xdotool key Tab Tab Tab Return Tab Tab Tab Return
+prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Copy example$' | head -n 1)"
+xdotool windowfocus --sync "$prompt"
+xdotool type "$fixture/example-copy"
+xdotool key Return
+for attempt in {1..100}; do
+    if [[ -f "$fixture/example-copy/main.nim" ]]; then break; fi
+    sleep 0.05
+done
+cmp examples/foundations/01-first-canvas/main.nim "$fixture/example-copy/main.nim"
+cmp examples/foundations/01-first-canvas/README.md "$fixture/example-copy/README.md"
+xdotool windowfocus --sync "$window"
+close_workspace
+
+echo "Workspace opened source and packages without evaluation and copied a built-in example."

@@ -23,7 +23,8 @@ proc main(args: seq[string]): int =
     let runtime = activeRuntime(root)
     const nativeCommands = ["--version", "--help", "-h", "new", "pack", "verify", "info", "check",
                             "export", "build", "verify-export", "extract-export", "run", "doctor"]
-    let openDesktop = args.len == 0 or
+    let workspace = command == "--workspace" and args.len in 1..2
+    let openDesktop = workspace or args.len == 0 or
       (args.len == 1 and (command == "--welcome" or
         (not command.startsWith("-") and command notin ["doctor", "smoke"])))
     let native = (runtime.nativeCli and command in nativeCommands) or
@@ -31,7 +32,9 @@ proc main(args: seq[string]): int =
     let launcher = if native:
                      runtime.launcher.parentDir / "NeoMink-Desktop"
                    else: runtime.launcher
-    let arguments = allocCStringArray(@[launcher] & args)
+    # Older installed runtimes accept the original desktop command line.
+    let forwarded = if workspace and not runtime.workspace: args[1..^1] else: args
+    let arguments = allocCStringArray(@[launcher] & forwarded)
     defer: deallocCStringArray(arguments)
     discard execv(launcher.cstring, arguments)
     raiseOSError(osLastError(), launcher)

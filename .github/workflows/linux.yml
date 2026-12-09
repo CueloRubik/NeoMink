@@ -2,7 +2,7 @@ name: Linux runtime
 
 on:
   push:
-    branches: [main, development, 'pre-alpha-*', 'alpha-*', 'beta-*', 'rc-*']
+    branches: [main, development, 'pre-alpha-*', 'alpha-*', 'beta-*', 'rc-*', '1.1.0', '1.1.0-*']
     tags: ['v*']
   pull_request:
     branches: [main, development]
@@ -28,7 +28,7 @@ jobs:
           sudo apt-get "${apt_options[@]}" update
           sudo apt-get "${apt_options[@]}" install -y zlib1g-dev libpng-dev libturbojpeg0-dev libmpg123-dev libwebp-dev patchelf libvorbis-dev vorbis-tools libflac-dev flac librsvg2-dev libfontconfig-dev libpango-1.0-0 libpangocairo-1.0-0 libcairo2 fonts-dejavu-core \
             desktop-file-utils shared-mime-info xdg-utils bubblewrap apparmor-profiles libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
-            libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth weston \
+            libegl-dev libegl-mesa0 libgl1-mesa-dri libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth xdotool weston \
             libpipewire-0.3-dev libpulse-dev libasound2-dev
       - name: Download the matching mpg123 source package
         shell: bash
@@ -75,7 +75,10 @@ jobs:
           NEOMINK_TEST_TRACE=1 bash tests/pre-alpha.sh "$RUNNER_TEMP/neomink-results"
       - name: Verify X11 launcher and runtime
         if: success() || failure()
-        run: xvfb-run -a -s '-screen 0 1280x800x24' bash tests/desktop.sh x11
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/desktop.sh x11
+          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/workspace.sh
+          SDL_VIDEODRIVER=x11 xvfb-run -a -s '-screen 0 1280x800x24' bash tests/foundations.sh
       - name: Verify Wayland launcher and runtime
         if: success() || failure()
         shell: bash
@@ -119,12 +122,14 @@ jobs:
 
       - name: Resolve the candidate
         id: candidate
-        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'rc-') || github.ref_type == 'tag')
+        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'rc-') || startsWith(github.ref_name, '1.1.0-') || github.ref_type == 'tag')
         shell: bash
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version="${GITHUB_REF_NAME#v}"
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          elif [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]; then
+            version="$GITHUB_REF_NAME"
           else
             stage="${GITHUB_REF_NAME%%-*}"
             version="${GITHUB_REF_NAME#*-}"

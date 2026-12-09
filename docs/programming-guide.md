@@ -1,6 +1,12 @@
 # NeoMink programming guide
 
-NeoMink 0.0.40 uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+NeoMink uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use ordinary Nim source in `.nim` files, and import `mink` to call the runtime. The [Nim 2.2.4 language manual](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/manual.md) and [grammar](https://github.com/nim-lang/Nim/blob/v2.2.4/doc/grammar.txt) cover the underlying syntax. VM execution supports features that can run in the interpreter. The separate [0.1 profile](neomink-0.1.0.md) describes a future constrained language, with its own compatibility rules.
+
+## Opening a workspace
+
+Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace shows a read-only source preview for folders and lists recently opened projects. **Examples** copies a foundation lesson into a new folder. Use Tab to move between controls and Enter to activate the focused control.
+
+Use `mink check <project>` to validate the project layout or run `mink run --trusted <project>` when you are ready to execute your own or reviewed code.
 
 ## Resizable windows
 
@@ -52,7 +58,7 @@ The Linux installer checks the source bundle before changing the active version.
 
 ## Exporting a portable Linux project
 
-Use `mink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It uses the same trusted-project prompt as the desktop launcher. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
+Use `mink export MyApp -o MyApp-Linux.zip` from an installed NeoMink bundle. You can pass a previously packed `.mink` file instead of the directory. The exporter takes a package snapshot, checks its structure and manifest, and writes a ZIP with `Run-NeoMink`, the runtime and license files. After extracting the complete archive, open `Run-NeoMink`. It asks for confirmation before running the bundled project. The target Linux system needs the matching CPU architecture and the normal runtime libraries.
 
 Run `mink verify-export MyApp-Linux.zip` before handing off a portable export. It verifies the archive layout, CRCs, project SHA-256 and package metadata. Use `--json` for a structured report. The verification runs with your installed NeoMink, and the reported runtime version comes from the archive's metadata. Keep the usual trust check before launching projects from another source.
 

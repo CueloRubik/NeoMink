@@ -8,7 +8,7 @@ type
     qualifier: seq[string]
   InstalledRuntime* = object
     launcher*: string
-    nativeCli*, nativeDesktop*: bool
+    nativeCli*, nativeDesktop*, workspace*: bool
   Installation = object
     version: Version
     launcher, diagnostic: string
@@ -114,7 +114,8 @@ proc matchesReceipt(path, version: string): bool =
   count == version.len + 1 and bytes[0..<count].join("") == version & "\n"
 
 proc lookupRuntime(root, name: string): InstalledRuntime =
-  if versionOf(name).name.len == 0: refuse("Invalid NeoMink version.")
+  let version = versionOf(name)
+  if version.name.len == 0: refuse("Invalid NeoMink version.")
   let folder = root / name
   let launcher = folder / "NeoMink"
   let motor = folder / "motor"
@@ -135,6 +136,7 @@ proc lookupRuntime(root, name: string): InstalledRuntime =
     if not result.nativeCli or not matchesReceipt(desktopReceipt, name):
       refuse("Invalid NeoMink desktop launcher receipt: " & desktopReceipt)
     result.nativeDesktop = true
+    result.workspace = version.core[0] > 1 or (version.core[0] == 1 and version.core[1] >= 1)
   result.launcher = launcher
 
 proc managedVersion*(link, root: string; allowDispatcher = false): string =

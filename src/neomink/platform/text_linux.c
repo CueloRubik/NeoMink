@@ -54,12 +54,12 @@ void neomink_text_close(NeoMinkTextCache *cache)
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) release_entry(&cache->entries[i]);
 }
 
-static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels)
+static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels, bool monospace)
 {
     if (cairo_status(context) != 0) return NULL;
     PangoLayout *layout = pango_cairo_create_layout(context);
     if (!layout) return NULL;
-    PangoFontDescription *font = pango_font_description_from_string("Sans");
+    PangoFontDescription *font = pango_font_description_from_string(monospace ? "Monospace" : "Sans");
     if (!font) {
         g_object_unref(layout);
         return NULL;
@@ -76,7 +76,7 @@ static PangoLayout *measure_layout(const char *text, int pixels)
 {
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_A8, 1, 1);
     cairo_t *context = cairo_create(surface);
-    PangoLayout *layout = new_layout(context, text, pixels);
+    PangoLayout *layout = new_layout(context, text, pixels, false);
     cairo_destroy(context);
     cairo_surface_destroy(surface);
     if (!layout) SDL_SetError("Could not measure text");
@@ -111,7 +111,7 @@ bool neomink_text_index(const char *text, int pixels, float x, int *index)
 }
 
 static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
-                       const char *text, int pixels)
+                       const char *text, int pixels, bool monospace)
 {
     cairo_surface_t *probe = cairo_image_surface_create(CAIRO_A8, 1, 1);
     cairo_t *probe_context = cairo_create(probe);
@@ -120,7 +120,7 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     PangoLayout *layout = NULL;
     SDL_Surface *rgba = NULL;
     bool success = false;
-    layout = new_layout(probe_context, text, pixels);
+    layout = new_layout(probe_context, text, pixels, monospace);
     if (!layout) goto done;
     PangoRectangle ink, logical;
     pango_layout_get_pixel_extents(layout, &ink, &logical);
@@ -154,6 +154,7 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     entry->texture = SDL_CreateTextureFromSurface(renderer, rgba);
     entry->text = SDL_strdup(text);
     entry->pixels = pixels;
+    entry->monospace = monospace;
     success = entry->texture && entry->text && SDL_SetTextureBlendMode(entry->texture, SDL_BLENDMODE_BLEND);
 done:
     if (rgba) SDL_DestroySurface(rgba);
@@ -169,14 +170,15 @@ done:
     return true;
 }
 
-bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
-                     const char *text, float x, float y, int pixels, SDL_Color color)
+static bool draw_label(SDL_Renderer *renderer, NeoMinkTextCache *cache, const char *text,
+                       float x, float y, int pixels, SDL_Color color, bool monospace)
 {
     if (!*text) return true;
     NeoMinkTextEntry *entry = NULL;
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) {
         NeoMinkTextEntry *candidate = &cache->entries[i];
-        if (candidate->text && candidate->pixels == pixels && SDL_strcmp(candidate->text, text) == 0) {
+        if (candidate->text && candidate->pixels == pixels &&
+            candidate->monospace == monospace && SDL_strcmp(candidate->text, text) == 0) {
             entry = candidate;
             break;
         }
@@ -184,10 +186,22 @@ bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
     if (!entry) {
         entry = &cache->entries[cache->next++ % NEOMINK_TEXT_SLOTS];
         release_entry(entry);
-        if (!make_entry(renderer, entry, text, pixels)) return false;
+        if (!make_entry(renderer, entry, text, pixels, monospace)) return false;
     }
     const SDL_FRect dst = {x + entry->left, y + entry->top, entry->width, entry->height};
     return SDL_SetTextureColorMod(entry->texture, color.r, color.g, color.b) &&
            SDL_SetTextureAlphaMod(entry->texture, color.a) &&
            SDL_RenderTexture(renderer, entry->texture, NULL, &dst);
+}
+
+bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
+                   const char *text, float x, float y, int pixels, SDL_Color color)
+{
+    return draw_label(renderer, cache, text, x, y, pixels, color, false);
+}
+
+bool neomink_label_monospace(SDL_Renderer *renderer, NeoMinkTextCache *cache,
+                            const char *text, float x, float y, int pixels, SDL_Color color)
+{
+    return draw_label(renderer, cache, text, x, y, pixels, color, true);
 }

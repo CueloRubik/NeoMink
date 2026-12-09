@@ -8,12 +8,21 @@ struct NeoMinkDisplay {
     SDL_Renderer *renderer;
     NeoMinkTextCache text;
     int logical_width, logical_height;
-    bool focused, pointer_inside, text_enabled;
+    bool focused, pointer_inside, text_enabled, project_drop;
     SDL_Keymod modifiers;
     float mouse_x, mouse_y;
     float wheel_x, wheel_y;
     unsigned int held_buttons, pressed_buttons, released_buttons;
 };
+
+/* A modal picker shares SDL with the workspace on the UI thread. */
+static unsigned int open_displays;
+
+static void release_video(void)
+{
+    if (open_displays == 0) SDL_Quit();
+    else SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
 
 static void clear_pointer(NeoMinkDisplay *display)
 {
@@ -39,15 +48,16 @@ static void update_pointer(NeoMinkDisplay *display, float x, float y)
 
 NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resizable)
 {
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         return NULL;
     }
     NeoMinkDisplay *display = SDL_calloc(1, sizeof(*display));
     if (!display) {
         SDL_OutOfMemory();
-        SDL_Quit();
+        release_video();
         return NULL;
     }
+    ++open_displays;
     SDL_WindowFlags flags = resizable ? SDL_WINDOW_RESIZABLE : 0;
     if (!SDL_CreateWindowAndRenderer(title, width, height, flags,
                                      &display->window, &display->renderer) ||
@@ -82,7 +92,8 @@ void neomink_close(NeoMinkDisplay *display)
     if (display->renderer) SDL_DestroyRenderer(display->renderer);
     if (display->window) SDL_DestroyWindow(display->window);
     SDL_free(display);
-    SDL_Quit();
+    --open_displays;
+    release_video();
 }
 
 const char *neomink_error(void)
@@ -429,6 +440,12 @@ static const char *key_name(SDL_Scancode code)
     }
 }
 
+void neomink_enable_project_drop(NeoMinkDisplay *display)
+{
+    display->project_drop = true;
+    SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, true);
+}
+
 int neomink_next_event(NeoMinkDisplay *display, const char **value)
 {
     *value = NULL;
@@ -477,6 +494,11 @@ int neomink_next_event(NeoMinkDisplay *display, const char **value)
         }
         return NEOMINK_IGNORED;
     }
+    case SDL_EVENT_DROP_FILE:
+        if (!display->project_drop || !event.drop.data || !event.drop.data[0])
+            return NEOMINK_IGNORED;
+        *value = event.drop.data;
+        return NEOMINK_DROP_FILE;
     case SDL_EVENT_TEXT_INPUT:
     case SDL_EVENT_TEXT_EDITING:
         if (!display->focused || !display->text_enabled) return NEOMINK_IGNORED;
@@ -659,10 +681,24 @@ bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const f
     return SDL_RenderTexture(display->renderer, texture, source ? &region : NULL, &destination);
 }
 
-bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale)
+static bool draw_text(NeoMinkDisplay *display, const char *text, float x, float y,
+                      int pixels, bool monospace)
 {
     SDL_Color color;
     if (!SDL_GetRenderDrawColor(display->renderer, &color.r, &color.g, &color.b, &color.a))
         return false;
-    return neomink_label(display->renderer, &display->text, text, x, y, scale * 12, color);
+    if (monospace) {
+        return neomink_label_monospace(display->renderer, &display->text, text, x, y, pixels, color);
+    }
+    return neomink_label(display->renderer, &display->text, text, x, y, pixels, color);
+}
+
+bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale)
+{
+    return draw_text(display, text, x, y, scale * 12, false);
+}
+
+bool neomink_code_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels)
+{
+    return draw_text(display, text, x, y, pixels, true);
 }

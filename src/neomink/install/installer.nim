@@ -139,7 +139,7 @@ proc install*(source: string) =
   let command = home / ".local/bin/mink"
   let legacyCommand = home / ".local/bin/neomink"
   let entry = "[Desktop Entry]\nType=Application\nName=NeoMink\nExec=" & desktopExec(command) &
-    " %f\nIcon=neomink-app-008\nTerminal=false\nStartupWMClass=neomink\n" &
+    " --workspace %f\nIcon=neomink-app-008\nTerminal=false\nStartupWMClass=neomink\n" &
     "Categories=Development;\nMimeType=" & mime & ";\n"
   createDir(data / "neomink")
   let root = expandFilename(data / "neomink")

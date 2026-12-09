@@ -7,6 +7,7 @@ typedef struct {
     SDL_Texture *texture;
     char *text;
     int pixels, width, height, left, top;
+    bool monospace;
 } NeoMinkTextEntry;
 typedef struct {
     NeoMinkTextEntry entries[NEOMINK_TEXT_SLOTS];
@@ -15,6 +16,8 @@ typedef struct {
 
 bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,
                      const char *text, float x, float y, int pixels, SDL_Color color);
+bool neomink_label_monospace(SDL_Renderer *renderer, NeoMinkTextCache *cache,
+                            const char *text, float x, float y, int pixels, SDL_Color color);
 bool neomink_text_cursor(const char *text, int pixels, int index, float *x);
 bool neomink_text_index(const char *text, int pixels, float x, int *index);
 bool neomink_register_font(const char *path);

@@ -12,7 +12,7 @@ proc dispatchEvents(game: Session; script: Script; active: var bool): bool =
     let event = game.display.nextEvent()
     case event.kind
     of none: break
-    of ignored: discard
+    of ignored, droppedFile: discard
     of closing: return false
     of focused: active = true
     of blurred:

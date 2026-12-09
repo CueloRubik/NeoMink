@@ -14,7 +14,8 @@ int neomink_home(char **path, const char *version, const char *icon, const char 
 int neomink_template_prompt(const char *const *labels, int count);
 int neomink_path_prompt(char **selected, const char *title, const char *hint);
 void neomink_free_path(char *path);
-enum NeoMinkEvent { NEOMINK_NONE, NEOMINK_IGNORED, NEOMINK_CLOSE, NEOMINK_FOCUS, NEOMINK_BLUR, NEOMINK_PRESS, NEOMINK_RELEASE, NEOMINK_ENTERED_TEXT, NEOMINK_EDITING_TEXT, NEOMINK_REPEAT };
+enum NeoMinkEvent { NEOMINK_NONE, NEOMINK_IGNORED, NEOMINK_CLOSE, NEOMINK_FOCUS, NEOMINK_BLUR, NEOMINK_PRESS, NEOMINK_RELEASE, NEOMINK_ENTERED_TEXT, NEOMINK_EDITING_TEXT, NEOMINK_REPEAT, NEOMINK_DROP_FILE };
+void neomink_enable_project_drop(NeoMinkDisplay *display);
 int neomink_next_event(NeoMinkDisplay *display, const char **value);
 bool neomink_text_input(NeoMinkDisplay *display, bool enabled);
 bool neomink_text_input_area(NeoMinkDisplay *display, int x, int y, int w, int h, int cursor);
@@ -40,6 +41,7 @@ SDL_Texture *neomink_texture_rgba(NeoMinkDisplay *display, int w, int h, void *r
 void neomink_texture_destroy(SDL_Texture *texture);
 bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h);
 bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale);
+bool neomink_code_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels);
 bool neomink_present(NeoMinkDisplay *display);
 
 #endif

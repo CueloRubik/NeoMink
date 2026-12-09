@@ -79,6 +79,7 @@ proc recentLabels*(paths: openArray[string]): seq[string] =
         label.add(' ')
       else:
         label.add($rune)
-    label = strutils.strip(label).runeSubStr(0, 34)
+    label = strutils.strip(label)
+    if label.len > 0: label = label.runeSubStr(0, 34)
     let prefix = if dirExists(path): "D" else: "P"
     result.add(prefix & (if label.len > 0: label else: "Project"))
