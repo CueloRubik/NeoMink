@@ -217,50 +217,6 @@ def project_check(source):
     return 0, result
 
 
-def export_command(args):
-    if len(args) != 3 or args[1] != "-o" or Path(args[2]).suffix.lower() != ".zip":
-        print("Usage: neomink export <folder|main.nim|file.mink> -o <new-file.zip>", file=sys.stderr)
-        return 2
-    output = Path(args[2]).absolute()
-    try:
-        from neomink_export import copy_package, write_portable
-    except ImportError as error:
-        print(f"NF06 Export helper unavailable: {error}", file=sys.stderr)
-        return 6
-    try:
-        source, kind = resolve_project(Path(args[0]))
-        source = source.resolve(strict=True)
-        if output.exists() or output.is_symlink():
-            raise ValueError("Export destination already exists.")
-        if kind == "folder" and output.parent.resolve().is_relative_to(source):
-            raise ValueError("Export destination must be outside the project folder.")
-        with tempfile.TemporaryDirectory(prefix=".neomink-project-", dir=output.parent) as staging:
-            snapshot = Path(staging) / ("project.mink" if kind == "folder" else "project" + source.suffix)
-            if kind == "folder":
-                pack(source, snapshot)
-            else:
-                copy_package(source, snapshot)
-
-            status, report_data = project_check(snapshot)
-            if status:
-                print(f"NF0{status} {report_data['diagnostic']}", file=sys.stderr)
-                return status
-            version = subprocess.run([ENGINE, "--version"], capture_output=True, text=True,
-                                     timeout=5, check=False)
-            if version.returncode or not version.stdout.strip():
-                print("NF06 Could not determine the bundled runtime version.", file=sys.stderr)
-                return 6
-            write_portable(ENGINE.parent.parent, snapshot, output, version.stdout.strip(),
-                           report_data["project"])
-    except subprocess.TimeoutExpired:
-        print("NF06 The bundled runtime did not report its version.", file=sys.stderr)
-        return 6
-    except PACKAGE_ERRORS as error:
-        return report(str(error), graphical=False)
-    print(output)
-    return 0
-
-
 def portable_export_command(args, *, extract=False):
     command = "extract-export" if extract else "verify-export"
     parser = argparse.ArgumentParser(prog=f"neomink {command}", allow_abbrev=False)
@@ -640,8 +596,6 @@ def main(args):
         return doctor_command(args[1:])
     if args[0] == "new":
         return subprocess.call([ENGINE, *args])
-    if args[0] == "export":
-        return export_command(args[1:])
     if args[0] in ("verify-export", "extract-export"):
         return portable_export_command(args[1:], extract=args[0] == "extract-export")
     if args[0] in ("check", "info"):

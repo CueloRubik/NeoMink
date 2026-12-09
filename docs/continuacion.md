@@ -1,5 +1,11 @@
 # Continuar NeoMink
 
+## Candidata Alpha 19
+
+Alpha 19 parte de Alpha 18 y lleva la creación del ZIP portátil al motor. `NeoMink-Desktop export` reutiliza el escritor ZIP de `pack`, verifica la copia del proyecto y publica el archivo de forma atómica. `Run-NeoMink` ejecuta el lanzador nativo incluido. El cálculo SHA-256 usa `sha256sum` del sistema.
+
+`verify-export` y `extract-export` todavía usan Python y aceptan exportaciones que incluyen el lanzador nativo y exportaciones anteriores. El próximo bloque puede migrar la verificación y extracción, y después integrar el instalador y el selector de versiones. Las pruebas completas siguen agrupadas.
+
 ## Candidata Alpha 18
 
 Alpha 18 parte de la Alpha 17 y añade supervisión nativa para proyectos de confianza. `run --trusted` ejecuta el motor invitado en un grupo de procesos separado, con límite de tiempo y memoria opcionales. El supervisor reenvía la cancelación, termina el grupo si no responde y mantiene el código de salida del proyecto. Tras recuperar el control, el anfitrión limpia la extracción temporal.

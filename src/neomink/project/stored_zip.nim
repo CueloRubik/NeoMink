@@ -1,0 +1,136 @@
+import std/[os, posix, strutils]
+import ./package_format
+
+{.compile: "package_files_linux.c".}
+{.passL: "-Wl,-l:libz.so.1".}
+proc crc32(previous: culong; buffer: pointer; size: cuint): culong {.importc, cdecl.}
+proc openRoot*(path: cstring): cint {.importc: "neomink_package_root", cdecl.}
+proc openChild(parent: cint; name: cstring; directory: cint): cint
+  {.importc: "neomink_package_child", cdecl.}
+proc flushOutput(output: File): cint {.importc: "fflush", cdecl, header: "<stdio.h>".}
+
+type
+  StoredEntry* = object
+    name*: string
+    root*: cint
+    size*: uint32
+    executable*: bool
+    offset, crc: uint32
+
+proc writeU16(output: File; value: uint16) =
+  output.write(chr(int(value and 255)), chr(int(value shr 8)))
+
+proc writeU32(output: File; value: uint32) =
+  output.writeU16(uint16(value and 65_535))
+  output.writeU16(uint16(value shr 16))
+
+proc openAsset*(root: cint; name: string): cint =
+  let parts = name.split('/')
+  var parent = root
+  defer:
+    if parent != root: discard posix.close(parent)
+  for index in 0..<parts.high:
+    let fd = openChild(parent, parts[index].cstring, 1)
+    if fd < 0: raiseOSError(osLastError(), name)
+    if parent != root: discard posix.close(parent)
+    parent = fd
+  result = openChild(parent, parts[^1].cstring, 0)
+  if result < 0: raiseOSError(osLastError(), name)
+
+proc copyEntry*(entry: StoredEntry; output: File): uint32 =
+  let fd = openAsset(entry.root, entry.name)
+  var input: File
+  if not input.open(FileHandle(fd), fmRead):
+    discard posix.close(fd)
+    reject("Could not read " & entry.name)
+  defer: input.close()
+  var before, after: Stat
+  if fstat(fd, before) != 0 or not S_ISREG(before.st_mode) or before.st_size != int64(entry.size):
+    reject("File changed during packaging: " & entry.name)
+  var remaining = int(entry.size)
+  var buffer: array[16_384, byte]
+  var checksum = crc32(0, nil, 0)
+  while remaining > 0:
+    let count = min(remaining, buffer.len)
+    if input.readBuffer(addr buffer[0], count) != count:
+      reject("File changed during packaging: " & entry.name)
+    checksum = crc32(checksum, addr buffer[0], cuint(count))
+    if output.writeBuffer(addr buffer[0], count) != count:
+      reject("Could not write package data.")
+    remaining -= count
+  if input.readBuffer(addr buffer[0], 1) != 0 or fstat(fd, after) != 0 or
+      after.st_size != before.st_size or after.st_mtim.tv_sec != before.st_mtim.tv_sec or
+      after.st_mtim.tv_nsec != before.st_mtim.tv_nsec or
+      after.st_ctim.tv_sec != before.st_ctim.tv_sec or after.st_ctim.tv_nsec != before.st_ctim.tv_nsec:
+    reject("File changed during packaging: " & entry.name)
+  uint32(checksum)
+
+proc writeProperties(output: File; entry: StoredEntry; flags: uint16) =
+  output.writeU16(20) # Version needed for extraction: 2.0.
+  output.writeU16(flags)
+  output.writeU16(0)  # Stored, uncompressed.
+  output.writeU16(0)  # Midnight, fixed DOS timestamp.
+  output.writeU16(33) # January 1, 1980.
+  output.writeU32(entry.crc)
+  output.writeU32(entry.size)
+  output.writeU32(entry.size)
+  output.writeU16(uint16(entry.name.len))
+  output.writeU16(0)  # Extra data length.
+
+proc writeArchive(entries: var seq[StoredEntry]; output: File; prefix: string; flags: uint16) =
+  output.write(prefix)
+  for entry in entries.mitems:
+    entry.offset = uint32(output.getFilePos())
+    output.write(localSignature)
+    output.writeProperties(entry, flags)
+    output.write(entry.name)
+    entry.crc = copyEntry(entry, output)
+    let ending = output.getFilePos()
+    output.setFilePos(int64(entry.offset) + 14)
+    output.writeU32(entry.crc)
+    output.setFilePos(ending)
+
+  let first = uint32(output.getFilePos())
+  for entry in entries:
+    output.write(centralSignature)
+    output.writeU16(0x0314) # UNIX creator, ZIP 2.0.
+    output.writeProperties(entry, flags)
+    for unused in 0..<3: output.writeU16(0) # Comment length, disk, internal attributes.
+    output.writeU32(if entry.executable: 0x81ed0000'u32 else: 0x81a40000'u32)
+    output.writeU32(entry.offset)
+    output.write(entry.name)
+  let length = uint32(output.getFilePos()) - first
+  output.write(endSignature)
+  output.writeU16(0)
+  output.writeU16(0)
+  output.writeU16(uint16(entries.len))
+  output.writeU16(uint16(entries.len))
+  output.writeU32(length)
+  output.writeU32(first)
+  output.writeU16(0)
+
+proc publishArchive*(entries: var seq[StoredEntry]; target, prefix: string;
+                     limit: int; utf8 = false) =
+  var archiveSize = int64(prefix.len + 22)
+  for entry in entries:
+    archiveSize += int64(entry.size) + int64(76 + 2 * entry.name.len)
+  if archiveSize > limit:
+    reject("Archive exceeds " & $(limit div (1024 * 1024)) & " MiB.")
+
+  let parent = target.parentDir
+  var staged = parent / ".neomink-zip-XXXXXX"
+  let fd = mkstemp(cast[cstring](addr staged[0]))
+  if fd < 0: raiseOSError(osLastError(), parent)
+  defer: discard tryRemoveFile(staged)
+  var output: File
+  if not output.open(FileHandle(fd), fmWrite):
+    discard posix.close(fd)
+    reject("Could not open temporary package for writing.")
+  try:
+    writeArchive(entries, output, prefix, if utf8: 0x0800'u16 else: 0'u16)
+    if flushOutput(output) != 0 or fsync(fd) != 0:
+      raiseOSError(osLastError(), staged)
+  finally:
+    output.close()
+  if posix.link(staged.cstring, target.cstring) != 0:
+    raiseOSError(osLastError(), target)

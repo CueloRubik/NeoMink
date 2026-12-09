@@ -1,11 +1,11 @@
-import std/[json, os]
+import std/[json, os, strutils]
 import neomink/desktop/launcher
 import neomink/platform/display
-import neomink/project/[config, packages, package_writer, probe, templates]
+import neomink/project/[config, packages, package_writer, portable_export, probe, templates]
 import neomink/runtime/[loop, script, session, worker]
 
 const
-  version = "NeoMink 0.1.0-alpha.18"
+  version = "NeoMink 0.1.0-alpha.19"
   usage = """
 Usage:
   neomink --help
@@ -13,6 +13,7 @@ Usage:
   neomink --welcome
   neomink --native-home
   neomink pack <folder|main.nim> [-o <file.mink>]
+  neomink export <folder|main.nim|file.mink> -o <new-file.zip>
   neomink verify <file.mink>
   neomink info <folder|main.nim|file.mink>
   neomink check [--json] <folder|main.nim|file.mink>
@@ -85,6 +86,16 @@ proc main(args: seq[string]): int =
       echo packProject(args[1], if args.len == 4: args[3] else: "")
     except CatchableError as err:
       return fail(3, err.msg)
+  elif args[0] == "export":
+    if args == @["export", "--help"] or args == @["export", "-h"]:
+      echo exportUsage
+    elif args.len != 4 or args[2] != "-o" or args[3].splitFile.ext.toLowerAscii() != ".zip":
+      return fail(2, exportUsage)
+    else:
+      try:
+        echo writePortable(args[1], args[3], getAppFilename().parentDir.parentDir, version)
+      except CatchableError as err:
+        return fail(3, err.msg)
   elif args[0] == "verify":
     if args.len != 2 or not isPackagePath(args[1]):
       return fail(2, "Usage: neomink verify <file.mink>")

@@ -10,7 +10,7 @@ export SDL_APP_ID=neomink
 export LD_LIBRARY_PATH="$bundle/motor/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 engine="$bundle/motor/neomink"
 case "${1-}" in
-    new|pack|verify|info|check) exec "$engine" "$@" ;;
+    new|pack|export|verify|info|check) exec "$engine" "$@" ;;
     run)
         for argument do
             case "$argument" in
