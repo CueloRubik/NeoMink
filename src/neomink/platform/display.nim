@@ -9,7 +9,7 @@ const bridgeDir = currentSourcePath().parentDir
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
-  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile, exportArchive
+  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile, exportArchive, workspaceFile
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   NativeFont* {.importc: "NeoMinkFont", header: "text_linux.h", incompleteStruct.} = object
@@ -180,6 +180,13 @@ proc fill*(display: ptr Display; rect: array[4, cfloat]; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])
   require fillNative(display, rect[0], rect[1], rect[2], rect[3])
 
+proc strokeNative(display: ptr Display; x, y, x2, y2, width: cfloat; r, g, b, a: cint): bool
+  {.importc: "neomink_stroke", cdecl, header: "sdl_bridge.h".}
+
+proc strokeLine*(display: ptr Display; x, y, x2, y2, width: float; color: Rgba) =
+  require strokeNative(display, x.cfloat, y.cfloat, x2.cfloat, y2.cfloat, width.cfloat,
+                       color[0], color[1], color[2], color[3])
+
 proc present*(display: ptr Display) =
   require presentNative(display)
 
@@ -251,6 +258,7 @@ proc choosePath*(kind: PickerKind): string =
     of saveTextFile: promptText("Export text file", "Enter the absolute path of a new text file")
     of nimSourceFile: promptText("Open Nim source", "Enter the path of a .nim file in this project")
     of exportArchive: promptText("Export project", "Enter the path of a new .zip file")
+    of workspaceFile: promptText("Open project file", "Enter a file path inside the project")
 
 proc fontWidth*(font: ptr NativeFont; text: string; pixels: int): float =
   var width: cfloat

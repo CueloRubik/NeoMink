@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.2
+
+Minkify incorpora iconos vectoriales, edición de archivos de texto y vistas previas de recursos. Véanse las [notas de 1.1.2](releases/1.1.2.md).
+
 ## 1.1.1
 
 Inicio de proyectos y espacio de trabajo Minkify renovados, con consola de comandos Mink. Véanse las [notas de 1.1.1](releases/1.1.1.md).

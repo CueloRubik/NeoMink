@@ -8,7 +8,7 @@ const helpSections* = [
   (title: "Minkify", lines: [
     "Ctrl+S saves one tab. Ctrl+Shift+S saves all tabs.",
     "Ctrl+F finds text. Ctrl+H replaces a match. Ctrl+Space offers completions.",
-    "F6 switches between the editor and toolbar.",
+    "Ctrl+P opens a project file. Ctrl+G jumps to a line.",
     "Use Reload if the source has changed outside NeoMink."
   ]),
   (title: "Run and export", lines: [

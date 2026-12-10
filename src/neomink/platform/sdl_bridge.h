@@ -37,6 +37,8 @@ unsigned int neomink_mouse_buttons(NeoMinkDisplay *display, int state);
 bool neomink_color(NeoMinkDisplay *display, int r, int g, int b, int a);
 bool neomink_clear(NeoMinkDisplay *display);
 bool neomink_fill(NeoMinkDisplay *display, float x, float y, float w, float h);
+bool neomink_stroke(NeoMinkDisplay *display, float x, float y, float x2, float y2,
+                     float width, int r, int g, int b, int a);
 typedef struct SDL_Texture SDL_Texture;
 SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb);
 SDL_Texture *neomink_texture_rgba(NeoMinkDisplay *display, int w, int h, void *rgba);

@@ -643,6 +643,22 @@ bool neomink_fill(NeoMinkDisplay *display, float x, float y, float w, float h)
     return SDL_RenderFillRect(display->renderer, &rect);
 }
 
+bool neomink_stroke(NeoMinkDisplay *display, float x, float y, float x2, float y2,
+                     float width, int r, int g, int b, int a)
+{
+    const float dx = x2 - x, dy = y2 - y;
+    const float length = SDL_sqrtf(dx * dx + dy * dy);
+    if (length == 0) return true;
+    const float nx = -dy * width / (2 * length), ny = dx * width / (2 * length);
+    const SDL_FColor color = {r / 255.f, g / 255.f, b / 255.f, a / 255.f};
+    const SDL_Vertex vertices[4] = {
+        {{x + nx, y + ny}, color, {0, 0}}, {{x - nx, y - ny}, color, {0, 0}},
+        {{x2 - nx, y2 - ny}, color, {0, 0}}, {{x2 + nx, y2 + ny}, color, {0, 0}}
+    };
+    const int indices[6] = {0, 1, 2, 0, 2, 3};
+    return SDL_RenderGeometry(display->renderer, NULL, vertices, 4, indices, 6);
+}
+
 bool neomink_present(NeoMinkDisplay *display)
 {
     return SDL_RenderPresent(display->renderer);

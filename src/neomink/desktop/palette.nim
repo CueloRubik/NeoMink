@@ -5,15 +5,15 @@ type Colors = object
   background, panel, editor, border, ink, secondary, accent, selection, errorInk: Rgba
 
 const
-  dark = Colors(background: [32.cint, 34, 40, 255], panel: [40.cint, 42, 49, 255],
-                editor: [26.cint, 28, 33, 255], border: [65.cint, 71, 80, 255],
-                ink: [225.cint, 229, 233, 255], secondary: [168.cint, 177, 188, 255],
-                accent: [143.cint, 209, 186, 255], selection: [53.cint, 74, 71, 255],
-                errorInk: [240.cint, 154, 150, 255])
+  dark = Colors(background: [25.cint, 27, 32, 255], panel: [33.cint, 35, 41, 255],
+                editor: [19.cint, 21, 26, 255], border: [65.cint, 71, 80, 255],
+                ink: [248.cint, 247, 243, 255], secondary: [188.cint, 195, 208, 255],
+                accent: [255.cint, 132, 46, 255], selection: [82.cint, 49, 34, 255],
+                errorInk: [255.cint, 112, 124, 255])
   light = Colors(background: [244.cint, 245, 246, 255], panel: [233.cint, 236, 239, 255],
                  editor: [255.cint, 255, 255, 255], border: [205.cint, 210, 216, 255],
                  ink: [37.cint, 43, 50, 255], secondary: [82.cint, 96, 109, 255],
-                 accent: [50.cint, 107, 85, 255], selection: [212.cint, 231, 223, 255],
+                 accent: [169.cint, 58, 0, 255], selection: [255.cint, 222, 194, 255],
                  errorInk: [168.cint, 49, 49, 255])
 
 var

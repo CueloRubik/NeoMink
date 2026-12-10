@@ -47,6 +47,7 @@ int neomink_portal_path(int mode, char **path)
     case 3: SDL_ShowSaveFileDialog(selected, &selection, NULL, text, SDL_arraysize(text), NULL); break;
     case 4: SDL_ShowOpenFileDialog(selected, &selection, NULL, sources, SDL_arraysize(sources), NULL, false); break;
     case 5: SDL_ShowSaveFileDialog(selected, &selection, NULL, archives, SDL_arraysize(archives), NULL); break;
+    case 6: SDL_ShowOpenFileDialog(selected, &selection, NULL, NULL, 0, NULL, false); break;
     default:
         SDL_ShowOpenFileDialog(selected, &selection, NULL, packages, SDL_arraysize(packages), NULL, false);
         break;

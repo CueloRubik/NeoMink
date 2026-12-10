@@ -41,7 +41,7 @@ proc openInput(directory: cint; name: string): tuple[input: File, mode: Mode] =
   var info: Stat
   if fstat(fd, info) != 0 or not S_ISREG(info.st_mode):
     discard posix.close(fd)
-    raise newException(IOError, "Choose a regular .nim source file.")
+    raise newException(IOError, "Choose a regular project file.")
   if not result.input.open(FileHandle(fd), fmRead):
     discard posix.close(fd)
     raise newException(IOError, "Could not read the source file.")
@@ -51,12 +51,18 @@ proc readText(input: File): string =
   result = newString(documentLimit + 1)
   result.setLen(input.readBuffer(addr result[0], result.len))
 
-proc loadSource*(root, relative: string): EditorFile =
-  let (directory, name) = openParent(root, relative)
+proc readProjectFile*(root, relative: string; limit: int; prefix = false): string =
+  let (directory, name) = openParent(root, relative, sourceOnly = false)
   defer: discard posix.close(directory)
   let (input, _) = openInput(directory, name)
   defer: input.close()
-  EditorFile(relativePath: relative, document: initDocument(readText(input)))
+  result = newString(if prefix: limit else: limit + 1)
+  result.setLen(input.readBuffer(addr result[0], result.len))
+  if result.len > limit:
+    raise newException(IOError, "This file exceeds the editor's preview limit.")
+
+proc loadSource*(root, relative: string): EditorFile =
+  EditorFile(relativePath: relative, document: initDocument(readProjectFile(root, relative, documentLimit)))
 
 proc createSource*(root, relative: string): EditorFile =
   let (directory, name) = openParent(root, relative)
@@ -68,7 +74,7 @@ proc createSource*(root, relative: string): EditorFile =
 
 proc writeSource*(file: var EditorFile; root: string) =
   if not file.document.dirty(): return
-  let (directory, name) = openParent(root, file.relativePath)
+  let (directory, name) = openParent(root, file.relativePath, sourceOnly = false)
   defer: discard posix.close(directory)
   let (input, originalMode) = openInput(directory, name)
   defer: input.close()

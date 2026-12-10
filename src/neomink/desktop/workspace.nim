@@ -2,8 +2,8 @@ import std/[os, strutils, unicode]
 import ../platform/display
 import ../project/config
 from ../project/selection import locateProject, ProjectSource, missingSource, folderSource, packageSource
-import ./[examples, execution, help, launcher, palette, recent, tree]
-import ./editor/[document, lexer, source_files, view]
+import ./[examples, execution, help, icons, launcher, palette, recent, tree]
+import ./editor/[document, lexer, source_files, resources, view]
 
 const
   width = 960
@@ -23,6 +23,10 @@ type
     views: seq[EditorView]
     active, focus: int
     root, composition: string
+    previewPath: string
+    previewBinary: bool
+    activePreview, previewPlaying: bool
+    previewRevision: int
     suggestions: seq[string]
     completionStart, completionFocus: int
     editing: bool
@@ -45,7 +49,7 @@ type
     openSource, showTab, saveFile, findText, reloadFile, newSource, toggleExampleCategory, runProject, stopProject, toggleConsole,
     openHelp, changeTheme, searchCatalog, exportProject, toggleTree, toggleResources,
     showTreeItem, newFolder, renameSelection, duplicateSelection, deleteSelection,
-    previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject, buildProject
+    previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject, buildProject, showPreview, closePreview, editPreviewSource, quickOpen, playPreview, refreshPreview
   Action = tuple[kind: ActionKind, index: int, label: string, x, y, w: int]
 
 proc consoleLines(state: Workspace): seq[string] =
@@ -87,6 +91,8 @@ proc openProject(state: var Workspace; path: string) =
   if not state.permitClose(): return
   state.project = project
   state.root = root
+  state.previewPath = ""
+  state.activePreview = false
   state.tree = ProjectTree()
   state.showTree = files.len > 0
   if state.showTree: state.tree.refresh(root)
@@ -108,17 +114,41 @@ proc openProject(state: var Workspace; path: string) =
   rememberRecent(project.path)
   state.recentPaths = readRecent()
 
-proc selectFile(state: var Workspace; path: string) =
+proc selectFile(state: var Workspace; path: string; textOnly = false) =
   let absolute = absolutePath(expandTilde(path)).normalizedPath()
   let relative = relativePath(absolute, state.root)
+  if not textOnly and resourceKind(relative) != textFile:
+    state.previewPath = relative
+    state.previewBinary = false
+    state.activePreview = true
+    state.editing = false
+    return
   for index, file in state.files:
     if file.relativePath == relative:
       state.active = index
+      state.activePreview = false
       state.editing = true
       return
   if state.files.len == 8:
     raise newException(IOError, "Close a tab before opening another source file.")
-  state.files.add(loadSource(state.root, relative))
+  try: state.files.add(loadSource(state.root, relative))
+  except ValueError:
+    if textOnly or relative.splitFile.ext.toLowerAscii == ".nim": raise
+    state.previewPath = relative
+    state.previewBinary = true
+    state.activePreview = true
+    state.editing = false
+    return
+  except IOError:
+    if textOnly or relative.splitFile.ext.toLowerAscii == ".nim": raise
+    # A long file can still be inspected as a bounded byte prefix.
+    discard readProjectFile(state.root, relative, 1, prefix = true)
+    state.previewPath = relative
+    state.previewBinary = true
+    state.activePreview = true
+    state.editing = false
+    return
+  state.activePreview = false
   state.views.add(EditorView())
   state.active = state.files.high
   state.editing = true
@@ -135,7 +165,7 @@ proc openDiagnostic(state: var Workspace; output: string) =
   let line = parseInt(pieces[0].strip()) - 1
   let column = parseInt(pieces[1].strip()) - 1
   if line < 0 or column < 0: return
-  state.selectFile(if path.isAbsolute: path else: state.root / path)
+  state.selectFile((if path.isAbsolute: path else: state.root / path), textOnly = true)
   let document = addr state.files[state.active].document
   if line >= document[].lineCount(): return
   var position = document[].lineStart(line)
@@ -271,11 +301,12 @@ proc actions(state: Workspace): seq[Action] =
       result.add((toggleExampleCategory, index, name, state.sidebarSize + 294, 173 + index * 35, 110))
     result.add((searchCatalog, 0, "Filter", state.sidebarSize + 294, 350, 110))
   elif state.project.kind == folderSource:
-    if state.files.len > 0:
+    if state.files.len > 0 and not state.activePreview:
       result.add((saveFile, 0, "Save", 466, 12, 38))
       result.add((findText, 0, "Find", 510, 12, 38))
       result.add((reloadFile, 0, "Reload from disk", 554, 12, 38))
-    let tabWidth = min(158, (width - state.sidebarSize - 16) div max(1, state.files.len))
+    let tabCount = state.files.len + ord(state.previewPath.len > 0)
+    let tabWidth = min(158, (width - state.sidebarSize - 16) div max(1, tabCount))
     for index, file in state.files:
       let marker = if file.document.dirty(): "* " else: ""
       let x = state.sidebarSize + 9 + index * tabWidth
@@ -283,6 +314,17 @@ proc actions(state: Workspace): seq[Action] =
                   x, 75, tabWidth - 24))
       result.add((closeSourceTab, index, "Close tab", x + tabWidth - 24, 75, 22))
 
+    if state.previewPath.len > 0:
+      let x = state.sidebarSize + 9 + state.files.len * tabWidth
+      result.add((showPreview, 0, windowTitle(state.previewPath.extractFilename), x, 75, tabWidth - 24))
+      result.add((closePreview, 0, "Close preview", x + tabWidth - 24, 75, 22))
+    if state.activePreview and state.previewPath.toLowerAscii.endsWith(".svg"):
+      result.add((editPreviewSource, 0, "Edit SVG", 466, 12, 81))
+    if state.activePreview:
+      result.add((refreshPreview, 0, "Reload preview", 554, 12, 38))
+      if resourceKind(state.previewPath) == recording:
+        result.add((playPreview, 0, if state.previewPlaying: "Stop audio" else: "Play audio", 466, 12, 81))
+    result.add((quickOpen, 0, "Quick open  ·  Ctrl+P", 600, 12, 34))
   if state.project.kind != missingSource and not state.showExamples and not state.showHelp:
     if state.run.running() and not state.run.exporting:
       result.add((stopProject, 0, "Stop  ·  Shift+Esc", 65, 12, 48))
@@ -300,7 +342,7 @@ proc actions(state: Workspace): seq[Action] =
       if state.showTree:
         result.add((toggleResources, 0, if state.tree.resources: "Project" else: "Assets", 88, 84, 66))
         result.add((newSource, 0, "New source", 12, 120, 30))
-        result.add((openSource, 0, "Open source", 46, 120, 30))
+        result.add((openSource, 0, "Open project file", 46, 120, 30))
         result.add((newFolder, 0, "New folder", 80, 120, 30))
         if state.tree.selected.len > 0:
           result.add((renameSelection, 0, "Rename", 12, 153, 52))
@@ -366,6 +408,23 @@ proc activate(state: var Workspace; action: Action) =
                           run: ProjectRun(status: -1), command: initDocument(""))
     of closeSourceTab:
       state.closeTab(action.index)
+    of refreshPreview: inc state.previewRevision
+    of playPreview: discard
+    of quickOpen:
+      let path = promptText("Quick open", "Enter a file path relative to the project folder")
+      if path.len > 0:
+        state.selectFile(absolutePath(path, state.root))
+        state.showExamples = false
+        state.showHelp = false
+    of showPreview:
+      state.activePreview = true
+      state.editing = false
+    of closePreview:
+      state.previewPath = ""
+      state.activePreview = false
+      state.editing = not state.activePreview and state.files.len > 0
+    of editPreviewSource:
+      state.selectFile(state.root / state.previewPath, textOnly = true)
     of focusCommand:
       state.commandFocused = true
       state.editing = false
@@ -382,7 +441,7 @@ proc activate(state: var Workspace; action: Action) =
     of toggleExamples:
       state.showHelp = false
       state.showExamples = not state.showExamples
-      state.editing = not state.showExamples and state.files.len > 0
+      state.editing = not state.showExamples and not state.activePreview and state.files.len > 0
       state.focus = min(state.focus, state.actions().high)
       return
     of newProject:
@@ -411,7 +470,7 @@ proc activate(state: var Workspace; action: Action) =
       state.suggestions.setLen(0)
       state.showHelp = not state.showHelp
       state.showExamples = false
-      state.editing = not state.showHelp and state.files.len > 0
+      state.editing = not state.showHelp and not state.activePreview and state.files.len > 0
     of changeTheme:
       toggleTheme()
     of previousHelp:
@@ -430,7 +489,7 @@ proc activate(state: var Workspace; action: Action) =
       state.tree.refresh(state.root)
     of showTreeItem:
       let item = state.tree.select(state.root, action.index)
-      if not item.folder and item.path.splitFile.ext.toLowerAscii() == ".nim":
+      if not item.folder:
         state.selectFile(state.root / item.path)
     of newFolder:
       let folder = promptText("New folder", "Enter a new project-relative folder path")
@@ -443,6 +502,8 @@ proc activate(state: var Workspace; action: Action) =
       if action.kind != duplicateSelection:
         if selected == "main.nim":
           raise newException(IOError, "The project entrance main.nim must stay in place.")
+        if state.previewPath == selected or state.previewPath.startsWith(selected & "/"):
+          raise newException(IOError, "Close the preview before moving or deleting this item.")
         for file in state.files:
           if file.relativePath == selected or file.relativePath.startsWith(selected & "/"):
             raise newException(IOError, "Close source tabs for this item before moving or deleting it.")
@@ -464,8 +525,8 @@ proc activate(state: var Workspace; action: Action) =
       else: discard
       state.tree.refresh(state.root)
     of openSource:
-      let path = choosePath(nimSourceFile)
-      if path.len > 0: state.selectFile(path)
+      let path = choosePath(workspaceFile)
+      if path.len > 0: state.selectFile(absolutePath(path, state.root))
     of newSource:
       if state.files.len == 8:
         raise newException(IOError, "Close a tab before adding another source file.")
@@ -474,9 +535,11 @@ proc activate(state: var Workspace; action: Action) =
         state.files.add(createSource(state.root, path))
         state.views.add(EditorView())
         state.active = state.files.high
+        state.activePreview = false
         state.editing = true
     of showTab:
       state.active = action.index
+      state.activePreview = false
       state.editing = true
       state.composition = ""
     of saveFile:
@@ -503,33 +566,24 @@ proc box(display: ptr Display; x, y, w, h: int; color: Rgba) =
 proc label(display: ptr Display; text: string; x, y: int; color = ink) =
   display.drawText(text, x.float, y.float, 1, color)
 
-proc iconRows(kind: ActionKind): seq[string] =
+proc iconFor(kind: ActionKind): tuple[visible: bool, value: Icon] =
   case kind
-  of runProject: @["#.....", "##....", "####..", "######", "####..", "##....", "#....."]
-  of stopProject: @["######", "######", "######", "######", "######", "######"]
-  of returnHome: @["...#...", "..###..", ".#...#.", "#.....#", ".#...#.", ".#.###.", ".###.#."]
-  of newProject, newSource: @["#####..", "#...##.", "#....#.", "#..#.##", "#.####.", "#..#.##", "#####.."]
-  of openFolder, openSource: @["###....", "#..###.", "#....#.", "#######", "#.....#", "#....#.", "#####.."]
-  of openFile: @["#####..", "#...##.", "#...#.#", "#..####", "#.....#", "#.....#", "#######"]
-  of saveFile: @["######.", "##..#.#", "##..#.#", "#######", "#.....#", "#.###.#", "#######"]
-  of findText: @[".###...", "#...#..", "#...#..", "#...#..", ".###...", ".....#.", "......#"]
-  of reloadFile: @["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."]
-  of exportProject: @["...#...", "...##..", "#######", "...##..", "...#...", "#.....#", "#######"]
-  of buildProject: @[".#####.", "##.#.##", "#..#..#", "#######", "#.....#", "#.....#", "#######"]
-  of validateProject: @["......#", ".....#.", "....#..", "#..#...", ".##...."]
-  of closeSourceTab: @["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
-  of newFolder: @["###....", "#..###.", "#..#..#", "#.###.#", "#..#..#", "#######"]
-  of toggleExamples: @["###.###", "#.#.#.#", "###.###", ".......", "###.###", "#.#.#.#", "###.###"]
-  else: @[]
-
-proc drawIcon(display: ptr Display; kind: ActionKind; cx, cy, scale: int; color: Rgba) =
-  let rows = iconRows(kind)
-  if rows.len == 0: return
-  for y, row in rows:
-    for x, pixel in row:
-      if pixel == '#':
-        display.box(cx - (row.len * scale div 2) + x * scale,
-                    cy - (rows.len * scale div 2) + y * scale, scale, scale, color)
+  of returnHome: (true, homeIcon)
+  of runProject: (true, playIcon)
+  of stopProject: (true, stopIcon)
+  of newProject, newSource: (true, newIcon)
+  of openFolder: (true, folderIcon)
+  of openFile, openSource: (true, fileIcon)
+  of saveFile: (true, saveIcon)
+  of findText, quickOpen: (true, searchIcon)
+  of reloadFile, refreshPreview: (true, reloadIcon)
+  of exportProject: (true, exportIcon)
+  of validateProject: (true, checkIcon)
+  of closeSourceTab, closePreview: (true, closeIcon)
+  of newFolder: (true, newFolderIcon)
+  of toggleExamples: (true, libraryIcon)
+  of buildProject: (true, buildIcon)
+  else: (false, homeIcon)
 
 proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action]) =
   let pointer = display.pointer()
@@ -540,7 +594,9 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
     let hovered = pointer.inside and pointer.x >= action.x.float and
       pointer.x < (action.x + action.w).float and pointer.y >= action.y.float and
       pointer.y < (action.y + h).float
-    let activeTab = action.kind in {showTab, closeSourceTab} and state.active == action.index
+    let activeTab = if state.activePreview: action.kind in {showPreview, closePreview}
+                    else: action.kind in {showTab, closeSourceTab} and state.active == action.index
+    let icon = iconFor(action.kind)
     let focused = not state.editing and not state.commandFocused and i == state.focus
     let selected = action.kind == showTreeItem and state.tree.items[action.index].path == state.tree.selected
     let primary = action.kind in {runProject, stopProject}
@@ -552,12 +608,12 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
       display.box(action.x + 1, action.y + 2, action.w - 2, h - 4, palette.selection)
     if focused: display.box(action.x, action.y + h - 2, action.w, 2, accent)
     if h > 30:
-      display.drawIcon(action.kind, action.x + action.w div 2, action.y + 30, 4, tint)
+      display.drawIcon(icon.value, action.x + action.w div 2, action.y + 28, 39, tint)
       let labelWidth = int(textCursorX(action.label, 1, action.label.len))
       display.label(action.label, action.x + (action.w - labelWidth) div 2, action.y + 57)
-    elif action.w <= 48 and iconRows(action.kind).len > 0:
-      display.drawIcon(action.kind, action.x + action.w div 2, action.y + 15,
-                       if action.kind == closeSourceTab: 1 else: 2, tint)
+    elif action.w <= 48 and icon.visible:
+      display.drawIcon(icon.value, action.x + action.w div 2, action.y + 15,
+                       if action.kind in {closeSourceTab, closePreview}: 12 else: 21, tint)
       if hovered or focused: tooltip = action.label
     else:
       display.setClip(action.x + 6, action.y + 2, action.w - 12, h - 4)
@@ -567,12 +623,13 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
     display.box(0, height - 30, 282, 30, panel)
     display.label(tooltip, 12, height - 24, secondary)
 
-proc render(display: ptr Display; state: Workspace; actions: seq[Action]; version: string) =
+proc render(display: ptr Display; state: Workspace; actions: seq[Action]; version: string; preview: ResourcePreview; previewError: string) =
   display.clear(background)
   let split = state.sidebarSize
   if state.isWelcome():
     display.box(0, 0, width, 58, panel)
     display.box(0, 57, width, 1, border)
+    display.box(40, 56, 78, 2, accent)
     display.label("NeoMink", 40, 20)
     display.drawText("Projects", 40, 115, 2, ink)
     display.box(587, 95, 1, height - 151, border)
@@ -591,6 +648,7 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
 
   display.box(0, 0, width, 61, panel)
   display.box(0, 60, width, 1, border)
+  for divider in [57, 270, 630]: display.box(divider, 17, 1, 23, border)
   display.box(0, 61, split, height - 91, panel)
   display.box(split, 61, 1, height - 91, border)
   display.box(split + 1, 106, width - split - 1, height - 136, palette.editor)
@@ -619,9 +677,18 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
       of administrationCategory: "Administration examples"
     display.label(title, split + 16, 100)
     display.label("Copy an example into a new folder.", split + 294, 139, secondary)
+  elif state.activePreview:
+    if previewError.len > 0:
+      display.setClip(split + 20, sourceTop, width - split - 30, 65)
+      display.label(windowTitle(state.previewPath), split + 24, sourceTop + 10)
+      display.label(windowTitle(previewError), split + 24, sourceTop + 38, errorInk)
+      display.resetClip()
+    else:
+      display.render(preview, state.area())
   elif state.files.len > 0:
     display.render(state.views[state.active], state.files[state.active].document,
-                   state.area(), state.editing, state.composition)
+                   state.area(), state.editing, state.composition,
+                   state.files[state.active].relativePath.toLowerAscii.endsWith(".nim"))
   elif state.project.kind == folderSource:
     display.label("Open a Nim file from the project panel.", split + 24, 140, secondary)
   elif state.project.kind == packageSource:
@@ -679,7 +746,8 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     let status = case state.project.kind
       of missingSource: "Ready"
       of folderSource:
-        if state.files.len == 0: "No source file open"
+        if state.activePreview: state.previewPath & "  |  Preview"
+        elif state.files.len == 0: "No source file open"
         else:
           let file = state.files[state.active]
           let caret = file.document.selection().caret
@@ -703,11 +771,11 @@ proc closeTab(state: var Workspace; index: int) =
   if index < state.active: dec state.active
   state.active = max(0, min(state.active, state.files.high))
   state.focus = min(state.focus, state.actions().high)
-  state.editing = state.files.len > 0
+  state.editing = not state.activePreview and state.files.len > 0
   state.composition = ""
 
 proc hasEditor(state: Workspace): bool =
-  state.files.len > 0 and not state.showExamples and not state.showHelp
+  state.files.len > 0 and not state.activePreview and not state.showExamples and not state.showHelp
 
 proc requestCompletion(state: var Workspace) =
   let document = state.files[state.active].document
@@ -730,8 +798,28 @@ proc editorShortcut(state: var Workspace; key: string; shift: bool): bool =
   if key == "enter":
     state.startProject()
     return true
+  if key == "p" and state.project.kind == folderSource:
+    state.activate((quickOpen, 0, "", 0, 0, 0))
+    return true
+  if key == "w" and state.activePreview:
+    state.activate((closePreview, 0, "", 0, 0, 0))
+    return true
+  if key == "tab" and state.files.len > 1 and state.hasEditor():
+    let step = if shift: state.files.len - 1 else: 1
+    state.active = (state.active + step) mod state.files.len
+    state.composition = ""
+    return true
   if not state.hasEditor(): return false
   case key
+  of "g":
+    let value = promptText("Go to line", "Enter a line number in the current file")
+    if value.len > 0:
+      let doc = addr state.files[state.active].document
+      let line = parseInt(value)
+      if line < 1 or line > doc[].lineCount():
+        raise newException(ValueError, "Choose an existing line.")
+      doc[].moveCaret(doc[].lineStart(line - 1))
+      state.editing = true
   of "space":
     if not state.editing: return false
     state.requestCompletion()
@@ -799,11 +887,15 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
   if initial.len > 0: state.tryOpenProject(initial)
   let display = openDisplay("NeoMink", width, height, true)
   defer: display.close()
+  var preview: ResourcePreview
+  var previewKey, previewError: string
+  var previewRevision = -1
+  defer: preview.release(display)
   defer: state.run.finish()
   display.enableProjectDrop()
   if icon.len > 0: display.setWindowIcon(icon.cstring)
   display.setTextInput(state.editing or state.commandFocused)
-  display.render(state, state.actions(), version)
+  display.render(state, state.actions(), version, preview, previewError)
   var selecting = false
   var clickAnchor = 0
   var resizing = false
@@ -813,6 +905,9 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
     var chosen = -1
     var dropped = ""
     var redraw = state.run.poll()
+    if state.previewPlaying and not preview.playing():
+      state.previewPlaying = false
+      redraw = true
     while true:
       let (kind, key) = display.nextEvent()
       if kind == none: break
@@ -940,8 +1035,8 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         break
     if dropped.len > 0:
       state.suggestions.setLen(0)
-      if state.project.kind == folderSource and dropped.splitFile.ext == ".nim" and
-          dropped.extractFilename != "main.nim":
+      if state.project.kind == folderSource and fileExists(dropped) and
+          absolutePath(dropped).isRelativeTo(state.root) and locateProject(dropped).kind == missingSource:
         try: state.selectFile(dropped)
         except CatchableError as err: state.error = err.msg
       else:
@@ -964,6 +1059,8 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       let editorBounds = state.area()
       let inEditor = pointer.inside and pointer.x >= editorBounds.x.float and
         pointer.y >= editorBounds.y.float and pointer.y < (editorBounds.y + editorBounds.height).float
+      if state.activePreview and inEditor and display.wheelY() != 0:
+        preview.scroll(int(display.wheelY() * 3), max(1, (editorBounds.height - 76) div rowHeight))
       if state.hasEditor() and inEditor and not resizing:
         let document = addr state.files[state.active].document
         let view = addr state.views[state.active]
@@ -1003,8 +1100,26 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       if chosen >= 0:
         state.suggestions.setLen(0)
         state.focus = chosen
-        state.activate(actions[chosen])
+        if actions[chosen].kind == playPreview:
+          if not preview.toggleAudio(): state.error = "Could not play this audio preview."
+          else: state.error = ""
+          state.previewPlaying = preview.playing()
+        else:
+          state.activate(actions[chosen])
     if redraw:
+      let requested = if state.previewPath.len > 0: state.root / state.previewPath else: ""
+      if requested != previewKey or previewRevision != state.previewRevision:
+        previewRevision = state.previewRevision
+        state.previewPlaying = false
+        preview.release(display)
+        previewError = ""
+        previewKey = requested
+        if requested.len > 0:
+          try:
+            preview = if state.previewBinary: openBytes(state.root, state.previewPath)
+                      else: loadPreview(display, state.root, state.previewPath)
+          except CatchableError as err:
+            previewError = err.msg
       display.setTextInput(state.editing or state.commandFocused)
-      display.render(state, state.actions(), version)
+      display.render(state, state.actions(), version, preview, previewError)
     sleep(16)

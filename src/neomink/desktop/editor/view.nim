@@ -109,7 +109,7 @@ proc reposition*(doc: var Document; key: string; extended: bool; rows: int) =
   doc.moveCaret(target, extended)
 
 proc render*(display: ptr Display; view: EditorView; doc: Document; area: EditorArea;
-             active: bool; composition: string) =
+             active: bool; composition: string; nimSyntax = true) =
   display.setClip(area.x, area.y, area.width, area.height)
   let (first, last) = doc.selectionBounds()
   let caret = doc.selection().caret
@@ -141,21 +141,22 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
       display.fill([(textX.float + min(beginX, endX)).cfloat, y.cfloat,
                     max(4.0, abs(endX - beginX)).cfloat, rowHeight.cfloat], palette.selection)
     display.drawCode(shown.text, textX, y, ink)
-    for token in shown.text.lexemes():
-      if token.kind == plain: continue
-      let color = case token.kind
-        of keyword: (if lightEnabled: [48.cint, 76, 140, 255] else: [165.cint, 190, 249, 255])
-        of literal: (if lightEnabled: [43.cint, 99, 60, 255] else: [167.cint, 216, 164, 255])
-        of comment: secondary
-        of number: (if lightEnabled: [119.cint, 78, 0, 255] else: [243.cint, 200, 132, 255])
-        of plain: ink
-      let x = textX + int(codeCursorX(shown.text, token.first))
-      let endX = textX + int(codeCursorX(shown.text, token.last))
-      let insideSelection = first < last and x < textX + int(shown.xAt(last)) and
-                            endX > textX + int(shown.xAt(first))
-      if not insideSelection and endX > x:
-        display.fill([x.cfloat, y.cfloat, (endX - x).cfloat, rowHeight.cfloat], lineColor)
-        display.drawCode(shown.text[token.first..<token.last], x, y, color)
+    if nimSyntax:
+      for token in shown.text.lexemes():
+        if token.kind == plain: continue
+        let color = case token.kind
+          of keyword: (if lightEnabled: [48.cint, 76, 140, 255] else: [113.cint, 196, 255, 255])
+          of literal: (if lightEnabled: [43.cint, 99, 60, 255] else: [166.cint, 234, 137, 255])
+          of comment: secondary
+          of number: (if lightEnabled: [119.cint, 78, 0, 255] else: [255.cint, 182, 97, 255])
+          of plain: ink
+        let x = textX + int(codeCursorX(shown.text, token.first))
+        let endX = textX + int(codeCursorX(shown.text, token.last))
+        let insideSelection = first < last and x < textX + int(shown.xAt(last)) and
+                              endX > textX + int(shown.xAt(first))
+        if not insideSelection and endX > x:
+          display.fill([x.cfloat, y.cfloat, (endX - x).cfloat, rowHeight.cfloat], lineColor)
+          display.drawCode(shown.text[token.first..<token.last], x, y, color)
     if active and line == current and caret >= shown.sourceOffsets[0] and caret <= shown.sourceOffsets[^1]:
       let x = textX + int(shown.xAt(caret))
       display.fill([x.cfloat, y.cfloat, 1.cfloat, 17.cfloat], accent)

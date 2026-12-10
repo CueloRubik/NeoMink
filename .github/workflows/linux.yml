@@ -2,7 +2,7 @@ name: Linux runtime
 
 on:
   push:
-    branches: [main, development, 'pre-alpha-*', 'alpha-*', 'beta-*', 'rc-*', '1.1.0', '1.1.1', '1.1.0-*']
+    branches: [main, development, 'pre-alpha-*', 'alpha-*', 'beta-*', 'rc-*', '1.1.0', '1.1.1', '1.1.2', '1.1.0-*']
     tags: ['v*']
   pull_request:
     branches: [main, development]
@@ -84,11 +84,12 @@ jobs:
       - name: Verify X11 launcher and runtime
         if: success() || failure()
         run: |
-          timeout --kill-after=10s 210s xvfb-run -a -s '-screen 0 1280x800x24' bash -euc '
+          timeout --kill-after=10s 270s xvfb-run -a -s '-screen 0 1280x800x24' bash -euc '
             export SDL_VIDEODRIVER=x11
             timeout --kill-after=5s 25s bash tests/desktop.sh x11
             timeout --kill-after=5s 30s bash tests/workspace.sh
             timeout --kill-after=5s 30s bash tests/workspace-replace.sh
+            timeout --kill-after=5s 55s bash tests/workspace-resources.sh
             timeout --kill-after=5s 45s bash tests/workspace-export.sh "$RUNNER_TEMP/neomink-results/NeoMink"
             timeout --kill-after=5s 75s bash tests/foundations.sh
           '
@@ -135,7 +136,7 @@ jobs:
 
       - name: Resolve the candidate
         id: candidate
-        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'rc-') || startsWith(github.ref_name, '1.1.0-') || (github.ref_name == '1.1.0' || github.ref_name == '1.1.1') || github.ref_type == 'tag')
+        if: success() && github.event_name == 'push' && (startsWith(github.ref_name, 'alpha-') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'rc-') || startsWith(github.ref_name, '1.1.0-') || (github.ref_name == '1.1.0' || github.ref_name == '1.1.1' || github.ref_name == '1.1.2') || github.ref_type == 'tag')
         shell: bash
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -177,7 +178,7 @@ jobs:
           fi
 
       - name: Verify rollback to the previous stable release
-        if: success() && steps.candidate.outputs.version != '' && (contains(steps.candidate.outputs.version, '-rc.') || steps.candidate.outputs.version == '1.1.0' || steps.candidate.outputs.version == '1.1.1' || github.ref_type == 'tag')
+        if: success() && steps.candidate.outputs.version != '' && (contains(steps.candidate.outputs.version, '-rc.') || steps.candidate.outputs.version == '1.1.0' || steps.candidate.outputs.version == '1.1.1' || steps.candidate.outputs.version == '1.1.2' || github.ref_type == 'tag')
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.candidate.outputs.version }}
@@ -188,6 +189,7 @@ jobs:
           previous="$RUNNER_TEMP/rollback-release"
           previous_version=1.0.0
           if [[ "$VERSION" == 1.1.1 ]]; then previous_version=1.1.0; fi
+          if [[ "$VERSION" == 1.1.2 ]]; then previous_version=1.1.1; fi
           previous_archive="NeoMink-$previous_version-linux-amd64.tar.gz"
           gh release download "v$previous_version" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
             --pattern "$previous_archive" --pattern SHA256SUMS --pattern dependencies.json
