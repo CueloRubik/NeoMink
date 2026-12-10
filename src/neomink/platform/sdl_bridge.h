@@ -14,6 +14,7 @@ int neomink_confirm(const char *message, const char *action);
 int neomink_home(char **path, const char *version, const char *icon, const char *const *recent, int count);
 int neomink_template_prompt(const char *const *labels, int count);
 int neomink_path_prompt(char **selected, const char *title, const char *hint);
+int neomink_text_prompt(char **selected, const char *title, const char *hint, bool allow_empty);
 void neomink_free_path(char *path);
 enum NeoMinkEvent { NEOMINK_NONE, NEOMINK_IGNORED, NEOMINK_CLOSE, NEOMINK_FOCUS, NEOMINK_BLUR, NEOMINK_PRESS, NEOMINK_RELEASE, NEOMINK_ENTERED_TEXT, NEOMINK_EDITING_TEXT, NEOMINK_REPEAT, NEOMINK_DROP_FILE };
 void neomink_enable_project_drop(NeoMinkDisplay *display);

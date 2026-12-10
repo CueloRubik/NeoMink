@@ -38,6 +38,8 @@ proc confirmNative(message, action: cstring): cint {.importc: "neomink_confirm".
 proc homeNative(path: ptr cstring; version, icon: cstring; recent: cstringArray; count: cint): cint {.importc: "neomink_home".}
 proc templatePromptNative(labels: cstringArray; count: cint): cint {.importc: "neomink_template_prompt".}
 proc pathPromptNative(path: ptr cstring; title, hint: cstring): cint {.importc: "neomink_path_prompt".}
+proc textPromptNative(path: ptr cstring; title, hint: cstring; allowEmpty: bool): cint
+  {.importc: "neomink_text_prompt".}
 proc freeNativePath(path: cstring) {.importc: "neomink_free_path".}
 proc enableProjectDrop*(display: ptr Display) {.importc: "neomink_enable_project_drop".}
 proc nextNative(display: ptr Display; value: ptr cstring): cint {.importc: "neomink_next_event".}
@@ -226,6 +228,14 @@ proc promptText*(title, hint: string): string =
   if status == 1:
     defer: freeNativePath(path)
     result = $path
+
+proc promptReplacement*(title, hint: string): tuple[accepted: bool, text: string] =
+  var path: cstring
+  let status = textPromptNative(addr path, title.cstring, hint.cstring, true)
+  require(status >= 0)
+  if status == 1:
+    defer: freeNativePath(path)
+    return (true, $path)
 
 proc choosePath*(kind: PickerKind): string =
   var native: cstring

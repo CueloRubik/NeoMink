@@ -316,7 +316,7 @@ static void append_path(char *path, size_t capacity, const char *text)
         SDL_memcpy(path + length, text, added + 1);
 }
 
-int neomink_path_prompt(char **selected, const char *title, const char *hint)
+int neomink_text_prompt(char **selected, const char *title, const char *hint, bool allow_empty)
 {
     *selected = NULL;
     NeoMinkDisplay *display = neomink_open(title, 720, 182, false);
@@ -370,7 +370,7 @@ int neomink_path_prompt(char **selected, const char *title, const char *hint)
                 result = 0;
                 goto finished;
             case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER:
-                if (!path[0]) break;
+                if (!allow_empty && !path[0]) break;
                 *selected = SDL_strdup(path);
                 if (*selected) result = 1;
                 else SDL_OutOfMemory();
@@ -403,6 +403,11 @@ finished:
     neomink_close(display);
     if (result < 0) SDL_SetError("%s", error);
     return result;
+}
+
+int neomink_path_prompt(char **selected, const char *title, const char *hint)
+{
+    return neomink_text_prompt(selected, title, hint, false);
 }
 
 void neomink_free_path(char *path)

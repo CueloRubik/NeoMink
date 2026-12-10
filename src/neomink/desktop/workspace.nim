@@ -137,6 +137,25 @@ proc findSelection(state: var Workspace) =
   else:
     state.error = "No matching text."
 
+proc replaceSelection(state: var Workspace) =
+  let query = promptText("Find to replace", "Enter the exact text to find")
+  if query.len == 0: return
+  let document = addr state.files[state.active].document
+  let original = document[].selection()
+  if not document[].findNext(query):
+    state.error = "No matching text."
+    return
+  let replacement = promptReplacement("Replace match", "Enter new text, or leave blank to remove the match")
+  if not replacement.accepted:
+    document[].select(original.anchor, original.caret)
+    return
+  if not document[].insert(replacement.text):
+    document[].select(original.anchor, original.caret)
+    state.error = "The replacement is invalid or exceeds the source file limit."
+    return
+  state.views[state.active].ensureCaret(document[], state.area())
+  state.editing = true
+
 proc tryOpenProject(state: var Workspace; path: string) =
   state.error = ""
   try: state.openProject(path)
@@ -517,6 +536,7 @@ proc editorShortcut(state: var Workspace; key: string; shift: bool): bool =
       for file in state.files.mitems: file.writeSource(state.root)
     else: state.files[state.active].writeSource(state.root)
   of "f": state.findSelection()
+  of "h": state.replaceSelection()
   of "w": state.closeTab()
   of "r": state.reloadSource()
   of "home", "end":

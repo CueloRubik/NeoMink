@@ -46,7 +46,6 @@ int editor_replace_source(int directory, const char *staged, const char *name, c
 
 #include <dirent.h>
 #include <errno.h>
-#include <string.h>
 
 int editor_create_folder(int directory, const char *name)
 {
@@ -141,7 +140,7 @@ static int copy_entry(int parent, const char *name, int destination, const char 
                             if (errno) result = -1;
                             break;
                         }
-                        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
+                        if (entry->d_name[0] == '.') continue;
                         if (copy_entry(source, entry->d_name, target_dir, entry->d_name,
                                        entries, remaining, depth + 1) != 0) {
                             result = -1;

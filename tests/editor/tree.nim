@@ -9,6 +9,7 @@ proc test() =
   newFolder(root, "assets/nested")
   writeFile(root / "assets" / "nested" / "tex.txt", "asset")
   writeFile(root / ".hidden", "outside the visible tree")
+  writeFile(root / "assets" / ".hidden", "not included in an item copy")
   createSymlink(root / "assets", root / "link")
   var catalog: ProjectTree
   catalog.refresh(root)
@@ -18,6 +19,7 @@ proc test() =
 
   duplicateEntry(root, "assets", "backup")
   doAssert readFile(root / "backup/nested/tex.txt") == "asset"
+  doAssert not fileExists(root / "backup" / ".hidden")
   renameEntry(root, "backup/nested/tex.txt", "backup/texture.txt")
   doAssert not fileExists(root / "backup/nested/tex.txt")
   doAssert readFile(root / "backup/texture.txt") == "asset"
