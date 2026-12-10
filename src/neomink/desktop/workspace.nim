@@ -374,7 +374,7 @@ proc actions(state: Workspace): seq[Action] =
   result.add((openHelp, 0, "Help", 890, 12, 58))
 
   for index, caption in ["File", "Edit", "Selection", "View", "Go", "Run"]:
-    result.add((openMenu, index + 1, caption, 292 + index * 66, 43, 63))
+    result.add((openMenu, index + 1, caption, 292 + index * 66, 43, 66))
   if state.files.len > 0 and not state.activePreview and not state.showHelp:
     result.add((shortcut, 0, "Undo  ·  Ctrl+Z", 696, 43, 36))
     result.add((shortcut, 1, "Redo  ·  Ctrl+Y", 738, 43, 36))
@@ -702,8 +702,10 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
       display.label(action.label, action.x + 7, action.y + 7)
       display.resetClip()
   if tooltip.len > 0:
-    display.box(0, height - 30, 282, 30, panel)
+    display.box(0, height - 29, 174, 29, panel)
+    display.setClip(8, height - 29, 158, 29)
     display.label(tooltip, 12, height - 24, secondary)
+    display.resetClip()
 
 proc renderMenu(display: ptr Display; state: Workspace) =
   if state.menu == 0: return
