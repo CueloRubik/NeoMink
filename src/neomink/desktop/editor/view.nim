@@ -13,7 +13,7 @@ type
 
 const
   rowHeight* = 20
-  gutter = 62
+  gutter = 66
   segmentLimit = 140
 
 proc segment(doc: Document; line, left: int): VisualLine =
@@ -68,6 +68,7 @@ proc ensureCaret*(view: var EditorView; doc: Document; area: EditorArea) =
   let position = doc.selection().caret
   let line = doc.positionLine(position)
   let rows = max(1, area.height div rowHeight)
+  view.top = min(view.top, max(0, doc.lineCount() - rows))
   if line < view.top:
     view.top = line
   elif line >= view.top + rows:
@@ -115,7 +116,7 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
   let caret = doc.selection().caret
   let current = doc.positionLine(caret)
   let textX = area.x + gutter
-  display.fill([area.x.cfloat, area.y.cfloat, (gutter - 10).cfloat, area.height.cfloat], panel)
+  display.fill([area.x.cfloat, area.y.cfloat, (gutter - 10).cfloat, area.height.cfloat], editor)
   display.fill([(textX - 10).cfloat, area.y.cfloat, 1.cfloat, area.height.cfloat], border)
   for row in 0..<min(area.height div rowHeight, doc.lineCount() - view.top):
     let line = view.top + row
@@ -125,6 +126,7 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
     let digits = int(codeCursorX(lineNumber, lineNumber.len))
     let lineColor = if line == current: background else: editor
     if line == current:
+      if active: display.fill([area.x.cfloat, y.cfloat, 2.cfloat, rowHeight.cfloat], accent)
       display.fill([(textX - 9).cfloat, y.cfloat, (area.width - gutter + 9).cfloat,
                     rowHeight.cfloat], lineColor)
     display.drawCode(lineNumber, textX - 20 - digits, y,
@@ -172,3 +174,23 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
     display.fill([(area.x + area.width - 5).cfloat, (area.y + offset).cfloat,
                   3.cfloat, thumb.cfloat], border)
   display.resetClip()
+
+
+proc renderOverview*(display: ptr Display; view: EditorView; doc: Document; area: EditorArea) =
+  let total = doc.lineCount()
+  let rows = max(1, area.height div rowHeight)
+  display.fill([area.x.cfloat, area.y.cfloat, area.width.cfloat, area.height.cfloat], panel)
+  display.fill([area.x.cfloat, area.y.cfloat, 1.cfloat, area.height.cfloat], border)
+  let mapRows = min(total, max(1, area.height div 3))
+  let span = max(1, area.height - 8)
+  for row in 0..<mapRows:
+    let line = row * total div mapRows
+    let length = min(56, doc.lineEnd(line) - doc.lineStart(line))
+    if length == 0: continue
+    let y = area.y + 4 + row * span div mapRows
+    let tint = if line >= view.top and line < view.top + rows: secondary else: border
+    display.fill([(area.x + 7).cfloat, y.cfloat, length.cfloat, 2.cfloat], tint)
+  if total > rows:
+    let thumb = max(14, span * rows div total)
+    let y = area.y + 4 + (span - thumb) * view.top div max(1, total - rows)
+    display.roundedRect(area.x + area.width - 6, y, 3, thumb, 1, accent)

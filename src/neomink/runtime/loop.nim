@@ -52,6 +52,7 @@ proc runProject*(project: Project; applicationId = ""; icon = "") =
     putEnv("SDL_APP_ID", "neomink-" & applicationId)
   game.display = openDisplay(settings.title, settings.width, settings.height, settings.resizable)
   defer: game.display.close()
+  game.display.setSmoothing(not settings.pixelGraphics)
   if icon.len != 0: game.display.setWindowIcon(icon.cstring)
   defer: game.clearTextures()
   defer: game.clearFonts()
@@ -76,11 +77,13 @@ proc runProject*(project: Project; applicationId = ""; icon = "") =
     script.invoke(update, dt)
     if game.quitRequested:
       break
+    game.display.beginFrame()
     game.display.clear([0.cint, 0.cint, 0.cint, 255.cint])
     game.display.resetClip()
     game.phase = drawing
     script.invoke(draw)
     if game.quitRequested:
+      game.display.resolveFrame()
       break
     game.display.present()
     let remaining = (start + framePeriod - getMonoTime()).inNanoseconds

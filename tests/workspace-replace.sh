@@ -50,7 +50,7 @@ for attempt in {1..100}; do
     sleep 0.05
 done
 xdotool windowfocus --sync "$workspace"
-xdotool mousemove --window "$workspace" 485 27 sleep 0.12 mousedown 1 sleep 0.10 mouseup 1
+xdotool mousemove --window "$workspace" 802 72 sleep 0.12 mousedown 1 sleep 0.10 mouseup 1
 for attempt in {1..100}; do
     if grep -Fxq '# after' "$fixture/main.nim"; then break; fi
     sleep 0.05

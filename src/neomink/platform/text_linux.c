@@ -13,6 +13,7 @@ typedef struct { int x, y, width, height; } PangoRectangle;
 extern cairo_surface_t *cairo_image_surface_create(int format, int width, int height);
 extern int cairo_surface_status(cairo_surface_t *surface);
 extern void cairo_surface_destroy(cairo_surface_t *surface);
+extern void cairo_surface_set_device_scale(cairo_surface_t *surface, double x_scale, double y_scale);
 extern void cairo_surface_flush(cairo_surface_t *surface);
 extern unsigned char *cairo_image_surface_get_data(cairo_surface_t *surface);
 extern int cairo_image_surface_get_stride(cairo_surface_t *surface);
@@ -90,8 +91,9 @@ bool neomink_register_font(const char *path)
     return FcConfigAppFontAddFile(NULL, (const FcChar8 *)path);
 }
 
-static void release_entry(NeoMinkTextEntry *entry)
+static void release_entry(NeoMinkTextCache *cache, NeoMinkTextEntry *entry)
 {
+    if (cache) cache->bytes -= entry->bytes;
     if (entry->texture) SDL_DestroyTexture(entry->texture);
     SDL_free(entry->text);
     *entry = (NeoMinkTextEntry){0};
@@ -99,7 +101,7 @@ static void release_entry(NeoMinkTextEntry *entry)
 
 void neomink_text_close(NeoMinkTextCache *cache)
 {
-    for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) release_entry(&cache->entries[i]);
+    for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) release_entry(cache, &cache->entries[i]);
 }
 
 static const char *code_families[] = {"Monospace", "DejaVu Sans Mono, Monospace",
@@ -189,7 +191,7 @@ bool neomink_text_index(const char *text, int pixels, float x, int *index)
 }
 
 static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
-                       const char *text, int pixels, bool monospace, NeoMinkFont *face)
+                       const char *text, int pixels, bool monospace, NeoMinkFont *face, int requested_scale)
 {
     cairo_surface_t *probe = cairo_image_surface_create(CAIRO_A8, 1, 1);
     cairo_t *probe_context = cairo_create(probe);
@@ -208,7 +210,10 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     entry->height = SDL_max(logical.height, ink.y + ink.height) - entry->top;
     if (entry->width < 1 || entry->width > 4096 || entry->height < 1 || entry->height > 256)
         goto done;
-    mask = cairo_image_surface_create(CAIRO_A8, entry->width, entry->height);
+    const int scale = entry->width > 4096 / requested_scale ? 1 : requested_scale;
+    const int raster_width = entry->width * scale, raster_height = entry->height * scale;
+    mask = cairo_image_surface_create(CAIRO_A8, raster_width, raster_height);
+    cairo_surface_set_device_scale(mask, scale, scale);
     if (cairo_surface_status(mask) != 0) goto done;
     context = cairo_create(mask);
     cairo_move_to(context, -entry->left, -entry->top);
@@ -220,11 +225,11 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     const unsigned char *coverage = cairo_image_surface_get_data(mask);
     if (!coverage) goto done;
     const int stride = cairo_image_surface_get_stride(mask);
-    rgba = SDL_CreateSurface(entry->width, entry->height, SDL_PIXELFORMAT_RGBA32);
+    rgba = SDL_CreateSurface(raster_width, raster_height, SDL_PIXELFORMAT_RGBA32);
     if (!rgba) goto done;
-    for (int y = 0; y < entry->height; ++y) {
+    for (int y = 0; y < raster_height; ++y) {
         unsigned char *row = (unsigned char *)rgba->pixels + y * rgba->pitch;
-        for (int x = 0; x < entry->width; ++x) {
+        for (int x = 0; x < raster_width; ++x) {
             row[x * 4] = row[x * 4 + 1] = row[x * 4 + 2] = 255;
             row[x * 4 + 3] = coverage[y * stride + x];
         }
@@ -234,6 +239,8 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     entry->pixels = pixels;
     entry->monospace = monospace;
     entry->variant = monospace ? code_variant : 0;
+    entry->raster = requested_scale;
+    entry->bytes = (unsigned int)(raster_width * raster_height * 4);
     entry->face = face;
     success = entry->texture && entry->text && SDL_SetTextureBlendMode(entry->texture, SDL_BLENDMODE_BLEND);
 done:
@@ -244,7 +251,7 @@ done:
     cairo_destroy(probe_context);
     cairo_surface_destroy(probe);
     if (!success) {
-        release_entry(entry);
+        release_entry(NULL, entry);
         return SDL_SetError("Could not render the Unicode label");
     }
     return true;
@@ -254,10 +261,11 @@ static bool draw_label(SDL_Renderer *renderer, NeoMinkTextCache *cache, const ch
                        float x, float y, int pixels, SDL_Color color, bool monospace, NeoMinkFont *face)
 {
     if (!*text) return true;
+    const int raster_scale = SDL_clamp(cache->raster_scale, 1, 2);
     NeoMinkTextEntry *entry = NULL;
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) {
         NeoMinkTextEntry *candidate = &cache->entries[i];
-        if (candidate->text && candidate->pixels == pixels &&
+        if (candidate->text && candidate->pixels == pixels && candidate->raster == raster_scale &&
             candidate->monospace == monospace && candidate->face == face &&
             candidate->variant == (monospace ? code_variant : 0) && SDL_strcmp(candidate->text, text) == 0) {
             entry = candidate;
@@ -266,8 +274,13 @@ static bool draw_label(SDL_Renderer *renderer, NeoMinkTextCache *cache, const ch
     }
     if (!entry) {
         entry = &cache->entries[cache->next++ % NEOMINK_TEXT_SLOTS];
-        release_entry(entry);
-        if (!make_entry(renderer, entry, text, pixels, monospace, face)) return false;
+        release_entry(cache, entry);
+        if (!make_entry(renderer, entry, text, pixels, monospace, face, raster_scale)) return false;
+        cache->bytes += entry->bytes;
+        for (unsigned int offset = 0; cache->bytes > 16 * 1024 * 1024 && offset < NEOMINK_TEXT_SLOTS; ++offset) {
+            NeoMinkTextEntry *old = &cache->entries[(cache->next + offset) % NEOMINK_TEXT_SLOTS];
+            if (old != entry) release_entry(cache, old);
+        }
     }
     const SDL_FRect dst = {x + entry->left, y + entry->top, entry->width, entry->height};
     return SDL_SetTextureColorMod(entry->texture, color.r, color.g, color.b) &&
@@ -307,5 +320,5 @@ bool neomink_label_font(SDL_Renderer *renderer, NeoMinkTextCache *cache, NeoMink
 void neomink_forget_font(NeoMinkTextCache *cache, NeoMinkFont *face)
 {
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i)
-        if (cache->entries[i].face == face) release_entry(&cache->entries[i]);
+        if (cache->entries[i].face == face) release_entry(cache, &cache->entries[i]);
 }

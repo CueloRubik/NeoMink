@@ -6,7 +6,7 @@ NeoMink uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use 
 
 Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace opens `main.nim` in Minkify and lists recently opened projects. Use **Open source** to open another Nim file, or **New source** to create a file inside the project. **Examples** opens a separate library organized by category. Select a lesson to read its source and guide. To edit an example or use its assets in a project, choose **Save a copy…**.
 
-Use Ctrl+S to save, Ctrl+F to find text, Ctrl+H to replace a match and Ctrl+W to close a tab. F6 switches between editing and toolbar navigation. When the toolbar has focus, Tab moves between controls and Enter activates the focused control. If an external program changes a file, use **Reload** after deciding what to do with your unsaved edits.
+Use Ctrl+S to save, Ctrl+F to find text, Ctrl+H to replace a match and Ctrl+W to close a tab. Use Ctrl+P to search file names and paths in the current project. Use the arrow keys to select a match and Enter to open it. Click the overview strip beside the editor to jump within long files. F6 switches between editing and toolbar navigation. When the toolbar has focus, Tab moves between controls and Enter activates the focused control. If an external program changes a file, use **Reload** after deciding what to do with your unsaved edits.
 
 Use `mink check <project>` to validate the project layout or run `mink run --trusted <project>` when you are ready to execute your own or reviewed code.
 
@@ -20,7 +20,11 @@ Set `"resizable": true` in the project manifest to let users resize the window. 
 
 ## Smooth drawing
 
-Use `mink.strokeLine(x, y, x2, y2, width, r, g, b, a)` in `draw` for antialiased lines. Coordinates and width use logical canvas units. Call `mink.setTextureFilter(texture, true)` in `load` or `update` to interpolate between texture pixels when scaling. The default nearest-neighbor filtering preserves sharp pixel art. Leave padding between sprites in an atlas when using linear filtering.
+Mink renders eligible scenes to a canvas at up to 2× resolution and filters the result into the window. Shapes and sprites share the same logical coordinates, pointer positions and drawing order. The extra RGBA target uses at most 16 MiB. Large canvases use a smaller scale when possible, and renderers without render-target support draw directly.
+
+Set `"graphics": "pixel"` in `neomink.json` to use direct rendering for pixel art. Texture sampling stays nearest-neighbor unless you call `mink.setTextureFilter(texture, true)` in `load` or `update`. Leave padding between atlas sprites that use linear sampling.
+
+Use `mink.fillCircle(x, y, radius, r, g, b, a)` for filled circles and `mink.strokeLine(x, y, x2, y2, width, r, g, b, a)` for lines in `draw`. To compare modes interactively, open **Graphics Lab** on the welcome screen or in **View**. Press **P** to freeze the scene and **Space** to switch rendering modes. Use `mink.setSmoothGraphics(enabled)` in `load`, `update` or an input callback to make the same switch in your project.
 
 ## Naming and migration
 

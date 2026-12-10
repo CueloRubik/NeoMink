@@ -79,7 +79,10 @@ control_key End
 xdotool key Return
 xdotool type --delay 25 --clearmodifiers '# second save'
 xdotool key Return
-xdotool mousemove --window "$window" 485 27 click 1
+# The right-hand toolbar follows the drawable size.
+xdotool windowsize "$window" 1120 700
+sleep 0.25
+xdotool mousemove --window "$window" 962 72 click 1
 for attempt in {1..100}; do
     if grep -q 'second save' "$project/main.nim"; then break; fi
     sleep 0.05
@@ -87,9 +90,11 @@ done
 grep -Fx '# second save' "$project/main.nim"
 grep -Fx '# edited in Minkify' "$project/main.nim"
 # The command prompt uses the project as its working directory and preserves quoted arguments.
-xdotool mousemove --window "$window" 672 27 click 1
+xdotool windowsize "$window" 960 620
+sleep 0.25
+xdotool mousemove --window "$window" 508 72 click 1
 sleep 0.15
-xdotool mousemove --window "$window" 350 434 click 1
+xdotool mousemove --window "$window" 383 435 click 1
 sleep 0.15
 xdotool mousemove --window "$window" 375 571 click 1
 sleep 0.15
@@ -113,9 +118,15 @@ assert json.loads(Path(sys.argv[1]).read_text()) == sys.argv[2:]
 PY
 
 open_workspace
+xdotool mousemove --window "$window" 243 465 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+lab="$(timeout 10s xdotool search --sync --onlyvisible --name '^NeoMink Graphics Lab$' | head -n 1)"
+xdotool windowfocus --sync "$lab"
+xdotool sleep 0.3 key p space sleep 0.2 key Escape
+xdotool windowfocus --sync "$window"
+sleep 0.2
 # Opening the catalog and preview must leave the welcome window and recent history intact.
 cp "$XDG_CONFIG_HOME/neomink/recent-projects.json" "$fixture/recents-before"
-xdotool mousemove --window "$window" 490 254 click 1
+xdotool mousemove --window "$window" 385 387 click 1
 catalog="$(timeout 10s xdotool search --sync --onlyvisible --name '^NeoMink Examples$' | head -n 1)"
 xdotool windowfocus --sync "$catalog"
 sleep 0.2
@@ -132,7 +143,7 @@ sleep 0.2
 cmp "$fixture/recents-before" "$XDG_CONFIG_HOME/neomink/recent-projects.json"
 xdotool mousemove --window "$example" 185 70 click 1
 xdotool key Page_Down
-xdotool mousemove --window "$example" 740 70 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+xdotool mousemove --window "$example" 806 70 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
 prompt="$(timeout 10s xdotool search --sync --onlyvisible --name '^Save example copy$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type "$fixture/example-copy"

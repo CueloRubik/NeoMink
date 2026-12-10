@@ -6,9 +6,11 @@
 struct NeoMinkDisplay {
     SDL_Window *window;
     SDL_Renderer *renderer;
+    SDL_Texture *scene;
+    float scene_scale_x, scene_scale_y;
     NeoMinkTextCache text;
     int logical_width, logical_height;
-    bool focused, pointer_inside, text_enabled, project_drop;
+    bool focused, pointer_inside, text_enabled, project_drop, smooth;
     SDL_Keymod modifiers;
     float mouse_x, mouse_y;
     float wheel_x, wheel_y;
@@ -22,6 +24,11 @@ static void release_video(void)
 {
     if (open_displays == 0) SDL_Quit();
     else SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
+static void window_text_density(NeoMinkDisplay *display)
+{
+    display->text.raster_scale = SDL_GetWindowPixelDensity(display->window) >= 1.5f ? 2 : 1;
 }
 
 static void clear_pointer(NeoMinkDisplay *display)
@@ -58,7 +65,7 @@ NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resi
         return NULL;
     }
     ++open_displays;
-    SDL_WindowFlags flags = resizable ? SDL_WINDOW_RESIZABLE : 0;
+    SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | (resizable ? SDL_WINDOW_RESIZABLE : 0);
     if (!SDL_CreateWindowAndRenderer(title, width, height, flags,
                                      &display->window, &display->renderer) ||
         !SDL_SetRenderLogicalPresentation(display->renderer, width, height,
@@ -72,6 +79,7 @@ NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resi
     }
     display->logical_width = width;
     display->logical_height = height;
+    window_text_density(display);
     display->focused = (SDL_GetWindowFlags(display->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
     if (SDL_GetMouseFocus() == display->window) {
         float x, y;
@@ -86,6 +94,74 @@ void neomink_maximize(NeoMinkDisplay *display)
     SDL_MaximizeWindow(display->window);
 }
 
+bool neomink_workspace_size(NeoMinkDisplay *display, int *width, int *height)
+{
+    int w, h;
+    if (!SDL_GetWindowSize(display->window, &w, &h)) return false;
+    w = SDL_max(920, w);
+    h = SDL_max(580, h);
+    if ((w != display->logical_width || h != display->logical_height) &&
+        !SDL_SetRenderLogicalPresentation(display->renderer, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+        return false;
+    display->logical_width = *width = w;
+    display->logical_height = *height = h;
+    window_text_density(display);
+    return true;
+}
+
+void neomink_set_smoothing(NeoMinkDisplay *display, bool enabled)
+{
+    display->smooth = enabled;
+    if (!enabled || display->scene) return;
+    /* Aim for 2× while keeping the additional RGBA target within 16 MiB.
+       At sizes where the budget provides little gain, render directly. */
+    const float width = display->logical_width, height = display->logical_height;
+    const float budget = SDL_sqrtf((4.f * 1024 * 1024) / (width * height));
+    const float texture_limit = 4096.f / SDL_max(width, height);
+    const float scale = SDL_min(2.f, SDL_min(budget, texture_limit));
+    if (scale < 1.25f) return;
+    const int w = (int)(width * scale), h = (int)(height * scale);
+    if (w * h > 4 * 1024 * 1024) return;
+    SDL_Texture *scene = SDL_CreateTexture(display->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                           SDL_TEXTUREACCESS_TARGET, w, h);
+    if (!scene) return;
+    if (!SDL_SetTextureBlendMode(scene, SDL_BLENDMODE_NONE) ||
+        !SDL_SetTextureScaleMode(scene, SDL_SCALEMODE_LINEAR)) {
+        SDL_DestroyTexture(scene);
+        return;
+    }
+    display->scene = scene;
+    display->scene_scale_x = w / width;
+    display->scene_scale_y = h / height;
+}
+
+bool neomink_smoothing_active(NeoMinkDisplay *display)
+{
+    return display->smooth && display->scene;
+}
+
+bool neomink_begin_frame(NeoMinkDisplay *display)
+{
+    if (!neomink_smoothing_active(display)) {
+        window_text_density(display);
+        return true;
+    }
+    display->text.raster_scale = 2;
+    return SDL_SetRenderTarget(display->renderer, display->scene) &&
+           SDL_SetRenderLogicalPresentation(display->renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) &&
+           SDL_SetRenderScale(display->renderer, display->scene_scale_x, display->scene_scale_y);
+}
+
+bool neomink_resolve_frame(NeoMinkDisplay *display)
+{
+    if (!display->scene || !SDL_GetRenderTarget(display->renderer)) return true;
+    const SDL_FRect destination = {0, 0, display->logical_width, display->logical_height};
+    return SDL_SetRenderTarget(display->renderer, NULL) &&
+           SDL_SetRenderDrawColor(display->renderer, 0, 0, 0, 255) &&
+           SDL_RenderClear(display->renderer) &&
+           SDL_RenderTexture(display->renderer, display->scene, NULL, &destination);
+}
+
 void neomink_set_window_icon(NeoMinkDisplay *display, const char *path)
 {
     neomink_home_logo(display->window, NULL, path);
@@ -94,6 +170,7 @@ void neomink_set_window_icon(NeoMinkDisplay *display, const char *path)
 void neomink_close(NeoMinkDisplay *display)
 {
     neomink_text_close(&display->text);
+    if (display->scene) SDL_DestroyTexture(display->scene);
     if (display->renderer) SDL_DestroyRenderer(display->renderer);
     if (display->window) SDL_DestroyWindow(display->window);
     SDL_free(display);
@@ -670,9 +747,34 @@ bool neomink_stroke(NeoMinkDisplay *display, float x, float y, float x2, float y
     return SDL_RenderGeometry(display->renderer, NULL, vertices, 8, indices, 18);
 }
 
+bool neomink_circle(NeoMinkDisplay *display, float x, float y, float radius,
+                     int r, int g, int b, int a)
+{
+    const int segments = SDL_clamp((int)(6.f * SDL_sqrtf(radius)), 12, 128);
+    const SDL_FColor solid = {r / 255.f, g / 255.f, b / 255.f, a / 255.f};
+    const SDL_FColor transparent = {solid.r, solid.g, solid.b, 0};
+    /* Direct rendering uses a one-pixel coverage ramp. The supersampled
+       canvas averages the edge during presentation. */
+    const float fringe = SDL_GetRenderTarget(display->renderer) ? 0.5f : 1.f;
+    const float inner = SDL_max(0.f, radius - fringe * 0.5f);
+    const float outer = radius + fringe * 0.5f;
+    SDL_Vertex vertices[1 + 2 * 128] = {{{x, y}, solid, {0, 0}}};
+    int indices[9 * 128];
+    for (int i = 0; i < segments; ++i) {
+        const float angle = i * (6.28318530718f / segments);
+        const float dx = SDL_cosf(angle), dy = SDL_sinf(angle);
+        const int p = 1 + 2 * i, q = 1 + 2 * ((i + 1) % segments);
+        vertices[p] = (SDL_Vertex){{x + dx * inner, y + dy * inner}, solid, {0, 0}};
+        vertices[p + 1] = (SDL_Vertex){{x + dx * outer, y + dy * outer}, transparent, {0, 0}};
+        const int faces[] = {0, p, q, p, p + 1, q + 1, p, q + 1, q};
+        SDL_memcpy(indices + 9 * i, faces, sizeof(faces));
+    }
+    return SDL_RenderGeometry(display->renderer, NULL, vertices, 1 + 2 * segments, indices, 9 * segments);
+}
+
 bool neomink_present(NeoMinkDisplay *display)
 {
-    return SDL_RenderPresent(display->renderer);
+    return neomink_resolve_frame(display) && SDL_RenderPresent(display->renderer);
 }
 
 static SDL_Texture *upload_texture(NeoMinkDisplay *display, int w, int h, void *pixels,
@@ -735,6 +837,11 @@ static bool draw_text(NeoMinkDisplay *display, const char *text, float x, float 
 bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale)
 {
     return draw_text(display, text, x, y, scale * 12, false);
+}
+
+bool neomink_ui_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels)
+{
+    return draw_text(display, text, x, y, pixels, false);
 }
 
 bool neomink_code_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels)

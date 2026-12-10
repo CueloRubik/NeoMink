@@ -211,6 +211,26 @@ proc strokeLine*(session: Session; args: VmArgs) =
   if width > 0:
     session.display.strokeLine(coords[0], coords[1], coords[2], coords[3], width, rgba)
 
+proc setSmoothGraphics*(session: Session; enabled: bool) =
+  session.requirePhase("mink.setSmoothGraphics", {loading, updating, handlingInput})
+  session.display.setSmoothing(enabled)
+
+proc smoothGraphicsActive*(session: Session): bool =
+  session.requirePhase("mink.smoothGraphicsActive", live)
+  session.display.smoothingActive()
+
+proc fillCircle*(session: Session; args: VmArgs) =
+  session.requirePhase("mink.fillCircle", {drawing})
+  let x = args.getFloat(0)
+  let y = args.getFloat(1)
+  let radius = args.getFloat(2)
+  if classify(x) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576 or
+      classify(y) in {fcNan, fcInf, fcNegInf} or abs(y) > 1_048_576 or
+      classify(radius) in {fcNan, fcInf, fcNegInf} or radius < 0 or radius > 4096:
+    raise newException(GameError, "Invalid circle")
+  let rgba = color(args, 3)
+  if radius > 0: session.display.fillCircle(x, y, radius, rgba)
+
 proc checkTextureCount(session: Session) =
   if session.textures.len >= 256 or session.nextTexture == high(int):
     raise newException(GameError, "Texture count limit reached")

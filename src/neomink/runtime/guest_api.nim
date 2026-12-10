@@ -74,6 +74,12 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     session.clear(args)
   expose("fillRect"):
     session.fillRect(args)
+  expose("setSmoothGraphics"):
+    session.setSmoothGraphics(args.getInt(0) != 0)
+  expose("smoothGraphicsActive"):
+    args.setResult(session.smoothGraphicsActive())
+  expose("fillCircle"):
+    session.fillCircle(args)
   expose("strokeLine"):
     session.strokeLine(args)
   expose("loadSound"):

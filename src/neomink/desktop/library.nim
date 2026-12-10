@@ -1,7 +1,9 @@
-import std/[os, osproc]
+import std/[os, osproc, tempfiles]
 import ../platform/display
-import ./[examples, palette]
+import ./[examples, icons, palette]
 import ./editor/[document, view]
+import ../project/config
+import ../runtime/loop
 
 const categories = ["Foundations", "Shapes", "Animation", "Interfaces", "Administration"]
 
@@ -16,13 +18,22 @@ proc reapWindows*() =
 proc launchWindow*(args: openArray[string]) =
   children.add(startProcess(getAppFilename(), args = args, options = {poParentStreams}))
 
+proc graphicsLab*(icon: string) =
+  const source = staticRead("../../../examples/graphics-lab/main.nim")
+  const manifest = staticRead("../../../examples/graphics-lab/neomink.json")
+  let directory = createTempDir("neomink-graphics-lab-", "")
+  defer: removeDir(directory)
+  writeFile(directory / "main.nim", source)
+  writeFile(directory / "neomink.json", manifest)
+  runProject(loadProject(directory), icon = icon)
+
 proc action(display: ptr Display; caption: string; x, y, w: int; selected = false) =
   let pointer = display.pointer()
   let hovered = pointer.inside and pointer.x >= float(x) and pointer.x < float(x + w) and
     pointer.y >= float(y) and pointer.y < float(y + 30)
-  if selected or hovered:
-    display.roundedRect(x, y, w, 30, 6, palette.selection)
-  display.drawText(caption, float(x + 10), float(y + 7), 1, ink)
+  let fill = if selected or hovered: palette.selection else: panel
+  display.roundedRect(x, y, w, 30, 7, fill)
+  display.drawUi(caption, x + 12, y + 7, 13, ink)
 
 proc clicked(display: ptr Display; x, y, w, h: int): bool =
   let pointer = display.pointer()
@@ -39,7 +50,7 @@ proc libraryWindow*(icon: string; category = -1; lesson = -1): int =
   let preview = lesson >= 0
   let example = if preview: examplesIn(ExampleCategory(category))[lesson]
                 else: default(Example)
-  let width = if preview: 840 else: 380
+  let width = if preview: 900 else: 440
   let height = if preview: 540 else: 416
   let title = if preview: example.label & " · NeoMink Example" else: "NeoMink Examples"
   let display = openDisplay(title, width, height, preview)
@@ -58,9 +69,11 @@ proc libraryWindow*(icon: string; category = -1; lesson = -1): int =
     reapWindows()
     if redraw:
       display.clear(background)
-      display.drawText(if preview: example.label
-                       elif page < 0: "Example library"
-                       else: categories[page], 20, 15, 2, ink)
+      display.fill([0.cfloat, 0.cfloat, width.cfloat, 48.cfloat], rail)
+      display.drawIcon(libraryIcon, 24, 25, 23, accent)
+      display.drawUi(if preview: example.label
+                     elif page < 0: "Example library"
+                     else: categories[page], 44, 10, 22, ink)
       display.fill([20.cfloat, 47.cfloat, (width - 40).cfloat, 1.cfloat], border)
       if preview:
         display.action("main.nim", 12, 55, 108, not showGuide)

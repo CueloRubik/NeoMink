@@ -431,6 +431,51 @@ static void test_home_logo(const char *icon)
     SDL_Quit();
 }
 
+static Uint8 render_edge(NeoMinkDisplay *display, SDL_Renderer *renderer, bool smooth)
+{
+    neomink_set_smoothing(display, smooth);
+    assert(neomink_begin_frame(display));
+    assert(neomink_color(display, 0, 0, 0, 255));
+    assert(neomink_clear(display));
+    assert(neomink_color(display, 255, 255, 255, 255));
+    assert(neomink_fill(display, 10.5f, 8.f, 8.f, 7.f));
+    assert(neomink_circle(display, 26.25f, 12.5f, 5.25f, 255, 100, 0, 180));
+    assert(neomink_ui_text(display, "Aa", 1.f, 14.f, 8));
+    if (smooth) {
+        int width, height;
+        assert(SDL_GetCurrentRenderOutputSize(renderer, &width, &height));
+        assert(width == 64 && height == 48);
+    }
+    assert(neomink_resolve_frame(display));
+    assert(SDL_GetRenderTarget(renderer) == NULL);
+    const SDL_Rect sample = {10, 11, 1, 1};
+    SDL_Surface *pixels = SDL_RenderReadPixels(renderer, &sample);
+    if (!pixels) SDL_Log("Readback failed in %s mode: %s", smooth ? "smooth" : "direct", SDL_GetError());
+    assert(pixels);
+    Uint8 r, g, b, a;
+    assert(SDL_ReadSurfacePixel(pixels, 0, 0, &r, &g, &b, &a));
+    SDL_DestroySurface(pixels);
+    return r;
+}
+
+static void test_smoothing(void)
+{
+    NeoMinkDisplay *display = neomink_open("Smoothing test", 32, 24, false);
+    assert(display);
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    assert(windows && windows[0]);
+    SDL_Renderer *renderer = SDL_GetRenderer(windows[0]);
+    SDL_free(windows);
+    assert(renderer);
+    const Uint8 direct = render_edge(display, renderer, false);
+    const Uint8 smooth = render_edge(display, renderer, true);
+    SDL_Log("Subpixel edge coverage: direct=%u smooth=%u", direct, smooth);
+    assert(direct == 0 || direct == 255);
+    assert(smooth >= 100 && smooth <= 155);
+    assert(render_edge(display, renderer, false) == direct);
+    neomink_close(display);
+}
+
 int main(int argc, char **argv)
 {
     const bool launcher_only = argc == 2 && SDL_strcmp(argv[1], "--launcher-only") == 0;
@@ -474,6 +519,7 @@ int main(int argc, char **argv)
     test_text_geometry();
     test_clipboard();
     test_texture_region();
+    test_smoothing();
     test_mouse();
     test_gamepads();
     test_home_logo(icon);

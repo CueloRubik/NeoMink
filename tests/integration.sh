@@ -70,6 +70,7 @@ proc draw*() =
   mink.clear(10, 20, 30, 255)
   mink.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
   mink.strokeLine(-2.0, 4.0, 40.5, 24.0, 1.25, 255, 100, 80, 200)
+  mink.fillCircle(44.5, 52.0, 16.5, 180, 108, 90, 200)
   mink.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 
 proc shutdown*() =

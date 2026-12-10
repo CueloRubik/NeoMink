@@ -30,6 +30,15 @@ proc nativeFontWidth(font: ptr NativeFont; text: cstring; pixels: cint; width: p
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}
+proc workspaceSizeNative(display: ptr Display; w, h: ptr cint): bool {.importc: "neomink_workspace_size".}
+proc setSmoothing*(display: ptr Display; enabled: bool) {.importc: "neomink_set_smoothing".}
+proc smoothingActive*(display: ptr Display): bool {.importc: "neomink_smoothing_active".}
+proc beginFrameNative(display: ptr Display): bool {.importc: "neomink_begin_frame".}
+proc resolveFrameNative(display: ptr Display): bool {.importc: "neomink_resolve_frame".}
+proc circleNative(display: ptr Display; x, y, radius: cfloat; r, g, b, a: cint): bool
+  {.importc: "neomink_circle".}
+proc uiTextNative(display: ptr Display; text: cstring; x, y: cfloat; pixels: cint): bool
+  {.importc: "neomink_ui_text".}
 proc maximize*(display: ptr Display) {.importc: "neomink_maximize".}
 proc setWindowIcon*(display: ptr Display; path: cstring) {.importc: "neomink_set_window_icon".}
 proc close*(display: ptr Display) {.importc: "neomink_close".}
@@ -85,6 +94,20 @@ proc require(ok: bool) =
 proc openDisplay*(title: string; width, height: int; resizable: bool): ptr Display =
   result = openNative(title.cstring, width.cint, height.cint, resizable)
   require(result != nil)
+
+proc workspaceSize*(display: ptr Display): tuple[width, height: int] =
+  var w, h: cint
+  require workspaceSizeNative(display, addr w, addr h)
+  (int(w), int(h))
+
+proc beginFrame*(display: ptr Display) =
+  require beginFrameNative(display)
+
+proc resolveFrame*(display: ptr Display) =
+  require resolveFrameNative(display)
+
+proc fillCircle*(display: ptr Display; x, y, radius: float; color: Rgba) =
+  require circleNative(display, x.cfloat, y.cfloat, radius.cfloat, color[0], color[1], color[2], color[3])
 
 proc showNotice*(message: string; error = false) =
   require showNativeNotice(message.cstring, error)
@@ -237,6 +260,10 @@ proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; colo
   require setColor(display, color[0], color[1], color[2], color[3])
   require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))
 
+
+proc drawUi*(display: ptr Display; text: string; x, y, pixels: int; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require uiTextNative(display, text.cstring, x.cfloat, y.cfloat, pixels.cint)
 
 proc setCodeFont*(variant: cint) {.importc: "neomink_code_font", cdecl, header: "text_linux.h".}
 

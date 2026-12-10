@@ -3,18 +3,23 @@ import ../platform/[display, private_file]
 
 type Colors = object
   background, panel, editor, border, ink, secondary, accent, selection, errorInk: Rgba
+  rail, surface, actionFill, actionHover, actionInk: Rgba
 
 const
-  dark = Colors(background: [27.cint, 27, 29, 255], panel: [33.cint, 33, 36, 255],
-                editor: [22.cint, 22, 24, 255], border: [47.cint, 47, 51, 255],
-                ink: [248.cint, 247, 243, 255], secondary: [188.cint, 195, 208, 255],
-                accent: [255.cint, 132, 46, 255], selection: [57.cint, 51, 48, 255],
-                errorInk: [255.cint, 112, 124, 255])
-  light = Colors(background: [244.cint, 245, 246, 255], panel: [233.cint, 236, 239, 255],
-                 editor: [255.cint, 255, 255, 255], border: [218.cint, 220, 223, 255],
-                 ink: [37.cint, 43, 50, 255], secondary: [82.cint, 96, 109, 255],
-                 accent: [169.cint, 58, 0, 255], selection: [255.cint, 222, 194, 255],
-                 errorInk: [168.cint, 49, 49, 255])
+  dark = Colors(background: [17.cint, 24, 37, 255], panel: [23.cint, 32, 49, 255],
+                editor: [13.cint, 20, 33, 255], border: [39.cint, 53, 74, 255],
+                ink: [236.cint, 243, 253, 255], secondary: [156.cint, 175, 199, 255],
+                accent: [255.cint, 153, 113, 255], selection: [49.cint, 70, 99, 255],
+                errorInk: [255.cint, 131, 146, 255], rail: [10.cint, 16, 28, 255],
+                surface: [32.cint, 45, 66, 255], actionFill: [157.cint, 52, 35, 255],
+                actionHover: [177.cint, 65, 44, 255], actionInk: [255.cint, 249, 243, 255])
+  light = Colors(background: [235.cint, 240, 248, 255], panel: [226.cint, 233, 245, 255],
+                 editor: [249.cint, 251, 255, 255], border: [193.cint, 205, 224, 255],
+                 ink: [20.cint, 34, 55, 255], secondary: [67.cint, 87, 115, 255],
+                 accent: [156.cint, 52, 32, 255], selection: [206.cint, 222, 247, 255],
+                 errorInk: [163.cint, 40, 59, 255], rail: [216.cint, 228, 244, 255],
+                 surface: [220.cint, 230, 245, 255], actionFill: [157.cint, 52, 35, 255],
+                 actionHover: [177.cint, 65, 44, 255], actionInk: [255.cint, 249, 243, 255])
 
 var
   activePalette = dark
@@ -29,6 +34,12 @@ template secondary*: Rgba = activePalette.secondary
 template accent*: Rgba = activePalette.accent
 template selection*: Rgba = activePalette.selection
 template errorInk*: Rgba = activePalette.errorInk
+
+template rail*: Rgba = activePalette.rail
+template surface*: Rgba = activePalette.surface
+template actionFill*: Rgba = activePalette.actionFill
+template actionHover*: Rgba = activePalette.actionHover
+template actionInk*: Rgba = activePalette.actionInk
 
 proc chooseTheme(enabled: bool) =
   lightEnabled = enabled

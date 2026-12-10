@@ -6,6 +6,13 @@
 typedef struct NeoMinkDisplay NeoMinkDisplay;
 typedef struct NeoMinkFont NeoMinkFont;
 NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resizable);
+bool neomink_workspace_size(NeoMinkDisplay *display, int *width, int *height);
+void neomink_set_smoothing(NeoMinkDisplay *display, bool enabled);
+bool neomink_smoothing_active(NeoMinkDisplay *display);
+bool neomink_begin_frame(NeoMinkDisplay *display);
+bool neomink_resolve_frame(NeoMinkDisplay *display);
+bool neomink_circle(NeoMinkDisplay *display, float x, float y, float radius, int r, int g, int b, int a);
+bool neomink_ui_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels);
 void neomink_maximize(NeoMinkDisplay *display);
 void neomink_set_window_icon(NeoMinkDisplay *display, const char *path);
 void neomink_close(NeoMinkDisplay *display);

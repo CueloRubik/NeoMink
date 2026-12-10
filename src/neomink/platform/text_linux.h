@@ -4,17 +4,19 @@
 
 typedef struct NeoMinkFont NeoMinkFont;
 
-enum { NEOMINK_TEXT_SLOTS = 32 };
+enum { NEOMINK_TEXT_SLOTS = 128 };
 typedef struct {
     SDL_Texture *texture;
     char *text;
-    int pixels, width, height, left, top, variant;
+    int pixels, width, height, left, top, variant, raster;
+    unsigned int bytes;
     bool monospace;
     NeoMinkFont *face;
 } NeoMinkTextEntry;
 typedef struct {
     NeoMinkTextEntry entries[NEOMINK_TEXT_SLOTS];
-    unsigned int next;
+    unsigned int next, bytes;
+    int raster_scale;
 } NeoMinkTextCache;
 
 bool neomink_label(SDL_Renderer *renderer, NeoMinkTextCache *cache,

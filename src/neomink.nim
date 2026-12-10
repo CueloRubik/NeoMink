@@ -195,6 +195,12 @@ proc main(args: seq[string]): int =
       return launchSelection(args[1])
     except DisplayError as err:
       return fail(6, err.msg)
+  elif args == @["--graphics-lab"]:
+    try:
+      graphicsLab(launcherIcon())
+      return 0
+    except CatchableError as err:
+      return fail(6, err.msg)
   elif args == @["--example-catalog"] or (args.len == 3 and args[0] == "--example-preview"):
     try:
       if args.len == 1: return libraryWindow(launcherIcon())

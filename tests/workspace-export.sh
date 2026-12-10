@@ -31,26 +31,26 @@ xdotool windowfocus --sync "$window"
 sleep 0.3
 
 # Verify persistent preferences, then open and close the help pane offline.
-xdotool mousemove --window "$window" 845 26 click 1
+xdotool mousemove --window "$window" 921 27 click 1
 sleep 0.15
-xdotool mousemove --window "$window" 760 90 click 1
+xdotool mousemove --window "$window" 760 63 click 1
 for attempt in {1..80}; do
     if [[ -f "$XDG_CONFIG_HOME/neomink/theme" ]]; then break; fi
     sleep 0.05
 done
 grep -Fx light "$XDG_CONFIG_HOME/neomink/theme"
-xdotool mousemove --window "$window" 845 26 click 1
+xdotool mousemove --window "$window" 921 27 click 1
 sleep 0.15
-xdotool mousemove --window "$window" 760 120 click 1
+xdotool mousemove --window "$window" 760 94 click 1
 sleep 0.15
-xdotool mousemove --window "$window" 845 26 click 1
+xdotool mousemove --window "$window" 921 27 click 1
 sleep 0.15
-xdotool mousemove --window "$window" 760 180 click 1
+xdotool mousemove --window "$window" 760 154 click 1
 sleep 0.15
 grep -Fx '1 0' "$XDG_CONFIG_HOME/neomink/editor"
 xdotool key F1 sleep 0.15 key Escape
 
-xdotool mousemove --window "$window" 227 27 click 1
+xdotool mousemove --window "$window" 444 72 click 1
 prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Export project$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type --delay 18 "$fixture/Output.zip"
@@ -63,7 +63,7 @@ done
 
 xdotool windowfocus --sync "$window"
 sleep 0.25
-xdotool mousemove --window "$window" 183 27 click 1
+xdotool mousemove --window "$window" 404 72 click 1
 prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Build application$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type --delay 18 'Built App.zip'

@@ -1,0 +1,9 @@
+{
+  "neomink": "0.1.0",
+  "kind": "game",
+  "title": "NeoMink Graphics Lab",
+  "width": 760,
+  "height": 460,
+  "resizable": true,
+  "graphics": "smooth"
+}

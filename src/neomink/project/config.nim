@@ -6,7 +6,7 @@ type
     root*, entry*, title*: string
     width*, height*: int
     applicationId*, stateId*: string
-    resizable*: bool
+    resizable*, pixelGraphics*: bool
 
 const manifestLimit* = 16_384
 
@@ -71,6 +71,11 @@ proc applyManifest*(project: var Project; source, versionKey: string) =
     if config["resizable"].kind != JBool:
       raise newException(ProjectError, "resizable must be a boolean")
     project.resizable = config["resizable"].getBool
+  if config.hasKey("graphics"):
+    case config["graphics"].getStr
+    of "smooth": project.pixelGraphics = false
+    of "pixel": project.pixelGraphics = true
+    else: raise newException(ProjectError, "graphics must be smooth or pixel")
   project.title = config{"title"}.getStr
   project.width = config{"width"}.getInt
   project.height = config{"height"}.getInt
@@ -80,6 +85,7 @@ proc projectMetadata*(project: Project): JsonNode =
   let kind = if project.applicationId.len == 0: "game" else: "app"
   result = %*{"title": project.title, "kind": kind, "id": project.applicationId,
               "width": project.width, "height": project.height, "resizable": project.resizable}
+  if project.pixelGraphics: result["graphics"] = %"pixel"
   if kind == "game" and project.stateId.len != 0:
     result["id"] = %(project.stateId[5..^1])
     result["persistentState"] = %true
