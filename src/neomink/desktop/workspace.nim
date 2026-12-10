@@ -45,7 +45,7 @@ type
     openSource, showTab, saveFile, findText, reloadFile, newSource, toggleExampleCategory, runProject, stopProject, toggleConsole,
     openHelp, changeTheme, searchCatalog, exportProject, toggleTree, toggleResources,
     showTreeItem, newFolder, renameSelection, duplicateSelection, deleteSelection,
-    previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject
+    previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject, buildProject
   Action = tuple[kind: ActionKind, index: int, label: string, x, y, w: int]
 
 proc consoleLines(state: Workspace): seq[string] =
@@ -59,7 +59,7 @@ proc dirty(state: Workspace): bool =
 
 proc permitClose(state: var Workspace): bool =
   if state.run.running() and state.run.exporting:
-    state.error = "Wait for the export to finish before closing."
+    state.error = "Wait for packaging to finish before closing."
     return false
   try:
     result = not state.dirty() or confirmDiscard("Discard unsaved changes in this workspace?")
@@ -197,6 +197,23 @@ proc saveForExport(state: var Workspace) =
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
+proc startBuild(state: var Workspace) =
+  if state.run.running() or state.project.kind == missingSource: return
+  if state.dirty():
+    state.error = "Save open changes before building the project."
+    return
+  let selection = promptText("Build application", "Enter a new folder, .zip, or .deb path")
+  if selection.len == 0: return
+  let destination = absolutePath(expandTilde(selection),
+    if state.root.len > 0: state.root.parentDir else: state.project.path.parentDir)
+  let source = state.project.path
+  state.run.beginCommand(["build", source, "-o", destination], "",
+                         quoteShellCommand(["mink", "build", source, "-o", destination]))
+  state.showConsole = true
+  state.consoleOffset = 0
+  if state.files.len > 0:
+    state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
+
 proc startProject(state: var Workspace) =
   if state.run.running() or state.project.kind == missingSource: return
   if state.dirty():
@@ -267,7 +284,8 @@ proc actions(state: Workspace): seq[Action] =
     elif not state.run.running():
       result.add((runProject, 0, "Run  ·  Ctrl+Enter", 65, 12, 48))
       result.add((validateProject, 0, "Check project", 120, 12, 38))
-      result.add((exportProject, 0, "Export ZIP", 164, 12, 38))
+      result.add((buildProject, 0, "Build application", 164, 12, 38))
+      result.add((exportProject, 0, "Export ZIP", 208, 12, 38))
     result.add((toggleConsole, 0, "Console", 640, 12, 76))
     if state.showConsole:
       result.add((focusCommand, 0, "", state.sidebarSize + 8, editArea.y + editArea.height - 32,
@@ -346,8 +364,12 @@ proc activate(state: var Workspace; action: Action) =
     of focusCommand:
       state.commandFocused = true
       state.editing = false
+    of buildProject:
+      state.startBuild()
     of validateProject:
-      state.run.beginCommand(["check", state.project.path], "", "mink check " & state.project.path)
+      let source = if state.root.len > 0: "." else: state.project.path
+      state.run.beginCommand(["check", source], state.root,
+                             quoteShellCommand(["mink", "check", source]))
       state.showConsole = true
       state.consoleOffset = 0
       if state.files.len > 0:
@@ -488,6 +510,7 @@ proc iconRows(kind: ActionKind): seq[string] =
   of findText: @[".###...", "#...#..", "#...#..", "#...#..", ".###...", ".....#.", "......#"]
   of reloadFile: @["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."]
   of exportProject: @["...#...", "...##..", "#######", "...##..", "...#...", "#.....#", "#######"]
+  of buildProject: @[".#####.", "##.#.##", "#..#..#", "#######", "#.....#", "#.....#", "#######"]
   of validateProject: @["......#", ".....#.", "....#..", "#..#...", ".##...."]
   of closeSourceTab: @["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
   of newFolder: @["###....", "#..###.", "#..#..#", "#.###.#", "#..#..#", "#######"]
@@ -547,7 +570,6 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     display.box(0, 57, width, 1, border)
     display.label("NeoMink", 40, 20)
     display.drawText("Projects", 40, 115, 2, ink)
-    display.label("Create a Nim project, open one, or start from an example.", 40, 176, secondary)
     display.box(587, 95, 1, height - 151, border)
     display.label("Recent projects", 621, 117, accent)
     if state.recentPaths.len == 0:
@@ -569,12 +591,13 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
   display.box(split + 1, 106, width - split - 1, height - 136, palette.editor)
   display.box(0, height - 30, width, 1, border)
   display.label("Minkify", 12, height - 24, secondary)
-  let name = windowTitle(state.project.path.extractFilename, "NeoMink")
-  display.setClip(218, 12, 104, 29)
-  display.label(name, 220, 19, secondary)
-  display.resetClip()
-  display.label(if state.showTree: (if state.tree.resources: "Resources" else: "Project")
-                else: "Recent projects", 12, 64, secondary)
+  if state.showTree:
+    display.label(if state.tree.resources: "Assets" else: "Project", 12, 64, secondary)
+    display.setClip(65, 61, split - 73, 20)
+    display.label(windowTitle(state.project.path.extractFilename), 65, 64)
+    display.resetClip()
+  else:
+    display.label("Recent projects", 12, 64, secondary)
 
   if state.showHelp:
     let section = helpSections[state.helpPage]
@@ -616,8 +639,9 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     display.box(split + 1, y, width - split - 1, consoleHeight, panel)
     display.box(split + 1, y, width - split - 1, 1, border)
     let status = if state.run.stopping: "Stopping"
-                 elif state.run.running(): (if state.run.exporting: "Exporting" else: "Running")
-                 elif state.run.status >= 0: "Exited with status " & $state.run.status
+                 elif state.run.running(): (if state.run.exporting: "Packaging" else: "Running")
+                 elif state.run.status == 0: "Completed"
+                 elif state.run.status > 0: "Failed (exit " & $state.run.status & ")"
                  else: "Ready"
     display.label("Console  |  " & status, split + 12, y + 8, secondary)
     display.setClip(split + 8, y + 24, width - split - 16, consoleRows * consoleRowHeight)
