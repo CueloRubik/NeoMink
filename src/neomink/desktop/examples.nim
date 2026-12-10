@@ -1,11 +1,13 @@
 import std/[os, tempfiles]
 import ../project/publication
 
-type Example = tuple[label, source, guide: string]
+type
+  ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory
+  Example = tuple[label, source, guide: string, assets: seq[tuple[name, content: string]]]
 
-template example(category, folder, title: string): Example =
+template example(category, folder, title: string; files: untyped = @[]): Example =
   (title, staticRead("../../../examples/" & category & "/" & folder & "/main.nim"),
-          staticRead("../../../examples/" & category & "/" & folder & "/README.md"))
+          staticRead("../../../examples/" & category & "/" & folder & "/README.md"), files)
 
 const foundations* = [
   example("foundations", "01-first-canvas", "01 First canvas"),
@@ -31,9 +33,28 @@ const shapes* = [
   example("shapes", "18-generative-composition", "18 Generative composition"),
 ]
 
-proc createExampleCopy*(index: int; destination: string; shapesCategory = false): string =
+const animation = [
+  example("animation", "19-bounce", "19 Bounce"),
+  example("animation", "20-keyboard-motion", "20 Keyboard motion"),
+  example("animation", "21-pointer-follow", "21 Pointer follow"),
+  example("animation", "22-orbits", "22 Orbits"),
+  example("animation", "23-particles", "23 Particles"),
+  example("animation", "24-animated-sprite", "24 Animated sprite"),
+  example("animation", "25-overlap", "25 Simple collision"),
+  example("animation", "26-paddle", "26 Paddle arcade"),
+  example("animation", "27-audio-target", "27 Audio target",
+          @[(name: "blip.wav", content: staticRead("../../../examples/animation/27-audio-target/assets/blip.wav"))]),
+]
+
+proc examplesIn*(category: ExampleCategory): array[9, Example] =
+  case category
+  of foundationCategory: foundations
+  of shapeCategory: shapes
+  of animationCategory: animation
+
+proc createExampleCopy*(index: int; destination: string; category = foundationCategory): string =
   let target = absolutePath(expandTilde(destination)).normalizedPath()
-  let selected = if shapesCategory: shapes[index] else: foundations[index]
+  let selected = examplesIn(category)[index]
   let staged = createTempDir(".neomink-example-", "", target.parentDir)
   var published = false
   defer:
@@ -41,6 +62,10 @@ proc createExampleCopy*(index: int; destination: string; shapesCategory = false)
       removeDir(staged)
   writeFile(staged / "main.nim", selected.source)
   writeFile(staged / "README.md", selected.guide)
+  if selected.assets.len > 0:
+    createDir(staged / "assets")
+    for asset in selected.assets:
+      writeFile(staged / "assets" / asset.name, asset.content)
   if publishDirectory(staged.cstring, target.cstring) != 0:
     raiseOSError(osLastError(), target)
   published = true

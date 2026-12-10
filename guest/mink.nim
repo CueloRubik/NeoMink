@@ -86,6 +86,14 @@ proc loadState*(): string = discard
 proc saveState*(text: string) = discard
 proc drawText*(text: string; x, y: float; scale, r, g, b, a: int) = discard
 
+type Font* = distinct int
+const noFont* = Font(0)
+proc `==`*(a, b: Font): bool {.borrow.}
+proc loadFont*(path: string): Font = discard
+proc freeFont*(font: Font) = discard
+proc measureFont*(font: Font; text: string; pixels: int): float = discard
+proc drawFont*(font: Font; text: string; x, y: float; pixels, r, g, b, a: int) = discard
+
 proc setTextInput*(enabled: bool) = discard
 proc setTextInputArea*(x, y, w, h, cursor: int) = discard
 

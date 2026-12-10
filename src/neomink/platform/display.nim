@@ -5,13 +5,14 @@ const bridgeDir = currentSourcePath().parentDir
 {.compile: "text_linux.c".}
 {.compile: "home_linux.c".}
 {.compile: "file_dialog_linux.c".}
-{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0 -lfontconfig".}
+{.passL: "-Wl,-l:libpangocairo-1.0.so.0 -Wl,-l:libpango-1.0.so.0 -Wl,-l:libpangoft2-1.0.so.0 -Wl,-l:libcairo.so.2 -Wl,-l:libgobject-2.0.so.0 -lfontconfig".}
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
   PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
+  NativeFont* {.importc: "NeoMinkFont", header: "text_linux.h", incompleteStruct.} = object
   NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
   MouseState* = enum
     mouseHeld, mouseBegan, mouseEnded
@@ -21,6 +22,11 @@ type
   InputEvent* = tuple[kind: EventKind, value: string]
 
 proc registerFont*(path: cstring): bool {.importc: "neomink_register_font", cdecl, header: "text_linux.h".}
+
+proc loadNativeFont*(path: cstring): ptr NativeFont
+  {.importc: "neomink_load_font", cdecl, header: "text_linux.h".}
+proc nativeFontWidth(font: ptr NativeFont; text: cstring; pixels: cint; width: ptr cfloat): bool
+  {.importc: "neomink_font_width", cdecl, header: "text_linux.h".}
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}
@@ -62,6 +68,10 @@ proc drawTextNative(display: ptr Display; text: cstring; x, y: cfloat; scale: ci
   {.importc: "neomink_text".}
 proc drawCodeNative(display: ptr Display; text: cstring; x, y: cfloat; pixels: cint): bool
   {.importc: "neomink_code_text".}
+proc destroyFont*(display: ptr Display; face: ptr NativeFont)
+  {.importc: "neomink_display_free_font".}
+proc drawFontNative(display: ptr Display; face: ptr NativeFont; text: cstring;
+                    x, y: cfloat; pixels: cint): bool {.importc: "neomink_font_text".}
 {.pop.}
 
 proc require(ok: bool) =
@@ -225,3 +235,13 @@ proc choosePath*(kind: PickerKind): string =
     of openTextFile: promptText("Open text file", "Enter the absolute path of a text file")
     of saveTextFile: promptText("Export text file", "Enter the absolute path of a new text file")
     of nimSourceFile: promptText("Open Nim source", "Enter the path of a .nim file in this project")
+
+proc fontWidth*(font: ptr NativeFont; text: string; pixels: int): float =
+  var width: cfloat
+  require nativeFontWidth(font, text.cstring, pixels.cint, addr width)
+  width.float
+
+proc drawFont*(display: ptr Display; font: ptr NativeFont; text: string;
+               x, y: float; pixels: int; color: Rgba) =
+  require setColor(display, color[0], color[1], color[2], color[3])
+  require drawFontNative(display, font, text.cstring, x.cfloat, y.cfloat, pixels.cint)

@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0 Alpha.3
+
+El escritorio ejecuta proyectos con confirmación de confianza, captura la salida y permite detener el proceso. Minkify añade resaltado léxico y sugerencias. El SDK incorpora fuentes de proyecto y el catálogo suma nueve ejemplos de animación. Véanse las [notas de Alpha.3](releases/1.1.0-alpha.3.md).
+
 ## 1.1.0 Alpha.2
 
 Minkify incorpora edición UTF-8, pestañas, búsqueda y guardado seguro de archivos Nim. El catálogo incluye nueve ejemplos de formas. Las [notas de Alpha.2](releases/1.1.0-alpha.2.md) documentan los controles y la verificación. Alpha.3 añade ejecución y consola al escritorio.

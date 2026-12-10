@@ -11,6 +11,9 @@ type
   TextureEntry = object
     native: ptr NativeTexture
     width, height, bytes: int
+  ProjectFont = object
+    native: ptr NativeFont
+    path: string
   Session* = ref object
     display*: ptr Display
     pads: ptr Gamepads
@@ -25,6 +28,8 @@ type
     jsonStore: JsonStore
     textures: Table[int, TextureEntry]
     nextTexture, textureBytes: int
+    fonts: Table[int, ProjectFont]
+    nextFont: int
 
 const live = {loading, handlingInput, updating, drawing}
 
@@ -495,6 +500,81 @@ proc drawText*(session: Session; args: VmArgs) =
   let rgba = color(args, 4)
   if text.len > 0:
     session.display.drawText(text, x, y, int(scale), rgba)
+
+proc loadFont*(session: Session; path: string): int =
+  session.requirePhase("mink.loadFont", {loading, updating})
+  if path.splitFile.ext.toLowerAscii() notin [".ttf", ".otf"] or session.fonts.len >= 8:
+    raise newException(GameError, "Choose a TTF or OTF asset. Up to eight project fonts can be loaded.")
+  try:
+    const fontLimit = 4 * 1024 * 1024
+    let data = readAsset(session.root, path, fontLimit)
+    if data.len < 12 or data[0..<4] notin ["OTTO", "\x00\x01\x00\x00"]:
+      raise newException(GameError, "Invalid single-face TTF or OTF font.")
+    let (file, snapshot) = createTempFile("neomink-font-", path.splitFile.ext)
+    var installed = false
+    defer:
+      if not installed: discard tryRemoveFile(snapshot)
+    try:
+      file.write(data)
+    finally:
+      file.close()
+    let face = loadNativeFont(snapshot.cstring)
+    if face == nil:
+      raise newException(GameError, "Could not load single-face project font.")
+    inc session.nextFont
+    session.fonts[session.nextFont] = ProjectFont(native: face, path: snapshot)
+    installed = true
+    session.nextFont
+  except AssetError, IOError, OSError:
+    raise newException(GameError, getCurrentExceptionMsg())
+
+proc fontEntry(session: Session; id: int): ProjectFont =
+  if id notin session.fonts: raise newException(GameError, "Invalid or released font handle.")
+  session.fonts[id]
+
+proc freeFont*(session: Session; id: int) =
+  session.requirePhase("mink.freeFont", {loading, updating, shuttingDown})
+  let entry = session.fontEntry(id)
+  session.display.destroyFont(entry.native)
+  session.fonts.del(id)
+  discard tryRemoveFile(entry.path)
+
+proc clearFonts*(session: Session) =
+  for entry in session.fonts.values:
+    session.display.destroyFont(entry.native)
+    discard tryRemoveFile(entry.path)
+  session.fonts.clear()
+
+proc measureFont*(session: Session; args: VmArgs): float =
+  session.requirePhase("mink.measureFont", live)
+  let face = session.fontEntry(int(args.getInt(0))).native
+  let content = args.getString(1)
+  let pixels = args.getInt(2)
+  checkLine(content)
+  if pixels notin 8..96:
+    raise newException(GameError, "The font size must be between 8 and 96 pixels.")
+  try:
+    face.fontWidth(content, int(pixels))
+  except DisplayError as err:
+    raise newException(GameError, err.msg)
+
+proc drawFont*(session: Session; args: VmArgs) =
+  session.requirePhase("mink.drawFont", {drawing})
+  let face = session.fontEntry(int(args.getInt(0))).native
+  let content = args.getString(1)
+  let x = args.getFloat(2)
+  let y = args.getFloat(3)
+  let pixels = args.getInt(4)
+  if pixels notin 8..96 or classify(x) in {fcNan, fcInf, fcNegInf} or
+      classify(y) in {fcNan, fcInf, fcNegInf} or abs(x) > 1_048_576.0 or abs(y) > 1_048_576.0:
+    raise newException(GameError, "Invalid project-font size or draw position.")
+  checkLine(content)
+  let rgba = color(args, 5)
+  if content.len > 0:
+    try:
+      session.display.drawFont(face, content, x, y, int(pixels), rgba)
+    except DisplayError as err:
+      raise newException(GameError, err.msg)
 
 proc loadSound*(session: Session; path: string): int =
   session.requirePhase("neomink.loadSound", {loading, updating})

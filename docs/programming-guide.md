@@ -10,6 +10,8 @@ Use Ctrl+S to save, Ctrl+F to find text and Ctrl+W to close a tab. F6 switches b
 
 Use `mink check <project>` to validate the project layout or run `mink run --trusted <project>` when you are ready to execute your own or reviewed code.
 
+Save any changes and select **Run**, or press Ctrl+Enter, to start a trusted project in a separate window. **Stop** and Shift+Esc stop the project. **Console** shows recent output and the exit status. Click a source diagnostic to open its reported location when the file belongs to the open project. Ctrl+Space offers local completions.
+
 ## Resizable windows
 
 Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.

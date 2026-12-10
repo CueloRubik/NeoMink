@@ -703,3 +703,18 @@ bool neomink_code_text(NeoMinkDisplay *display, const char *text, float x, float
 {
     return draw_text(display, text, x, y, pixels, true);
 }
+
+bool neomink_font_text(NeoMinkDisplay *display, NeoMinkFont *face,
+                       const char *text, float x, float y, int pixels)
+{
+    SDL_Color color;
+    if (!SDL_GetRenderDrawColor(display->renderer, &color.r, &color.g, &color.b, &color.a))
+        return false;
+    return neomink_label_font(display->renderer, &display->text, face, text, x, y, pixels, color);
+}
+
+void neomink_display_free_font(NeoMinkDisplay *display, NeoMinkFont *face)
+{
+    neomink_forget_font(&display->text, face);
+    neomink_free_font(face);
+}

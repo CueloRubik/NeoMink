@@ -130,6 +130,14 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     session.saveState(args.getString(0))
   expose("drawText"):
     session.drawText(args)
+  expose("loadFont"):
+    args.setResult(BiggestInt(session.loadFont(args.getString(0))))
+  expose("freeFont"):
+    session.freeFont(int(args.getInt(0)))
+  expose("measureFont"):
+    args.setResult(BiggestFloat(session.measureFont(args)))
+  expose("drawFont"):
+    session.drawFont(args)
   expose("setTextInput"):
     session.setTextInput(args.getInt(0) != 0)
   expose("setTextInputArea"):

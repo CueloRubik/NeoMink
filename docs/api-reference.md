@@ -82,6 +82,17 @@ Import `mink` and qualify calls as `mink.loadTexture(...)`. The compatibility mo
 | `mink.drawTexture(texture: Texture, x: float, y: float, w: float, h: float)` | draw | Draws and scales the entire texture. |
 | `mink.drawTextureRegion(texture: Texture, sx: int, sy: int, sw: int, sh: int, x: float, y: float, w: float, h: float)` | draw | Draws a source rectangle that fits inside the texture. |
 
+### Project fonts
+
+| API | Phase | Result |
+| --- | --- | --- |
+| `loadFont(path): Font` | load, update | Loads a single-face TTF or OTF asset under `assets/`. |
+| `freeFont(font)` | load, update, shutdown | Releases the font and invalidates its handle. |
+| `measureFont(font, text, pixels): float` | load, input, update, draw | Returns the logical width of one Unicode line. |
+| `drawFont(font, text, x, y, pixels, r, g, b, a)` | draw | Draws one Unicode line with a project font and fallback for missing glyphs. |
+
+A project can hold eight live fonts of up to 4 MiB each. Font sizes range from 8 to 96 logical pixels. The same input validation as `drawText` applies to the line and RGBA channels. Use `noFont` as a sentinel in application state. Calls with a zero or released handle raise a project error. The runtime releases remaining fonts when the project exits.
+
 ### Input and clipboard
 
 Keys are physical SDL scancodes. NeoMink names `a` through `z`, `0` through `9`, `space`, `enter`, `escape`, `tab`, `backspace`, `delete`, `home`, `end`, and the four arrow keys. The API accepts names in either case. `keyPressed` and `keyReleased` describe transitions, and `keyRepeated` reports OS repeats while the key is held. Modifiers `shift`, `ctrl`, and `alt` are sampled with keyboard events.

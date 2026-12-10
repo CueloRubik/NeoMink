@@ -74,6 +74,8 @@ jobs:
           for test in tests/editor/*.nim; do
             .deps/nim-2.2.4/bin/nim c -r --path:src --out:"$RUNNER_TEMP/test-editor" "$test"
           done
+      - name: Verify project fonts
+        run: bash tests/fonts.sh
       - name: Verify launcher, runtime, and distribution
         shell: bash
         run: |
@@ -83,6 +85,7 @@ jobs:
         run: |
           xvfb-run -a -s '-screen 0 1280x800x24' bash tests/desktop.sh x11
           xvfb-run -a -s '-screen 0 1280x800x24' bash tests/workspace.sh
+          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/workspace-run.sh
           SDL_VIDEODRIVER=x11 xvfb-run -a -s '-screen 0 1280x800x24' bash tests/foundations.sh
       - name: Verify Wayland launcher and runtime
         if: success() || failure()

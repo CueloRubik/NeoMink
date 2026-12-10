@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 typedef struct NeoMinkDisplay NeoMinkDisplay;
+typedef struct NeoMinkFont NeoMinkFont;
 NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resizable);
 void neomink_set_window_icon(NeoMinkDisplay *display, const char *path);
 void neomink_close(NeoMinkDisplay *display);
@@ -42,6 +43,9 @@ void neomink_texture_destroy(SDL_Texture *texture);
 bool neomink_texture_draw(NeoMinkDisplay *display, SDL_Texture *texture, const float *source, float x, float y, float w, float h);
 bool neomink_text(NeoMinkDisplay *display, const char *text, float x, float y, int scale);
 bool neomink_code_text(NeoMinkDisplay *display, const char *text, float x, float y, int pixels);
+bool neomink_font_text(NeoMinkDisplay *display, NeoMinkFont *face,
+                        const char *text, float x, float y, int pixels);
+void neomink_display_free_font(NeoMinkDisplay *display, NeoMinkFont *face);
 bool neomink_present(NeoMinkDisplay *display);
 
 #endif

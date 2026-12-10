@@ -54,6 +54,7 @@ proc runProject*(project: Project; applicationId = ""; icon = "") =
   defer: game.display.close()
   if icon.len != 0: game.display.setWindowIcon(icon.cstring)
   defer: game.clearTextures()
+  defer: game.clearFonts()
   defer: game.clearAudio()
   game.startGamepads()
   defer: game.clearGamepads()
