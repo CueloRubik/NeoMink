@@ -108,7 +108,7 @@ static int code_variant;
 
 void neomink_code_font(int variant)
 {
-    if (variant >= 0 && variant < SDL_arraysize(code_families)) code_variant = variant;
+    if (variant >= 0 && variant < (int)SDL_arraysize(code_families)) code_variant = variant;
 }
 
 static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels,
