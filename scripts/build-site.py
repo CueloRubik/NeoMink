@@ -95,11 +95,18 @@ def release_html(record, featured=False):
         links.append(f'<a{style} href="{base}/download/{tag}/{quote(filename)}">{label}</a>')
     links.append(f'<a href="{base}/tag/{tag}">GitHub release notes</a>')
     extra = " · Ubuntu 24.04 LTS" if files else ""
+    legacy = ""
+    if number == "1.0.0" and files:
+        legacy = (
+            '<p>On Ubuntu 24.04, the 1.0.0 package requires '
+            '<code>libsndio7.0</code> and <code>libdecor-0-0</code>. Install them with '
+            '<code>sudo apt install libsndio7.0 libdecor-0-0</code> if needed.</p>'
+        )
     return (
         f'<article class="release"><h2>NeoMink {number}</h2>'
         f'<p class="release-meta"><time datetime="{published.isoformat()}">'
         f'{published.strftime("%B %d, %Y")}</time>{extra}</p>'
-        f'<div class="release-links">{"".join(links)}</div></article>'
+        f'<div class="release-links">{"".join(links)}</div>{legacy}</article>'
     )
 
 

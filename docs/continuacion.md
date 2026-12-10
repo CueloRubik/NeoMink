@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0 RC.1
+
+La candidata congela las funciones de 1.1.0. Las [notas de RC.1](releases/1.1.0-rc.1.md) detallan la comprobación del archivo, la instalación sin red y la reversión a la versión oficial 1.0.0.
+
 ## 1.1.0 Beta.2
 
 El catálogo llega a 45 ejemplos con nueve proyectos de administración. Las [notas de Beta.2](releases/1.1.0-beta.2.md) describen la validación y la medición del modelo con 10 000 líneas.

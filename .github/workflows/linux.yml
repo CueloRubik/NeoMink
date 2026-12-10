@@ -63,7 +63,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/.deps/sdl3" \
             -DCMAKE_INSTALL_LIBDIR=lib -DSDL_INSTALL=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF \
             -DSDL_PIPEWIRE=ON -DSDL_PULSEAUDIO=ON -DSDL_ALSA=ON \
-            -DSDL_PIPEWIRE_SHARED=ON -DSDL_PULSEAUDIO_SHARED=ON -DSDL_ALSA_SHARED=ON
+            -DSDL_PIPEWIRE_SHARED=ON -DSDL_PULSEAUDIO_SHARED=ON -DSDL_ALSA_SHARED=ON \
+            -DSDL_SNDIO=OFF -DSDL_WAYLAND_LIBDECOR_SHARED=ON
           cmake --build .deps/sdl-build --parallel 2
           cmake --install .deps/sdl-build
           install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
@@ -165,6 +166,28 @@ jobs:
           archive="$output/$BASENAME.tar.gz"
           bash tests/alpha-archive.sh "$archive" "$VERSION"
           bash tests/minimal-ubuntu.sh "$archive" "$VERSION"
+          if [[ "$VERSION" == *-rc.* || "$VERSION" != *-* ]]; then
+            repeat="$RUNNER_TEMP/release-repeat"
+            bash scripts/archive-linux.sh "$bundle" "$repeat" "$VERSION"
+            for asset in "$BASENAME.tar.gz" SHA256SUMS dependencies.json; do
+              cmp "$output/$asset" "$repeat/$asset"
+            done
+          fi
+
+      - name: Verify rollback to the published 1.0.0 package
+        if: success() && steps.candidate.outputs.version != '' && (contains(steps.candidate.outputs.version, '-rc.') || github.ref_type == 'tag')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          binary_list="$RUNNER_TEMP/neomink-noble-bin.list"
+          sudo apt-get -o "Dir::Etc::sourcelist=$binary_list" -o Dir::Etc::sourceparts=- \
+            install -y --no-install-recommends libsndio7.0 libdecor-0-0
+          previous="$RUNNER_TEMP/rollback-release"
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --dir "$previous" \
+            --pattern 'NeoMink-1.0.0-linux-amd64.tar.gz' --pattern SHA256SUMS --pattern dependencies.json
+          bash tests/install-rollback.sh "$previous/NeoMink-1.0.0-linux-amd64.tar.gz" \
+            "$RUNNER_TEMP/neomink-results/NeoMink" "$VERSION"
 
       - name: Upload the candidate bundle
         if: success() && steps.candidate.outputs.version != ''
