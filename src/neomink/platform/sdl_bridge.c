@@ -235,8 +235,8 @@ enum { TEMPLATE_LEFT = 24, TEMPLATE_TOP = 58, TEMPLATE_WIDTH = 432, TEMPLATE_ROW
 static bool draw_templates(NeoMinkDisplay *display, const char *const *labels, int count, int focus)
 {
     SDL_Renderer *r = display->renderer;
-    const SDL_Color ink = {249, 240, 255, 255};
-    if (!SDL_SetRenderDrawColor(r, 24, 20, 36, 255) || !SDL_RenderClear(r) ||
+    const SDL_Color ink = {248, 247, 243, 255};
+    if (!SDL_SetRenderDrawColor(r, 25, 27, 32, 255) || !SDL_RenderClear(r) ||
         !neomink_label(r, &display->text, "Choose a template", 24, 18, 22, ink))
         return false;
 
@@ -244,7 +244,7 @@ static bool draw_templates(NeoMinkDisplay *display, const char *const *labels, i
         const int top = TEMPLATE_TOP + i * TEMPLATE_ROW;
         if (i == focus) {
             const SDL_FRect row = {TEMPLATE_LEFT, top, TEMPLATE_WIDTH, TEMPLATE_ROW - 3};
-            if (!SDL_SetRenderDrawColor(r, 92, 66, 132, 255) || !SDL_RenderFillRect(r, &row))
+            if (!SDL_SetRenderDrawColor(r, 82, 49, 34, 255) || !SDL_RenderFillRect(r, &row))
                 return false;
         }
         if (!neomink_label(r, &display->text, labels[i], TEMPLATE_LEFT + 12, top + 6, 18, ink))
@@ -324,7 +324,7 @@ int neomink_text_prompt(char **selected, const char *title, const char *hint, bo
 
     char path[4096] = {0};
     char error[512];
-    const SDL_Color ink = {249, 240, 255, 255};
+    const SDL_Color ink = {248, 247, 243, 255};
     const SDL_Rect field = {22, 69, 676, 40};
     int result = -1;
     bool redraw = true;
@@ -343,9 +343,9 @@ int neomink_text_prompt(char **selected, const char *title, const char *hint, bo
                 break;
             const int offset = text_width > field.w - 18 ? (int)text_width - field.w + 18 : 0;
             const SDL_FRect outline = {22, 69, 676, 40};
-            if (!SDL_SetRenderDrawColor(r, 24, 20, 36, 255) || !SDL_RenderClear(r) ||
+            if (!SDL_SetRenderDrawColor(r, 25, 27, 32, 255) || !SDL_RenderClear(r) ||
                 !neomink_label(r, &display->text, hint, 22, 23, 20, ink) ||
-                !SDL_SetRenderDrawColor(r, 125, 91, 161, 255) || !SDL_RenderRect(r, &outline) ||
+                !SDL_SetRenderDrawColor(r, 255, 132, 46, 255) || !SDL_RenderRect(r, &outline) ||
                 !SDL_SetRenderClipRect(r, &field) ||
                 !neomink_label(r, &display->text, visible, 30 - offset, 76, 18, ink) ||
                 !SDL_SetRenderDrawColor(r, ink.r, ink.g, ink.b, ink.a) ||
