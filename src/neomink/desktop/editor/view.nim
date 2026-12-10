@@ -1,0 +1,136 @@
+import std/[algorithm, strutils, unicode]
+import ../../platform/display
+import ../palette
+import ./document
+
+type
+  EditorView* = object
+    top*, left*: int
+  EditorArea* = tuple[x, y, width, height: int]
+  VisualLine = object
+    sourceOffsets, displayOffsets: seq[int]
+    text: string
+
+const
+  rowHeight* = 20
+  gutter = 58
+  segmentLimit = 140
+
+proc segment(doc: Document; line, left: int): VisualLine =
+  let start = doc.lineStart(line)
+  let stop = doc.lineEnd(line)
+  var offset = start
+  for _ in 0..<left:
+    if offset == stop: break
+    offset = doc.nextPosition(offset)
+  result.sourceOffsets.add(offset)
+  result.displayOffsets.add(0)
+  var columns = left
+  for _ in 0..<segmentLimit:
+    if offset == stop: break
+    let next = doc.nextPosition(offset)
+    let rune = doc.text().runeAt(offset)
+    case rune.int
+    of 9:
+      let spaces = 4 - columns mod 4
+      result.text.add(repeat(' ', spaces))
+      columns += spaces
+    of 0..8, 10..31, 127..159: inc columns
+    else:
+      result.text.add(doc.text()[offset..<next])
+      inc columns
+    offset = next
+    result.sourceOffsets.add(offset)
+    result.displayOffsets.add(result.text.len)
+
+proc xAt(line: VisualLine; offset: int): float =
+  if line.text.len == 0: return 0
+  let column = clamp(line.sourceOffsets.lowerBound(offset), 0, line.sourceOffsets.high)
+  codeCursorX(line.text, line.displayOffsets[column])
+
+proc positionAt*(view: EditorView; doc: Document; area: EditorArea; x, y: float): int =
+  let line = clamp(view.top + max(0, (int(y) - area.y) div rowHeight), 0, doc.lineCount() - 1)
+  let shown = doc.segment(line, view.left)
+  let goal = x - (area.x + gutter).float
+  result = shown.sourceOffsets[0]
+  if goal <= 0 or shown.text.len == 0: return
+  var closest = goal
+  for i in 1..<shown.sourceOffsets.len:
+    let distance = abs(codeCursorX(shown.text, shown.displayOffsets[i]) - goal)
+    if distance < closest:
+      closest = distance
+      result = shown.sourceOffsets[i]
+
+proc originColumn(doc: Document; line, position: int): int =
+  runeLen(doc.text()[doc.lineStart(line)..<min(doc.lineEnd(line), position)])
+
+proc ensureCaret*(view: var EditorView; doc: Document; area: EditorArea) =
+  let position = doc.selection().caret
+  let line = doc.positionLine(position)
+  let rows = max(1, area.height div rowHeight)
+  if line < view.top:
+    view.top = line
+  elif line >= view.top + rows:
+    view.top = line - rows + 1
+  let column = doc.originColumn(line, position)
+  if column < view.left:
+    view.left = column
+  if column - view.left >= segmentLimit:
+    view.left = max(0, column - 55)
+  var shown = doc.segment(line, view.left)
+  let budget = (area.width - gutter - 12).float
+  while column > view.left and (position > shown.sourceOffsets[^1] or shown.xAt(position) > budget):
+    view.left = min(column, view.left + 8)
+    shown = doc.segment(line, view.left)
+
+proc reposition*(doc: var Document; key: string; extended: bool; rows: int) =
+  let caret = doc.selection().caret
+  let line = doc.positionLine(caret)
+  let (first, last) = doc.selectionBounds()
+  var target = caret
+  case key
+  of "left": target = if not extended and first != last: first else: doc.previousPosition(caret)
+  of "right": target = if not extended and first != last: last else: doc.nextPosition(caret)
+  of "home": target = doc.lineStart(line)
+  of "end": target = doc.lineEnd(line)
+  of "up", "down", "pageup", "pagedown":
+    let distance = case key
+      of "up": -1
+      of "down": 1
+      of "pageup": -rows
+      else: rows
+    let newLine = clamp(line + distance, 0, doc.lineCount() - 1)
+    target = doc.lineStart(newLine)
+    let stop = doc.lineEnd(newLine)
+    for _ in 0..<doc.originColumn(line, caret):
+      if target >= stop: break
+      target = doc.nextPosition(target)
+  else: discard
+  doc.moveCaret(target, extended)
+
+proc render*(display: ptr Display; view: EditorView; doc: Document; area: EditorArea;
+             active: bool; composition: string) =
+  display.setClip(area.x, area.y, area.width, area.height)
+  let (first, last) = doc.selectionBounds()
+  let caret = doc.selection().caret
+  let current = doc.positionLine(caret)
+  let textX = area.x + gutter
+  for row in 0..<min(area.height div rowHeight, doc.lineCount() - view.top):
+    let line = view.top + row
+    let y = area.y + row * rowHeight
+    let shown = doc.segment(line, view.left)
+    display.drawCode($(line + 1), area.x + 5, y, secondary)
+    if first < last and first <= shown.sourceOffsets[^1] and last > shown.sourceOffsets[0]:
+      let beginX = shown.xAt(first)
+      let endX = shown.xAt(last)
+      display.fill([(textX.float + min(beginX, endX)).cfloat, y.cfloat,
+                    max(4.0, abs(endX - beginX)).cfloat, rowHeight.cfloat], selection)
+    display.drawCode(shown.text, textX, y, ink)
+    if active and line == current and caret >= shown.sourceOffsets[0] and caret <= shown.sourceOffsets[^1]:
+      let x = textX + int(shown.xAt(caret))
+      display.fill([x.cfloat, y.cfloat, 1.cfloat, 17.cfloat], accent)
+      if composition.len > 0:
+        display.drawCode(composition, x + 2, y, accent)
+      display.setTextInputArea(clamp(x, area.x, area.x + area.width - 20).cint,
+                               y.cint, 20, 18, 0)
+  display.resetClip()

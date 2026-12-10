@@ -1,8 +1,12 @@
 # Continuar NeoMink
 
+## 1.1.0 Alpha.2
+
+Minkify incorpora edición UTF-8, pestañas, búsqueda y guardado seguro de archivos Nim. El catálogo incluye nueve ejemplos de formas. Las [notas de Alpha.2](releases/1.1.0-alpha.2.md) documentan los controles y la verificación. Alpha.3 añade ejecución y consola al escritorio.
+
 ## 1.1.0 Alpha.1
 
-El lanzador de escritorio incorpora un espacio de trabajo con apertura pasiva de proyectos, vista previa de `main.nim`, proyectos recientes y nueve ejemplos de fundamentos disponibles sin conexión. Las [notas de Alpha.1](releases/1.1.0-alpha.1.md) registran el inventario del escritorio y las pruebas. Alpha.2 añade el modelo editable de Minkify, pestañas, historial de edición, búsqueda y guardado seguro.
+El lanzador de escritorio incorpora un espacio de trabajo con apertura pasiva de proyectos, vista previa de `main.nim`, proyectos recientes y nueve ejemplos de fundamentos disponibles sin conexión. Las [notas de Alpha.1](releases/1.1.0-alpha.1.md) registran el inventario del escritorio y las pruebas. [Alpha.2](releases/1.1.0-alpha.2.md) añade la edición.
 
 ## Candidata RC.1
 

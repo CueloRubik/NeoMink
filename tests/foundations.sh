@@ -7,7 +7,7 @@ export SDL_RENDER_DRIVER="${SDL_RENDER_DRIVER:-software}"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 
-for example in examples/foundations/[0-9][0-9]-*; do
+for example in examples/{foundations,shapes}/[0-9][0-9]-*; do
     test -s "$example/README.md"
     build/neomink check "$example"
     cp -- "$example/main.nim" "$fixture/main.nim"
@@ -21,7 +21,7 @@ var rendered = false
 
 proc update*(dt: float) =
   if rendered:
-    mink.log("Foundation rendered")
+    mink.log("Example rendered")
     mink.quit()
   else:
     when declared(lessonUpdate):
@@ -35,5 +35,5 @@ NIM
         cat "$fixture/runtime.log" >&2
         exit 1
     fi
-    grep -Fx 'Foundation rendered' "$fixture/runtime.log"
+    grep -Fx 'Example rendered' "$fixture/runtime.log"
 done

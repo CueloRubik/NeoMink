@@ -1,0 +1,107 @@
+import std/[os, posix, strutils, sysrand]
+import ./document
+
+{.compile: "source_files_linux.c".}
+
+type
+  ExternalChange* = object of CatchableError
+  EditorFile* = object
+    relativePath*: string
+    document*: Document
+
+proc openDirectory(path: cstring): cint {.importc: "editor_open_directory", cdecl.}
+proc openSubdirectory(directory: cint; name: cstring): cint {.importc: "editor_open_subdirectory", cdecl.}
+proc openSource(directory: cint; name: cstring): cint {.importc: "editor_open_source", cdecl.}
+proc createStaged(directory: cint; name: cstring): cint {.importc: "editor_create_staged", cdecl.}
+proc removeStaged(directory: cint; name: cstring): cint {.importc: "editor_remove_staged", cdecl.}
+proc replaceSource(directory: cint; staged, name: cstring; source: ptr Stat): cint
+  {.importc: "editor_replace_source", cdecl.}
+
+proc openParent(root, relative: string): tuple[fd: cint, name: string] =
+  let parts = relative.split('/')
+  if relative.isAbsolute or relative.contains('\0') or
+      relative.splitFile.ext.toLowerAscii() != ".nim":
+    raise newException(IOError, "Choose a .nim source file inside the project.")
+  for part in parts:
+    if part in ["", ".", ".."]:
+      raise newException(IOError, "Choose a .nim source file inside the project.")
+  result.fd = openDirectory(root.cstring)
+  if result.fd < 0: raiseOSError(osLastError(), root)
+  for i in 0..<parts.high:
+    let current = result.fd
+    result.fd = openSubdirectory(current, parts[i].cstring)
+    let error = osLastError()
+    discard posix.close(current)
+    if result.fd < 0: raiseOSError(error, relative)
+  result.name = parts[^1]
+
+proc openInput(directory: cint; name: string): tuple[input: File, mode: Mode] =
+  let fd = openSource(directory, name.cstring)
+  if fd < 0: raiseOSError(osLastError(), name)
+  var info: Stat
+  if fstat(fd, info) != 0 or not S_ISREG(info.st_mode):
+    discard posix.close(fd)
+    raise newException(IOError, "Choose a regular .nim source file.")
+  if not result.input.open(FileHandle(fd), fmRead):
+    discard posix.close(fd)
+    raise newException(IOError, "Could not read the source file.")
+  result.mode = info.st_mode and Mode(0o777)
+
+proc readText(input: File): string =
+  result = newString(documentLimit + 1)
+  result.setLen(input.readBuffer(addr result[0], result.len))
+
+proc loadSource*(root, relative: string): EditorFile =
+  let (directory, name) = openParent(root, relative)
+  defer: discard posix.close(directory)
+  let (input, _) = openInput(directory, name)
+  defer: input.close()
+  EditorFile(relativePath: relative, document: initDocument(readText(input)))
+
+proc createSource*(root, relative: string): EditorFile =
+  let (directory, name) = openParent(root, relative)
+  defer: discard posix.close(directory)
+  let fd = createStaged(directory, name.cstring)
+  if fd < 0: raiseOSError(osLastError(), relative)
+  discard posix.close(fd)
+  EditorFile(relativePath: relative, document: initDocument(""))
+
+proc writeSource*(file: var EditorFile; root: string) =
+  if not file.document.dirty(): return
+  let (directory, name) = openParent(root, file.relativePath)
+  defer: discard posix.close(directory)
+  let (input, originalMode) = openInput(directory, name)
+  defer: input.close()
+  let original = cint(input.getFileHandle())
+  var nonce: array[12, byte]
+  if not urandom(nonce): raise newException(IOError, "Could not create a temporary file.")
+  var staged = ".minkify-"
+  for part in nonce: staged.add(part.toHex(2))
+  let outputFd = createStaged(directory, staged.cstring)
+  if outputFd < 0: raiseOSError(osLastError(), file.relativePath)
+  defer: discard removeStaged(directory, staged.cstring)
+  var output: File
+  if not output.open(FileHandle(outputFd), fmWrite):
+    discard posix.close(outputFd)
+    raise newException(IOError, "Could not write a temporary file.")
+  try:
+    output.write(file.document.text())
+    output.flushFile()
+    if fchmod(outputFd, originalMode) != 0 or fsync(outputFd) != 0:
+      raiseOSError(osLastError(), file.relativePath)
+  finally:
+    output.close()
+
+  var before, after: Stat
+  if fstat(original, before) != 0:
+    raiseOSError(osLastError(), file.relativePath)
+  if readText(input) != file.document.savedText():
+    raise newException(ExternalChange, "The file changed on disk. Save was canceled.")
+  if fstat(original, after) != 0:
+    raiseOSError(osLastError(), file.relativePath)
+  if before.st_mtim != after.st_mtim or before.st_ctim != after.st_ctim:
+    raise newException(ExternalChange, "The file changed on disk. Save was canceled.")
+  case replaceSource(directory, staged.cstring, name.cstring, addr after)
+  of 0: file.document.markSaved()
+  of 1: raise newException(ExternalChange, "The file changed on disk. Save was canceled.")
+  else: raiseOSError(osLastError(), file.relativePath)

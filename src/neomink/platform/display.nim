@@ -9,7 +9,7 @@ const bridgeDir = currentSourcePath().parentDir
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
-  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile
+  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   NativeTexture* {.importc: "SDL_Texture", header: "sdl_bridge.h", incompleteStruct.} = object
@@ -28,7 +28,7 @@ proc setWindowIcon*(display: ptr Display; path: cstring) {.importc: "neomink_set
 proc close*(display: ptr Display) {.importc: "neomink_close".}
 proc errorText(): cstring {.importc: "neomink_error".}
 proc showNativeNotice(message: cstring; error: bool): bool {.importc: "neomink_notice".}
-proc confirmNative(message: cstring): cint {.importc: "neomink_confirm".}
+proc confirmNative(message, action: cstring): cint {.importc: "neomink_confirm".}
 proc homeNative(path: ptr cstring; version, icon: cstring; recent: cstringArray; count: cint): cint {.importc: "neomink_home".}
 proc templatePromptNative(labels: cstringArray; count: cint): cint {.importc: "neomink_template_prompt".}
 proc pathPromptNative(path: ptr cstring; title, hint: cstring): cint {.importc: "neomink_path_prompt".}
@@ -76,7 +76,12 @@ proc showNotice*(message: string; error = false) =
   require showNativeNotice(message.cstring, error)
 
 proc confirmRun*(message: string): bool =
-  let choice = confirmNative(message.cstring)
+  let choice = confirmNative(message.cstring, "Run")
+  require(choice >= 0)
+  choice == 1
+
+proc confirmDiscard*(message: string): bool =
+  let choice = confirmNative(message.cstring, "Discard changes")
   require(choice >= 0)
   choice == 1
 
@@ -186,6 +191,14 @@ proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; colo
   require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))
 
 
+proc codeCursorNative(text: cstring; pixels, index: cint; x: ptr cfloat): bool
+  {.importc: "neomink_code_cursor", cdecl, header: "text_linux.h".}
+
+proc codeCursorX*(text: string; index: int): float =
+  var x: cfloat
+  require codeCursorNative(text.cstring, 14, index.cint, addr x)
+  x.float
+
 proc drawCode*(display: ptr Display; text: string; x, y: int; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])
   require drawCodeNative(display, text.cstring, x.cfloat, y.cfloat, 14)
@@ -211,3 +224,4 @@ proc choosePath*(kind: PickerKind): string =
     of projectFile, projectDirectory: promptProjectPath(kind == projectDirectory)
     of openTextFile: promptText("Open text file", "Enter the absolute path of a text file")
     of saveTextFile: promptText("Export text file", "Enter the absolute path of a new text file")
+    of nimSourceFile: promptText("Open Nim source", "Enter the path of a .nim file in this project")

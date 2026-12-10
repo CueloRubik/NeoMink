@@ -108,12 +108,12 @@ bool neomink_notice(const char *message, bool error)
         "NeoMink", message, NULL);
 }
 
-int neomink_confirm(const char *message)
+int neomink_confirm(const char *message, const char *action)
 {
     const SDL_MessageBoxButtonData buttons[] = {
         {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,
          0, "Cancel"},
-        {0, 1, "Run"}
+        {0, 1, action}
     };
     const SDL_MessageBoxData details = {
         .flags = SDL_MESSAGEBOX_WARNING,
@@ -512,7 +512,8 @@ int neomink_next_event(NeoMinkDisplay *display, const char **value)
     case SDL_EVENT_KEY_UP:
         if (!display->focused) return NEOMINK_IGNORED;
         display->modifiers = event.key.mod;
-        *value = key_name(event.key.scancode);
+        *value = event.key.scancode == SDL_SCANCODE_F6 && display->project_drop
+            ? "f6" : key_name(event.key.scancode);
         if (!*value) return NEOMINK_IGNORED;
         if (event.type == SDL_EVENT_KEY_UP) return NEOMINK_RELEASE;
         return event.key.repeat ? NEOMINK_REPEAT : NEOMINK_PRESS;

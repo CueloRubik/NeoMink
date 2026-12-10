@@ -69,6 +69,11 @@ jobs:
           install -m 644 .deps/SDL3-3.2.0/LICENSE.txt .deps/sdl3/LICENSE.txt
       - name: Build the runtime
         run: bash scripts/build.sh
+      - name: Verify Minkify document and file operations
+        run: |
+          for test in tests/editor/*.nim; do
+            .deps/nim-2.2.4/bin/nim c -r --path:src --out:"$RUNNER_TEMP/test-editor" "$test"
+          done
       - name: Verify launcher, runtime, and distribution
         shell: bash
         run: |

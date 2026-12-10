@@ -9,7 +9,7 @@ void neomink_set_window_icon(NeoMinkDisplay *display, const char *path);
 void neomink_close(NeoMinkDisplay *display);
 const char *neomink_error(void);
 bool neomink_notice(const char *message, bool error);
-int neomink_confirm(const char *message);
+int neomink_confirm(const char *message, const char *action);
 int neomink_home(char **path, const char *version, const char *icon, const char *const *recent, int count);
 int neomink_template_prompt(const char *const *labels, int count);
 int neomink_path_prompt(char **selected, const char *title, const char *hint);

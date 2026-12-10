@@ -37,10 +37,12 @@ open_workspace() {
     workspace_pid=$!
     window="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^NeoMink$' | head -n 1)"
     xdotool windowfocus --sync "$window"
+    # SDL maps the window before starting text input and painting the first frame.
+    sleep 0.3
 }
 
 close_workspace() {
-    xdotool key Escape
+    xdotool key Escape Escape
     for attempt in {1..100}; do
         if ! kill -0 "$workspace_pid" 2>/dev/null; then break; fi
         sleep 0.05
@@ -54,7 +56,32 @@ close_workspace() {
     test ! -s "$fixture/workspace.log"
 }
 
+control_key() {
+    # Give SDL a frame to observe each modifier transition under X11.
+    xdotool keydown Control_L sleep 0.08 key "$1" sleep 0.08 keyup Control_L
+}
+
 open_workspace "$project/main.nim"
+control_key End
+xdotool type --delay 25 --clearmodifiers '# edited in Minkify'
+xdotool key Return
+control_key s
+for attempt in {1..100}; do
+    if grep -q 'edited in Minkify' "$project/main.nim"; then break; fi
+    sleep 0.05
+done
+grep -Fx '# edited in Minkify' "$project/main.nim"
+grep -F 'Código UTF-8' "$project/main.nim"
+close_workspace
+open_workspace "$project/main.nim"
+control_key End
+xdotool type --delay 25 --clearmodifiers '# second save'
+control_key s
+for attempt in {1..100}; do
+    if grep -q 'second save' "$project/main.nim"; then break; fi
+    sleep 0.05
+done
+grep -Fx '# second save' "$project/main.nim"
 close_workspace
 open_workspace "$fixture/project.mink"
 close_workspace

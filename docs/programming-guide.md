@@ -4,7 +4,9 @@ NeoMink uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use 
 
 ## Opening a workspace
 
-Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace shows a read-only source preview for folders and lists recently opened projects. **Examples** copies a foundation lesson into a new folder. Use Tab to move between controls and Enter to activate the focused control.
+Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace opens `main.nim` in Minkify and lists recently opened projects. Use **Open source** to open another Nim file, or **New source** to create a file inside the project. **Examples** copies a foundation or shape lesson into a new folder.
+
+Use Ctrl+S to save, Ctrl+F to find text and Ctrl+W to close a tab. F6 switches between editing and toolbar navigation. When the toolbar has focus, Tab moves between controls and Enter activates the focused control. If an external program changes a file, use **Reload** after deciding what to do with your unsaved edits.
 
 Use `mink check <project>` to validate the project layout or run `mink run --trusted <project>` when you are ready to execute your own or reviewed code.
 

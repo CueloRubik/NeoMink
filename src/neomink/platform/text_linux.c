@@ -72,20 +72,20 @@ static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels, b
     return layout;
 }
 
-static PangoLayout *measure_layout(const char *text, int pixels)
+static PangoLayout *measure_layout(const char *text, int pixels, bool monospace)
 {
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_A8, 1, 1);
     cairo_t *context = cairo_create(surface);
-    PangoLayout *layout = new_layout(context, text, pixels, false);
+    PangoLayout *layout = new_layout(context, text, pixels, monospace);
     cairo_destroy(context);
     cairo_surface_destroy(surface);
     if (!layout) SDL_SetError("Could not measure text");
     return layout;
 }
 
-bool neomink_text_cursor(const char *text, int pixels, int index, float *x)
+static bool text_cursor(const char *text, int pixels, int index, float *x, bool monospace)
 {
-    PangoLayout *layout = measure_layout(text, pixels);
+    PangoLayout *layout = measure_layout(text, pixels, monospace);
     if (!layout) return false;
     PangoRectangle caret;
     pango_layout_get_cursor_pos(layout, index, &caret, NULL);
@@ -94,9 +94,19 @@ bool neomink_text_cursor(const char *text, int pixels, int index, float *x)
     return true;
 }
 
+bool neomink_text_cursor(const char *text, int pixels, int index, float *x)
+{
+    return text_cursor(text, pixels, index, x, false);
+}
+
+bool neomink_code_cursor(const char *text, int pixels, int index, float *x)
+{
+    return text_cursor(text, pixels, index, x, true);
+}
+
 bool neomink_text_index(const char *text, int pixels, float x, int *index)
 {
-    PangoLayout *layout = measure_layout(text, pixels);
+    PangoLayout *layout = measure_layout(text, pixels, false);
     if (!layout) return false;
     int byte, trailing;
     pango_layout_xy_to_index(layout, (int)(x * PANGO_DEVICE_SCALE), 0, &byte, &trailing);
