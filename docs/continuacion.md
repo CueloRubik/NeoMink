@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0 Beta.2
+
+El catálogo llega a 45 ejemplos con nueve proyectos de administración. Las [notas de Beta.2](releases/1.1.0-beta.2.md) describen la validación y la medición del modelo con 10 000 líneas.
+
 ## 1.1.0 Beta.1
 
 El escritorio añade ayuda sin conexión, exportación ZIP, panel de archivos y recursos, temas y nueve ejemplos de interfaces. Las [notas de Beta.1](releases/1.1.0-beta.1.md) describen la verificación y la interacción con los archivos.

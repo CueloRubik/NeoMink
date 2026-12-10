@@ -1,0 +1,8 @@
+{
+  "neomink": "0.1.0",
+  "kind": "app",
+  "id": "neomink-text-transfer",
+  "title": "Text import and export",
+  "width": 800,
+  "height": 450
+}

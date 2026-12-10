@@ -191,9 +191,9 @@ proc actions(state: Workspace): seq[Action] =
       if state.filter.len > 0 and not example.label.toLowerAscii().contains(state.filter): continue
       result.add((copyExample, i, example.label, state.sidebarSize + 24, 132 + 38 * row, 250))
       inc row
-    for index, name in ["Foundations", "Shapes", "Animation", "Interfaces"]:
+    for index, name in ["Foundations", "Shapes", "Animation", "Interfaces", "Administration"]:
       result.add((toggleExampleCategory, index, name, state.sidebarSize + 294, 173 + index * 35, 110))
-    result.add((searchCatalog, 0, "Filter", state.sidebarSize + 294, 318, 110))
+    result.add((searchCatalog, 0, "Filter", state.sidebarSize + 294, 350, 110))
   elif state.project.kind == folderSource:
     result.add((openSource, 0, "Open source", 402, 10, 107))
     result.add((newSource, 0, "New source", 513, 10, 85))
@@ -411,6 +411,7 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
       of shapeCategory: "Shape examples"
       of animationCategory: "Animation examples"
       of interfaceCategory: "Interface examples"
+      of administrationCategory: "Administration examples"
     display.label(title, split + 16, 100)
     display.label("Copy an example into a new folder.", split + 294, 139, secondary)
   elif state.files.len > 0:

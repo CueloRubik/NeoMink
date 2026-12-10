@@ -8,7 +8,8 @@ export SDL_RENDER_DRIVER="${SDL_RENDER_DRIVER:-software}"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 
-for example in examples/{foundations,shapes,animation,interfaces}/[0-9][0-9]-*; do
+checked=0
+for example in examples/{foundations,shapes,animation,interfaces,administration}/[0-9][0-9]-*; do
     test -s "$example/README.md"
     build/neomink check "$example"
     rm -rf -- "$fixture/assets" "$fixture/neomink.json"
@@ -40,4 +41,7 @@ NIM
         exit 1
     fi
     grep -Fx 'Example rendered' "$fixture/runtime.log"
+    ((checked += 1))
 done
+test "$checked" -eq 45
+printf 'Verified %s catalog examples.\n' "$checked"

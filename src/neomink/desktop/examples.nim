@@ -2,7 +2,7 @@ import std/[os, tempfiles]
 import ../project/publication
 
 type
-  ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory, interfaceCategory
+  ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory, interfaceCategory, administrationCategory
   Example = tuple[label, source, guide, manifest: string, assets: seq[tuple[name, content: string]]]
 
 template example(category, folder, title: string; files: untyped = @[]; config = ""): Example =
@@ -60,12 +60,31 @@ const interfaces = [
   example("interfaces", "36-note-editor", "36 Mini note editor"),
 ]
 
+const administration = [
+  example("administration", "37-note-register", "37 Note register"),
+  example("administration", "38-task-list", "38 Task list"),
+  example("administration", "39-inventory", "39 Inventory"),
+  example("administration", "40-csv-log", "40 CSV register",
+          @[(name: "records.csv", content: staticRead("../../../examples/administration/40-csv-log/assets/records.csv"))]),
+  example("administration", "41-json-viewer", "41 JSON viewer",
+          @[(name: "project.json", content: staticRead("../../../examples/administration/41-json-viewer/assets/project.json"))]),
+  example("administration", "42-text-transfer", "42 Text import and export",
+          config = staticRead("../../../examples/administration/42-text-transfer/neomink.json")),
+  example("administration", "43-preferences", "43 Persistent preferences"),
+  example("administration", "44-resource-manager", "44 Resource manager",
+          @[(name: "index.txt", content: staticRead("../../../examples/administration/44-resource-manager/assets/index.txt")),
+            (name: "summary.txt", content: staticRead("../../../examples/administration/44-resource-manager/assets/summary.txt")),
+            (name: "credits.txt", content: staticRead("../../../examples/administration/44-resource-manager/assets/credits.txt"))]),
+  example("administration", "45-dashboard", "45 Management dashboard"),
+]
+
 proc examplesIn*(category: ExampleCategory): array[9, Example] =
   case category
   of foundationCategory: foundations
   of shapeCategory: shapes
   of animationCategory: animation
   of interfaceCategory: interfaces
+  of administrationCategory: administration
 
 proc createExampleCopy*(index: int; destination: string; category = foundationCategory): string =
   let target = absolutePath(expandTilde(destination)).normalizedPath()
