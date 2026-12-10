@@ -206,9 +206,14 @@ proc startBuild(state: var Workspace) =
   if selection.len == 0: return
   let destination = absolutePath(expandTilde(selection),
     if state.root.len > 0: state.root.parentDir else: state.project.path.parentDir)
-  let source = state.project.path
-  state.run.beginCommand(["build", source, "-o", destination], "",
-                         quoteShellCommand(["mink", "build", source, "-o", destination]))
+  let id = promptReplacement("Application ID",
+    "Use lowercase letters, digits, and hyphens. Leave blank to keep the project ID.")
+  if not id.accepted: return
+  var args = @["build", state.project.path, "-o", destination]
+  if id.text.len > 0:
+    validateProjectId(id.text, "Invalid application ID. Use lowercase letters, digits, and hyphens.")
+    args.add(["--id", id.text])
+  state.run.beginCommand(args, "", "mink " & quoteShellCommand(args))
   state.showConsole = true
   state.consoleOffset = 0
   if state.files.len > 0:

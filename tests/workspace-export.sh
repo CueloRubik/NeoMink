@@ -57,6 +57,10 @@ prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspac
 xdotool windowfocus --sync "$prompt"
 xdotool type --delay 18 'Built App.zip'
 xdotool key Return
+prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Application ID$' | head -n 1)"
+xdotool windowfocus --sync "$prompt"
+xdotool type --delay 18 'workspace-build-test'
+xdotool key Return
 for attempt in {1..200}; do
     if [[ -f "$fixture/Built App.zip" ]]; then break; fi
     sleep 0.05
