@@ -13,7 +13,7 @@ type
 
 const
   rowHeight* = 20
-  gutter = 58
+  gutter = 62
   segmentLimit = 140
 
 proc segment(doc: Document; line, left: int): VisualLine =
@@ -115,11 +115,26 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
   let caret = doc.selection().caret
   let current = doc.positionLine(caret)
   let textX = area.x + gutter
+  display.fill([area.x.cfloat, area.y.cfloat, (gutter - 10).cfloat, area.height.cfloat], panel)
+  display.fill([(textX - 10).cfloat, area.y.cfloat, 1.cfloat, area.height.cfloat], border)
   for row in 0..<min(area.height div rowHeight, doc.lineCount() - view.top):
     let line = view.top + row
     let y = area.y + row * rowHeight
     let shown = doc.segment(line, view.left)
-    display.drawCode($(line + 1), area.x + 5, y, secondary)
+    let lineNumber = $(line + 1)
+    let digits = int(codeCursorX(lineNumber, lineNumber.len))
+    let lineColor = if line == current: background else: editor
+    if line == current:
+      display.fill([(textX - 9).cfloat, y.cfloat, (area.width - gutter + 9).cfloat,
+                    rowHeight.cfloat], lineColor)
+    display.drawCode(lineNumber, textX - 20 - digits, y,
+                     if line == current: ink else: secondary)
+    if view.left == 0:
+      for index, ch in shown.text:
+        if ch != ' ': break
+        if index > 0 and index mod 2 == 0:
+          let indentX = textX + int(codeCursorX(shown.text, index))
+          display.fill([indentX.cfloat, y.cfloat, 1.cfloat, rowHeight.cfloat], border)
     if first < last and first <= shown.sourceOffsets[^1] and last > shown.sourceOffsets[0]:
       let beginX = shown.xAt(first)
       let endX = shown.xAt(last)
@@ -139,7 +154,7 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
       let insideSelection = first < last and x < textX + int(shown.xAt(last)) and
                             endX > textX + int(shown.xAt(first))
       if not insideSelection and endX > x:
-        display.fill([x.cfloat, y.cfloat, (endX - x).cfloat, rowHeight.cfloat], editor)
+        display.fill([x.cfloat, y.cfloat, (endX - x).cfloat, rowHeight.cfloat], lineColor)
         display.drawCode(shown.text[token.first..<token.last], x, y, color)
     if active and line == current and caret >= shown.sourceOffsets[0] and caret <= shown.sourceOffsets[^1]:
       let x = textX + int(shown.xAt(caret))
@@ -148,4 +163,10 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
         display.drawCode(composition, x + 2, y, accent)
       display.setTextInputArea(clamp(x, area.x, area.x + area.width - 20).cint,
                                y.cint, 20, 18, 0)
+  let visibleRows = area.height div rowHeight
+  if doc.lineCount() > visibleRows:
+    let thumb = max(22, area.height * visibleRows div doc.lineCount())
+    let offset = view.top * (area.height - thumb) div (doc.lineCount() - visibleRows)
+    display.fill([(area.x + area.width - 5).cfloat, (area.y + offset).cfloat,
+                  3.cfloat, thumb.cfloat], border)
   display.resetClip()

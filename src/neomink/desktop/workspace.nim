@@ -9,7 +9,10 @@ const
   width = 960
   height = 620
   sidebar = 224
-  sourceTop = 134
+  sourceTop = 113
+  consoleHeight = 172
+  consoleRows = 7
+  consoleRowHeight = 17
   editArea: EditorArea = (sidebar + 1, sourceTop, width - sidebar - 1, height - sourceTop - 31)
 
 type
@@ -32,17 +35,23 @@ type
     helpPage: int
     sidebarSize: int
     run: ProjectRun
+    command: Document
+    commandFocused: bool
+    consoleOffset: int
+    commandHistory: seq[string]
+    historyIndex: int
   ActionKind = enum
     newProject, openFolder, openFile, toggleExamples, openRecent, copyExample,
     openSource, showTab, saveFile, findText, reloadFile, newSource, toggleExampleCategory, runProject, stopProject, toggleConsole,
     openHelp, changeTheme, searchCatalog, exportProject, toggleTree, toggleResources,
     showTreeItem, newFolder, renameSelection, duplicateSelection, deleteSelection,
-    previousHelp, nextHelp
+    previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject
   Action = tuple[kind: ActionKind, index: int, label: string, x, y, w: int]
 
 proc consoleLines(state: Workspace): seq[string] =
   let lines = state.run.output.splitLines()
-  lines[max(0, lines.len - 6)..<lines.len]
+  let last = max(0, lines.len - state.consoleOffset)
+  lines[max(0, last - consoleRows)..<last]
 
 proc dirty(state: Workspace): bool =
   for file in state.files:
@@ -59,10 +68,10 @@ proc permitClose(state: var Workspace): bool =
 
 proc area(state: Workspace): EditorArea =
   result = (state.sidebarSize + 1, sourceTop, width - state.sidebarSize - 1, editArea.height)
-  if state.showConsole: result.height -= 144
+  if state.showConsole: result.height -= consoleHeight
 
 proc openProject(state: var Workspace; path: string) =
-  let project = locateProject(path)
+  let project = locateProject(absolutePath(expandTilde(path)))
   if project.kind == missingSource:
     raise newException(IOError, "Choose a folder containing main.nim, main.nim itself, or a .mink package.")
   if project == state.project:
@@ -79,7 +88,8 @@ proc openProject(state: var Workspace; path: string) =
   state.project = project
   state.root = root
   state.tree = ProjectTree()
-  state.showTree = false
+  state.showTree = files.len > 0
+  if state.showTree: state.tree.refresh(root)
   state.showHelp = false
   state.files = files
   state.views.setLen(files.len)
@@ -88,6 +98,13 @@ proc openProject(state: var Workspace; path: string) =
   state.composition = ""
   state.editing = files.len > 0
   state.showExamples = false
+  state.showConsole = false
+  state.commandFocused = false
+  state.consoleOffset = 0
+  state.run = ProjectRun(status: -1)
+  state.command = initDocument("")
+  state.commandHistory.setLen(0)
+  state.historyIndex = 0
   rememberRecent(project.path)
   state.recentPaths = readRecent()
 
@@ -176,6 +193,7 @@ proc saveForExport(state: var Workspace) =
   state.showExamples = false
   state.showHelp = false
   state.showConsole = true
+  state.consoleOffset = 0
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
@@ -189,17 +207,34 @@ proc startProject(state: var Workspace) =
   state.showHelp = false
   state.showExamples = false
   state.showConsole = true
+  state.consoleOffset = 0
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
+proc isWelcome(state: Workspace): bool =
+  state.project.kind == missingSource and not state.showExamples and not state.showHelp
+
+proc actionHeight(action: Action): int =
+  if action.y == 216 and action.kind in {newProject, openFolder, openFile, toggleExamples}: 88
+  else: 30
+
 proc actions(state: Workspace): seq[Action] =
-  result = @[(newProject, 0, "New", 12, 10, 65),
-              (openFolder, 0, "Open folder", 85, 10, 100),
-              (openFile, 0, "Open file", 193, 10, 90),
-              (toggleExamples, 0, "Examples", 291, 10, 94)]
-  if not state.showTree:
+  if state.isWelcome():
+    result = @[(newProject, 0, "New project", 40, 216, 124),
+               (openFolder, 0, "Open folder", 172, 216, 124),
+               (openFile, 0, "Open file", 304, 216, 124),
+               (toggleExamples, 0, "Examples", 436, 216, 124)]
     for i, label in recentLabels(state.recentPaths):
-      result.add((openRecent, i, label[1..^1], 12, 186 + 34 * i, state.sidebarSize - 24))
+      result.add((openRecent, i, label[1..^1], 614, 157 + 38 * i, 310))
+    result.add((openHelp, 0, "Help", 40, 364, 88))
+    result.add((changeTheme, 0, if lightEnabled: "Dark" else: "Light", 864, 14, 64))
+    return
+
+  result = @[(newProject, 0, "New project", 332, 12, 38),
+             (openFolder, 0, "Open folder", 376, 12, 38),
+             (openFile, 0, "Open file", 420, 12, 38),
+             (toggleExamples, 0, "Examples", 726, 12, 82),
+             (returnHome, 0, "Home", 14, 12, 38)]
   if state.showHelp:
     result.add((previousHelp, 0, "Previous", state.sidebarSize + 22, 418, 92))
     result.add((nextHelp, 0, "Next", state.sidebarSize + 126, 418, 92))
@@ -214,41 +249,77 @@ proc actions(state: Workspace): seq[Action] =
       result.add((toggleExampleCategory, index, name, state.sidebarSize + 294, 173 + index * 35, 110))
     result.add((searchCatalog, 0, "Filter", state.sidebarSize + 294, 350, 110))
   elif state.project.kind == folderSource:
-    result.add((openSource, 0, "Open source", 402, 10, 107))
-    result.add((newSource, 0, "New source", 513, 10, 85))
     if state.files.len > 0:
-      result.add((saveFile, 0, "Save", 602, 10, 44))
-      result.add((findText, 0, "Find", 650, 10, 44))
-      result.add((reloadFile, 0, "Reload", 698, 10, 58))
+      result.add((saveFile, 0, "Save", 466, 12, 38))
+      result.add((findText, 0, "Find", 510, 12, 38))
+      result.add((reloadFile, 0, "Reload from disk", 554, 12, 38))
+    let tabWidth = min(158, (width - state.sidebarSize - 16) div max(1, state.files.len))
     for index, file in state.files:
       let marker = if file.document.dirty(): "* " else: ""
-      result.add((showTab, index, marker & windowTitle(file.relativePath),
-                  state.sidebarSize + 9 + index * ((width - state.sidebarSize - 16) div 8), 92, (width - state.sidebarSize - 16) div 8 - 2))
-  if state.project.kind != missingSource:
+      let x = state.sidebarSize + 9 + index * tabWidth
+      result.add((showTab, index, marker & windowTitle(file.relativePath.extractFilename),
+                  x, 75, tabWidth - 24))
+      result.add((closeSourceTab, index, "Close tab", x + tabWidth - 24, 75, 22))
+
+  if state.project.kind != missingSource and not state.showExamples and not state.showHelp:
     if state.run.running() and not state.run.exporting:
-      result.add((stopProject, 0, "Stop", 762, 10, 54))
+      result.add((stopProject, 0, "Stop  ·  Shift+Esc", 65, 12, 48))
     elif not state.run.running():
-      result.add((runProject, 0, "Run", 762, 10, 54))
-      result.add((exportProject, 0, "Export", 12, 48, 68))
-    if not state.showExamples and not state.showHelp:
-      result.add((toggleConsole, 0, "Console", 822, 10, 66))
-      if state.project.kind == folderSource:
-        result.add((toggleTree, 0, if state.showTree: "Recents" else: "Files", 88, 48, 68))
-        if state.showTree:
-          result.add((toggleResources, 0, if state.tree.resources: "Project" else: "Assets", 164, 48, 68))
-          for row in 0..<min(11, state.tree.items.len - state.tree.first):
-            let index = state.tree.first + row
-            let item = state.tree.items[index]
-            let inset = min(8, item.depth) * 10
-            result.add((showTreeItem, index, state.tree.caption(item), 12 + inset,
-                        176 + 34 * row, state.sidebarSize - 24 - inset))
-          result.add((newFolder, 0, "New folder", 240, 48, 86))
-          if state.tree.selected.len > 0:
-            result.add((renameSelection, 0, "Rename", 334, 48, 72))
-            result.add((duplicateSelection, 0, "Duplicate", 414, 48, 78))
-            result.add((deleteSelection, 0, "Delete", 500, 48, 62))
-  result.add((changeTheme, 0, if lightEnabled: "Dark" else: "Light", 822, 48, 66))
-  result.add((openHelp, 0, "Help", 895, 10, 52))
+      result.add((runProject, 0, "Run  ·  Ctrl+Enter", 65, 12, 48))
+      result.add((validateProject, 0, "Check project", 120, 12, 38))
+      result.add((exportProject, 0, "Export ZIP", 164, 12, 38))
+    result.add((toggleConsole, 0, "Console", 640, 12, 76))
+    if state.showConsole:
+      result.add((focusCommand, 0, "", state.sidebarSize + 8, editArea.y + editArea.height - 32,
+                  width - state.sidebarSize - 16))
+    if state.project.kind == folderSource:
+      result.add((toggleTree, 0, if state.showTree: "Recents" else: "Files", 12, 84, 72))
+      if state.showTree:
+        result.add((toggleResources, 0, if state.tree.resources: "Project" else: "Assets", 88, 84, 66))
+        result.add((newSource, 0, "New source", 12, 120, 30))
+        result.add((openSource, 0, "Open source", 46, 120, 30))
+        result.add((newFolder, 0, "New folder", 80, 120, 30))
+        if state.tree.selected.len > 0:
+          result.add((renameSelection, 0, "Rename", 12, 153, 52))
+          result.add((duplicateSelection, 0, "Copy", 66, 153, 44))
+          result.add((deleteSelection, 0, "Delete", 112, 153, 50))
+        for row in 0..<min(11, state.tree.items.len - state.tree.first):
+          let index = state.tree.first + row
+          let item = state.tree.items[index]
+          let inset = min(8, item.depth) * 10
+          result.add((showTreeItem, index, state.tree.caption(item), 8 + inset,
+                      190 + 30 * row, state.sidebarSize - 16 - inset))
+      else:
+        for i, label in recentLabels(state.recentPaths):
+          result.add((openRecent, i, label[1..^1], 8, 150 + 32 * i, state.sidebarSize - 16))
+  result.add((changeTheme, 0, if lightEnabled: "Dark" else: "Light", 816, 12, 64))
+  result.add((openHelp, 0, "Help", 890, 12, 58))
+
+proc closeTab(state: var Workspace; index: int)
+
+proc submitCommand(state: var Workspace) =
+  let command = strutils.strip(state.command.text())
+  if command.len == 0 or state.run.running(): return
+  let args = parseCmdLine(command)
+  const allowed = ["--help", "-h", "--version", "doctor", "info", "check", "pack",
+                   "verify", "build", "export", "verify-export", "extract-export", "run", "smoke"]
+  if args.len == 0 or args[0] notin ["mink", "neomink"] or
+      (args.len > 1 and args[1] notin allowed):
+    state.error = "Enter a Mink command, such as mink check ., mink build or mink --help."
+    return
+  if args.len > 1 and args[1] in ["run", "smoke", "build", "export", "pack"] and state.dirty():
+    state.error = "Save open changes before running this command."
+    return
+  if args.len > 1 and args[1] in ["run", "smoke"] and
+      not confirmRun("Run this project as trusted Nim code?"): return
+  let cwd = if state.root.len > 0: state.root else: state.project.path.parentDir()
+  state.run.beginCommand(args[1..^1], cwd, command)
+  if state.commandHistory.len == 32: state.commandHistory.delete(0)
+  state.commandHistory.add(command)
+  state.historyIndex = state.commandHistory.len
+  state.command = initDocument("")
+  state.consoleOffset = 0
+  state.error = ""
 
 proc reloadSource(state: var Workspace) =
   let tab = addr state.files[state.active]
@@ -261,12 +332,31 @@ proc reloadSource(state: var Workspace) =
 
 proc activate(state: var Workspace; action: Action) =
   state.error = ""
+  state.commandFocused = false
   try:
     case action.kind
+    of returnHome:
+      if state.project.kind != missingSource and state.run.running():
+        state.error = "Stop the current task before returning home."
+      elif state.permitClose():
+        state = Workspace(recentPaths: state.recentPaths, sidebarSize: state.sidebarSize,
+                          run: ProjectRun(status: -1), command: initDocument(""))
+    of closeSourceTab:
+      state.closeTab(action.index)
+    of focusCommand:
+      state.commandFocused = true
+      state.editing = false
+    of validateProject:
+      state.run.beginCommand(["check", state.project.path], "", "mink check " & state.project.path)
+      state.showConsole = true
+      state.consoleOffset = 0
+      if state.files.len > 0:
+        state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
     of toggleExamples:
       state.showHelp = false
       state.showExamples = not state.showExamples
       state.editing = not state.showExamples and state.files.len > 0
+      state.focus = min(state.focus, state.actions().high)
       return
     of newProject:
       let path = newProjectDialog()
@@ -386,37 +476,105 @@ proc box(display: ptr Display; x, y, w, h: int; color: Rgba) =
 proc label(display: ptr Display; text: string; x, y: int; color = ink) =
   display.drawText(text, x.float, y.float, 1, color)
 
+proc iconRows(kind: ActionKind): seq[string] =
+  case kind
+  of runProject: @["#.....", "##....", "####..", "######", "####..", "##....", "#....."]
+  of stopProject: @["######", "######", "######", "######", "######", "######"]
+  of returnHome: @["...#...", "..###..", ".#...#.", "#.....#", ".#...#.", ".#.###.", ".###.#."]
+  of newProject, newSource: @["#####..", "#...##.", "#....#.", "#..#.##", "#.####.", "#..#.##", "#####.."]
+  of openFolder, openSource: @["###....", "#..###.", "#....#.", "#######", "#.....#", "#....#.", "#####.."]
+  of openFile: @["#####..", "#...##.", "#...#.#", "#..####", "#.....#", "#.....#", "#######"]
+  of saveFile: @["######.", "##..#.#", "##..#.#", "#######", "#.....#", "#.###.#", "#######"]
+  of findText: @[".###...", "#...#..", "#...#..", "#...#..", ".###...", ".....#.", "......#"]
+  of reloadFile: @["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."]
+  of exportProject: @["...#...", "...##..", "#######", "...##..", "...#...", "#.....#", "#######"]
+  of validateProject: @["......#", ".....#.", "....#..", "#..#...", ".##...."]
+  of closeSourceTab: @["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
+  of newFolder: @["###....", "#..###.", "#..#..#", "#.###.#", "#..#..#", "#######"]
+  of toggleExamples: @["###.###", "#.#.#.#", "###.###", ".......", "###.###", "#.#.#.#", "###.###"]
+  else: @[]
+
+proc drawIcon(display: ptr Display; kind: ActionKind; cx, cy, scale: int; color: Rgba) =
+  let rows = iconRows(kind)
+  if rows.len == 0: return
+  for y, row in rows:
+    for x, pixel in row:
+      if pixel == '#':
+        display.box(cx - (row.len * scale div 2) + x * scale,
+                    cy - (rows.len * scale div 2) + y * scale, scale, scale, color)
+
+proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action]) =
+  let pointer = display.pointer()
+  var tooltip = ""
+  for i, action in actions:
+    if action.kind == focusCommand: continue
+    let h = action.actionHeight()
+    let hovered = pointer.inside and pointer.x >= action.x.float and
+      pointer.x < (action.x + action.w).float and pointer.y >= action.y.float and
+      pointer.y < (action.y + h).float
+    let activeTab = action.kind in {showTab, closeSourceTab} and state.active == action.index
+    let focused = not state.editing and not state.commandFocused and i == state.focus
+    let selected = action.kind == showTreeItem and state.tree.items[action.index].path == state.tree.selected
+    let primary = action.kind in {runProject, stopProject}
+    let tint = if action.kind == stopProject: errorInk elif primary or h > 30: accent else: ink
+    if activeTab:
+      display.box(action.x, action.y, action.w, h, editor)
+      display.box(action.x, action.y, action.w, 2, accent)
+    if hovered or selected or focused or primary:
+      display.box(action.x + 1, action.y + 2, action.w - 2, h - 4, palette.selection)
+    if focused: display.box(action.x, action.y + h - 2, action.w, 2, accent)
+    if h > 30:
+      display.drawIcon(action.kind, action.x + action.w div 2, action.y + 30, 4, tint)
+      let labelWidth = int(textCursorX(action.label, 1, action.label.len))
+      display.label(action.label, action.x + (action.w - labelWidth) div 2, action.y + 57)
+    elif action.w <= 48 and iconRows(action.kind).len > 0:
+      display.drawIcon(action.kind, action.x + action.w div 2, action.y + 15,
+                       if action.kind == closeSourceTab: 1 else: 2, tint)
+      if hovered or focused: tooltip = action.label
+    else:
+      display.setClip(action.x + 6, action.y + 2, action.w - 12, h - 4)
+      display.label(action.label, action.x + 7, action.y + 7)
+      display.resetClip()
+  if tooltip.len > 0:
+    display.box(0, height - 30, 282, 30, panel)
+    display.label(tooltip, 12, height - 24, secondary)
+
 proc render(display: ptr Display; state: Workspace; actions: seq[Action]; version: string) =
   display.clear(background)
   let split = state.sidebarSize
-  display.box(0, 0, width, 84, panel)
-  display.box(0, 84, width, 1, border)
-  display.box(0, 85, split, height - 115, panel)
-  display.box(split, 85, 1, height - 115, border)
-  display.box(split + 1, 122, width - split - 1, height - 152, palette.editor)
-  display.box(0, height - 30, width, 1, border)
-  display.label("NeoMink " & version, 12, height - 24, secondary)
-  display.label("Project", 12, 102, secondary)
-  let name = windowTitle(state.project.path.extractFilename, "No project")
-  display.setClip(12, 122, split - 24, 27)
-  display.label(name, 12, 125)
-  display.resetClip()
-  display.label(if state.showTree: (if state.tree.resources: "Assets" else: "Project files")
-                else: "Recent projects", 12, 155, secondary)
+  if state.isWelcome():
+    display.box(0, 0, width, 58, panel)
+    display.box(0, 57, width, 1, border)
+    display.label("NeoMink", 40, 20)
+    display.drawText("Projects", 40, 115, 2, ink)
+    display.label("Create a Nim project, open one, or start from an example.", 40, 176, secondary)
+    display.box(587, 95, 1, height - 151, border)
+    display.label("Recent projects", 621, 117, accent)
+    if state.recentPaths.len == 0:
+      display.label("Projects you open will appear here.", 621, 165, secondary)
+    display.box(0, height - 32, width, 1, border)
+    display.label("NeoMink " & version, 40, height - 25, secondary)
+    if state.error.len > 0:
+      display.setClip(212, height - 30, width - 224, 29)
+      display.label(windowTitle(state.error), 212, height - 25, errorInk)
+      display.resetClip()
+    display.renderActions(state, actions)
+    display.present()
+    return
 
-  let pointer = display.pointer()
-  for i, action in actions:
-    let hovered = pointer.inside and pointer.x >= action.x.float and
-      pointer.x < (action.x + action.w).float and pointer.y >= action.y.float and
-      pointer.y < (action.y + 30).float
-    let activeTab = action.kind == showTab and state.active == action.index
-    let focusedAction = not state.editing and i == state.focus
-    let selectedItem = action.kind == showTreeItem and state.tree.items[action.index].path == state.tree.selected
-    display.box(action.x, action.y, action.w, 30, if focusedAction or activeTab or selectedItem: accent else: border)
-    display.box(action.x + 1, action.y + 1, action.w - 2, 28, if hovered: palette.selection else: palette.editor)
-    display.setClip(action.x + 8, action.y + 1, action.w - 16, 28)
-    display.label(action.label, action.x + 8, action.y + 7)
-    display.resetClip()
+  display.box(0, 0, width, 61, panel)
+  display.box(0, 60, width, 1, border)
+  display.box(0, 61, split, height - 91, panel)
+  display.box(split, 61, 1, height - 91, border)
+  display.box(split + 1, 106, width - split - 1, height - 136, palette.editor)
+  display.box(0, height - 30, width, 1, border)
+  display.label("Minkify", 12, height - 24, secondary)
+  let name = windowTitle(state.project.path.extractFilename, "NeoMink")
+  display.setClip(218, 12, 104, 29)
+  display.label(name, 220, 19, secondary)
+  display.resetClip()
+  display.label(if state.showTree: (if state.tree.resources: "Resources" else: "Project")
+                else: "Recent projects", 12, 64, secondary)
 
   if state.showHelp:
     let section = helpSections[state.helpPage]
@@ -436,12 +594,11 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
   elif state.files.len > 0:
     display.render(state.views[state.active], state.files[state.active].document,
                    state.area(), state.editing, state.composition)
+  elif state.project.kind == folderSource:
+    display.label("Open a Nim file from the project panel.", split + 24, 140, secondary)
   elif state.project.kind == packageSource:
     display.label("Package", split + 16, 100)
     display.label("Select Run to execute this package with your approval.", split + 16, 151)
-  else:
-    display.label("Workspace", split + 16, 100)
-    display.label("Create a project, open a folder, or browse examples.", split + 16, 151, secondary)
 
   if state.suggestions.len > 0:
     let menuX = split + 12
@@ -455,19 +612,35 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
       display.drawCode(name, menuX + 9, y, ink)
 
   if state.showConsole and not state.showExamples and not state.showHelp:
-    let y = editArea.y + editArea.height - 144
-    display.box(split + 1, y, width - split - 1, 144, panel)
+    let y = editArea.y + editArea.height - consoleHeight
+    display.box(split + 1, y, width - split - 1, consoleHeight, panel)
     display.box(split + 1, y, width - split - 1, 1, border)
     let status = if state.run.stopping: "Stopping"
                  elif state.run.running(): (if state.run.exporting: "Exporting" else: "Running")
                  elif state.run.status >= 0: "Exited with status " & $state.run.status
                  else: "Ready"
     display.label("Console  |  " & status, split + 12, y + 8, secondary)
-    display.setClip(split + 8, y + 30, width - split - 16, 109)
+    display.setClip(split + 8, y + 24, width - split - 16, consoleRows * consoleRowHeight)
     for index, line in state.consoleLines():
       if line.len == 0: continue
       let output = if validateUtf8(line) == -1: line.runeSubStr(0, 170) else: "[non-UTF-8 output]"
-      display.drawCode(windowTitle(output, " "), split + 12, y + 31 + 17 * index, if ".nim(" in line: accent else: ink)
+      display.drawCode(windowTitle(output, " "), split + 12, y + 24 + consoleRowHeight * index, if ".nim(" in line: accent else: ink)
+    display.resetClip()
+    let inputY = editArea.y + editArea.height - 32
+    let inputX = split + 34
+    display.box(split + 8, inputY, width - split - 16, 29, editor)
+    if state.commandFocused: display.box(split + 8, inputY, 2, 29, accent)
+    display.drawCode("$", split + 16, inputY + 5, accent)
+    let command = state.command.text()
+    let visible = command.runeSubStr(max(0, command.runeLen - 60))
+    let caret = state.command.selection().caret - (command.len - visible.len)
+    display.setClip(inputX, inputY, width - inputX - 16, 29)
+    display.drawCode(if command.len == 0 and not state.commandFocused: "mink --help" else: visible,
+                     inputX, inputY + 5, if command.len == 0: secondary else: ink)
+    if state.commandFocused and caret >= 0:
+      let x = inputX + int(codeCursorX(visible, caret))
+      display.box(x, inputY + 5, 1, 17, accent)
+      display.setTextInputArea(clamp(x, inputX, width - 25).cint, (inputY + 5).cint, 20, 18, 0)
     display.resetClip()
 
   display.setClip(176, height - 29, width - 188, 28)
@@ -490,13 +663,15 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
                     state.tree.selected else: status
     display.label(message, 176, height - 24, secondary)
   display.resetClip()
+  display.renderActions(state, actions)
   display.present()
 
-proc closeTab(state: var Workspace) =
-  if state.files[state.active].document.dirty() and
+proc closeTab(state: var Workspace; index: int) =
+  if state.files[index].document.dirty() and
       not confirmDiscard("Discard unsaved changes in this file?"): return
-  state.files.delete(state.active)
-  state.views.delete(state.active)
+  state.files.delete(index)
+  state.views.delete(index)
+  if index < state.active: dec state.active
   state.active = max(0, min(state.active, state.files.high))
   state.focus = min(state.focus, state.actions().high)
   state.editing = state.files.len > 0
@@ -537,7 +712,7 @@ proc editorShortcut(state: var Workspace; key: string; shift: bool): bool =
     else: state.files[state.active].writeSource(state.root)
   of "f": state.findSelection()
   of "h": state.replaceSelection()
-  of "w": state.closeTab()
+  of "w": state.closeTab(state.active)
   of "r": state.reloadSource()
   of "home", "end":
     if not state.editing: return false
@@ -571,8 +746,18 @@ proc editorShortcut(state: var Workspace; key: string; shift: bool): bool =
 proc editorKey(state: var Workspace; key: string; shift: bool) =
   let document = addr state.files[state.active].document
   case key
-  of "enter": discard document[].insert("\n")
-  of "tab": discard document[].insert("\t")
+  of "enter":
+    let caret = document[].selection().caret
+    let line = document[].positionLine(caret)
+    let leading = document[].lineText(line)
+    var indentation = ""
+    for ch in leading:
+      if ch notin {' ', '\t'} or indentation.len >= caret - document[].lineStart(line): break
+      indentation.add(ch)
+    let before = strutils.strip(document[].text()[document[].lineStart(line)..<caret])
+    if before.endsWith(":") or before.endsWith("="): indentation.add("  ")
+    discard document[].insert("\n" & indentation)
+  of "tab": discard document[].insert("  ")
   of "backspace", "delete": document[].erase(key == "backspace")
   of "left", "right", "up", "down", "pageup", "pagedown", "home", "end":
     document[].reposition(key, shift, state.area().height div rowHeight)
@@ -581,14 +766,14 @@ proc editorKey(state: var Workspace; key: string; shift: bool) =
 
 proc workspaceHome*(version, icon: string; initial = ""): int =
   restoreTheme()
-  var state = Workspace(recentPaths: readRecent(), run: ProjectRun(status: -1), sidebarSize: sidebar)
+  var state = Workspace(recentPaths: readRecent(), run: ProjectRun(status: -1), sidebarSize: sidebar, command: initDocument(""))
   if initial.len > 0: state.tryOpenProject(initial)
   let display = openDisplay("NeoMink", width, height, true)
   defer: display.close()
   defer: state.run.finish()
   display.enableProjectDrop()
   if icon.len > 0: display.setWindowIcon(icon.cstring)
-  display.setTextInput(state.editing)
+  display.setTextInput(state.editing or state.commandFocused)
   display.render(state, state.actions(), version)
   var selecting = false
   var clickAnchor = 0
@@ -612,6 +797,10 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       if kind == blurred:
         selecting = false
         state.composition = ""
+      if state.commandFocused and kind == enteredText:
+        if key.len <= 4096 - state.command.text().len and '\n' notin key and '\r' notin key:
+          discard state.command.insert(key)
+        continue
       if state.hasEditor() and state.editing:
         if kind == editingText:
           state.composition = if key.len <= 320 and validateUtf8(key) == -1: key else: ""
@@ -627,6 +816,38 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       let mods = display.modifiers()
       let shift = (mods and 1) != 0
       let control = (mods and 2) != 0
+      if state.commandFocused:
+        case key
+        of "enter":
+          if kind == pressed:
+            try: state.submitCommand()
+            except CatchableError as err: state.error = err.msg
+        of "escape", "tab", "f6":
+          if key == "escape" and shift and state.run.running():
+            state.run.stop()
+          else:
+            state.commandFocused = false
+            state.editing = state.hasEditor()
+        of "left", "right", "home", "end":
+          state.command.reposition(key, shift, 1)
+        of "backspace", "delete":
+          state.command.erase(key == "backspace")
+        of "up", "down":
+          state.historyIndex = clamp(state.historyIndex + (if key == "up": -1 else: 1),
+                                     0, state.commandHistory.len)
+          let command = if state.historyIndex < state.commandHistory.len:
+                          state.commandHistory[state.historyIndex] else: ""
+          state.command = initDocument(command)
+          state.command.moveCaret(command.len)
+        of "v":
+          if control:
+            let value = clipboardText(4096)
+            if value.len <= 4096 - state.command.text().len and '\n' notin value and '\r' notin value:
+              discard state.command.insert(value)
+        of "a":
+          if control: state.command.select(0, state.command.text().len)
+        else: discard
+        continue
       if state.suggestions.len > 0 and not control:
         case key
         of "down", "up":
@@ -652,15 +873,20 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         case key
         of "n": chosen = 0
         of "o": chosen = 1
+        of "grave":
+          if state.project.kind != missingSource and not state.showHelp and not state.showExamples:
+            state.showConsole = true
+            state.commandFocused = true
+            state.editing = false
         else: discard
         if chosen >= 0: break
         continue
       case key
       of "escape":
-        if state.showHelp:
-          state.showHelp = false
-        elif shift and state.run.running():
+        if shift and state.run.running():
           state.run.stop()
+        elif state.showHelp:
+          state.showHelp = false
         elif state.showExamples:
           state.showExamples = false
           state.focus = 3
@@ -681,7 +907,7 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         let step = if shift: actions.len - 1 else: 1
         state.focus = (state.focus + step) mod actions.len
       elif key in ["enter", "space"] and kind == pressed:
-        chosen = state.focus
+        chosen = min(state.focus, actions.high)
         break
     if dropped.len > 0:
       state.suggestions.setLen(0)
@@ -695,7 +921,7 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       selecting = false
     else:
       let pointer = display.pointer()
-      if pointer.inside and pointer.y >= 85 and
+      if not state.isWelcome() and pointer.inside and pointer.y >= 85 and
           display.mouseButton(mouseBegan, 0) and abs(pointer.x - state.sidebarSize.float) < 7:
         resizing = true
       if resizing:
@@ -715,6 +941,7 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         if display.mouseButton(mouseBegan, 0):
           state.suggestions.setLen(0)
           state.editing = true
+          state.commandFocused = false
           selecting = true
           let position = view[].positionAt(document[], editorBounds, pointer.x, pointer.y)
           clickAnchor = if (display.modifiers() and 1) != 0: document[].selection().anchor else: position
@@ -724,11 +951,15 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
           document[].select(clickAnchor, position)
         view[].top = clamp(view[].top - int(display.wheelY() * 3), 0,
                           max(0, document[].lineCount() - state.area().height div rowHeight))
+      let firstConsoleLine = editArea.y + editArea.height - consoleHeight + 24
+      if state.showConsole and display.wheelY() != 0 and pointer.inside and pointer.x > state.sidebarSize.float and
+          pointer.y >= firstConsoleLine.float and pointer.y < (height - 30).float:
+        state.consoleOffset = clamp(state.consoleOffset + int(display.wheelY() * 3), 0,
+                                    max(0, state.run.output.splitLines().len - consoleRows))
       if display.mouseButton(mouseEnded, 0):
-        let firstConsoleLine = editArea.y + editArea.height - 144 + 31
         if state.showConsole and not state.showExamples and not state.showHelp and state.project.kind == folderSource and
-            pointer.inside and pointer.x > state.sidebarSize.float and pointer.y >= firstConsoleLine.float and not selecting:
-          let consoleRow = (int(pointer.y) - firstConsoleLine) div 17
+            pointer.inside and pointer.x > state.sidebarSize.float and pointer.y >= firstConsoleLine.float and pointer.y < (firstConsoleLine + consoleRows * consoleRowHeight).float and not selecting:
+          let consoleRow = (int(pointer.y) - firstConsoleLine) div consoleRowHeight
           let lines = state.consoleLines()
           if consoleRow < lines.len:
             try: state.openDiagnostic(lines[consoleRow])
@@ -736,7 +967,7 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         if pointer.inside and not selecting:
           for i, action in actions:
             if pointer.x >= action.x.float and pointer.x < (action.x + action.w).float and
-               pointer.y >= action.y.float and pointer.y < (action.y + 30).float:
+               pointer.y >= action.y.float and pointer.y < (action.y + action.actionHeight()).float:
               chosen = i
               break
         selecting = false
@@ -745,6 +976,6 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         state.focus = chosen
         state.activate(actions[chosen])
     if redraw:
-      display.setTextInput(state.editing)
+      display.setTextInput(state.editing or state.commandFocused)
       display.render(state, state.actions(), version)
     sleep(16)

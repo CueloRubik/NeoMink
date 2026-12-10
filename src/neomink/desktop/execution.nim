@@ -33,10 +33,10 @@ proc drain(run: var ProjectRun): int =
     run.append(buffer[0..<count])
     result += count
 
-proc begin(run: var ProjectRun; args: openArray[string]; exporting = false) =
+proc begin(run: var ProjectRun; args: openArray[string]; exporting = false; cwd = "") =
   if run.running(): return
   run = ProjectRun(status: -1, exporting: exporting)
-  let child = startProcess(getAppFilename(), args = args,
+  let child = startProcess(getAppFilename(), workingDir = cwd, args = args,
                            options = {poStdErrToStdOut})
   let fd = cint(child.outputHandle())
   let flags = fcntl(fd, F_GETFL)
@@ -54,6 +54,13 @@ proc beginRun*(run: var ProjectRun; source: string) =
 
 proc beginExport*(run: var ProjectRun; source, destination: string) =
   run.begin(["export", source, "-o", destination], exporting = true)
+
+proc beginCommand*(run: var ProjectRun; args: openArray[string]; cwd, command: string) =
+  if run.running(): return
+  # Packaging commands finish atomically and must not be interrupted by Stop.
+  let packaging = args.len > 0 and args[0] in ["build", "pack", "export", "extract-export"]
+  run.begin(args, exporting = packaging, cwd = cwd)
+  run.append("$ " & command & "\n")
 
 proc poll*(run: var ProjectRun): bool =
   if not run.running(): return false

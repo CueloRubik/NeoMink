@@ -13,9 +13,9 @@ const helpSections* = [
   ]),
   (title: "Run and export", lines: [
     "Ctrl+Enter runs a project after you confirm that you trust it.",
-    "Shift+Esc stops the worker. Console shows output and diagnostics.",
-    "Export creates a portable Linux ZIP at a new path.",
-    "Run the exported ZIP on a supported Ubuntu 24.04 x86-64 host."
+    "Shift+Esc stops the worker. Click a diagnostic to open its source.",
+    "Use the Console prompt for mink check ., mink build and mink --help.",
+    "Export creates a portable Linux ZIP for Ubuntu 24.04 amd64."
   ]),
   (title: "Mink SDK", lines: [
     "Import mink in main.nim to draw, play sound and handle input.",

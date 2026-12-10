@@ -31,7 +31,7 @@ xdotool windowfocus --sync "$window"
 sleep 0.3
 
 # Change to the light theme, then open and close the help pane without internet.
-xdotool mousemove --window "$window" 854 61 click 1
+xdotool mousemove --window "$window" 845 26 click 1
 for attempt in {1..80}; do
     if [[ -f "$XDG_CONFIG_HOME/neomink/theme" ]]; then break; fi
     sleep 0.05
@@ -39,7 +39,7 @@ done
 grep -Fx light "$XDG_CONFIG_HOME/neomink/theme"
 xdotool key F1 sleep 0.15 key Escape
 
-xdotool mousemove --window "$window" 43 61 click 1
+xdotool mousemove --window "$window" 183 27 click 1
 prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Export project$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type --delay 18 "$fixture/Output.zip"

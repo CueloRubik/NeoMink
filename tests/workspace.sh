@@ -79,13 +79,26 @@ control_key End
 xdotool key Return
 xdotool type --delay 25 --clearmodifiers '# second save'
 xdotool key Return
-xdotool mousemove --window "$window" 623 25 click 1
+xdotool mousemove --window "$window" 485 27 click 1
 for attempt in {1..100}; do
     if grep -q 'second save' "$project/main.nim"; then break; fi
     sleep 0.05
 done
 grep -Fx '# second save' "$project/main.nim"
 grep -Fx '# edited in Minkify' "$project/main.nim"
+# The command prompt uses the project as its working directory and preserves quoted arguments.
+xdotool mousemove --window "$window" 672 27 click 1
+sleep 0.15
+xdotool mousemove --window "$window" 375 571 click 1
+sleep 0.15
+xdotool type --delay 25 'mink pack . -o "../console test.mink"'
+xdotool key Return
+for attempt in {1..100}; do
+    if [[ -s "$fixture/console test.mink" ]]; then break; fi
+    sleep 0.05
+done
+"$binary" verify "$fixture/console test.mink"
+xdotool key Escape
 close_workspace
 open_workspace "$fixture/project.mink"
 close_workspace
@@ -98,8 +111,10 @@ assert json.loads(Path(sys.argv[1]).read_text()) == sys.argv[2:]
 PY
 
 open_workspace
-# The examples list is the fourth item, then there are two recent projects.
-xdotool key Tab Tab Tab Return Tab Tab Tab Return
+# Open Examples from the welcome screen and choose the first lesson.
+xdotool mousemove --window "$window" 490 254 click 1
+sleep 0.2
+xdotool mousemove --window "$window" 310 145 click 1
 prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Copy example$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type "$fixture/example-copy"

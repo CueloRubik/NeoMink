@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.1
+
+Inicio de proyectos y espacio de trabajo Minkify renovados, con consola de comandos Mink. Véanse las [notas de 1.1.1](releases/1.1.1.md).
+
 ## 1.1.0
 
 La versión estable reúne Minkify, ejecución supervisada, exportación, ayuda y 45 ejemplos. Véanse las [notas de 1.1.0](releases/1.1.0.md) y el [historial oficial](https://cuelorubik.github.io/NeoMink/history/).
