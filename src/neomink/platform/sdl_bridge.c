@@ -81,6 +81,11 @@ NeoMinkDisplay *neomink_open(const char *title, int width, int height, bool resi
     return display;
 }
 
+void neomink_maximize(NeoMinkDisplay *display)
+{
+    SDL_MaximizeWindow(display->window);
+}
+
 void neomink_set_window_icon(NeoMinkDisplay *display, const char *path)
 {
     neomink_home_logo(display->window, NULL, path);
@@ -649,14 +654,20 @@ bool neomink_stroke(NeoMinkDisplay *display, float x, float y, float x2, float y
     const float dx = x2 - x, dy = y2 - y;
     const float length = SDL_sqrtf(dx * dx + dy * dy);
     if (length == 0) return true;
-    const float nx = -dy * width / (2 * length), ny = dx * width / (2 * length);
-    const SDL_FColor color = {r / 255.f, g / 255.f, b / 255.f, a / 255.f};
-    const SDL_Vertex vertices[4] = {
-        {{x + nx, y + ny}, color, {0, 0}}, {{x - nx, y - ny}, color, {0, 0}},
-        {{x2 - nx, y2 - ny}, color, {0, 0}}, {{x2 + nx, y2 + ny}, color, {0, 0}}
-    };
-    const int indices[6] = {0, 1, 2, 0, 2, 3};
-    return SDL_RenderGeometry(display->renderer, NULL, vertices, 4, indices, 6);
+    const float nx = -dy / length, ny = dx / length;
+    const float core = SDL_max(0, width * 0.5f - 0.5f);
+    const float edge = width * 0.5f + 0.5f;
+    const SDL_FColor color = {r / 255.f, g / 255.f, b / 255.f, SDL_min(width, 1.f) * a / 255.f};
+    const SDL_FColor transparent = {color.r, color.g, color.b, 0};
+    const float offsets[4] = {-edge, -core, core, edge};
+    SDL_Vertex vertices[8];
+    for (int i = 0; i < 4; ++i) {
+        const SDL_FColor tint = i == 0 || i == 3 ? transparent : color;
+        vertices[2 * i] = (SDL_Vertex){{x + nx * offsets[i], y + ny * offsets[i]}, tint, {0, 0}};
+        vertices[2 * i + 1] = (SDL_Vertex){{x2 + nx * offsets[i], y2 + ny * offsets[i]}, tint, {0, 0}};
+    }
+    const int indices[18] = {0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6, 5, 7, 6};
+    return SDL_RenderGeometry(display->renderer, NULL, vertices, 8, indices, 18);
 }
 
 bool neomink_present(NeoMinkDisplay *display)
@@ -687,6 +698,11 @@ SDL_Texture *neomink_texture(NeoMinkDisplay *display, int w, int h, void *rgb)
 SDL_Texture *neomink_texture_rgba(NeoMinkDisplay *display, int w, int h, void *rgba)
 {
     return upload_texture(display, w, h, rgba, SDL_PIXELFORMAT_RGBA32, w * 4);
+}
+
+bool neomink_texture_filter(SDL_Texture *texture, bool linear)
+{
+    return SDL_SetTextureScaleMode(texture, linear ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
 }
 
 void neomink_texture_destroy(SDL_Texture *texture)

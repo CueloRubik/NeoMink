@@ -18,6 +18,7 @@ proc toFloat*(value: int): float = discard
 proc toInt*(value: float): int = discard
 proc clear*(r, g, b, a: int) = discard
 proc fillRect*(x, y, w, h: float; r, g, b, a: int) = discard
+proc strokeLine*(x, y, x2, y2, width: float; r, g, b, a: int) = discard
 proc readText*(path: string): string = discard
 proc readBytes*(path: string): string = discard
 
@@ -65,6 +66,7 @@ const noTexture* = Texture(0)
 proc `==`*(a, b: Texture): bool {.borrow.}
 proc loadTexture*(path: string): Texture = discard
 proc loadSvgTexture*(path: string; width, height: int): Texture = discard
+proc setTextureFilter*(texture: Texture; linear: bool) = discard
 proc freeTexture*(texture: Texture) = discard
 proc textureWidth*(texture: Texture): int = discard
 proc textureHeight*(texture: Texture): int = discard

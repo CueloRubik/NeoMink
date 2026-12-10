@@ -41,15 +41,16 @@ int neomink_portal_path(int mode, char **path)
     };
     static const SDL_DialogFileFilter archives[] = {{"Portable NeoMink ZIP", "zip"}};
     static const SDL_DialogFileFilter sources[] = {{"Nim source files", "nim"}};
+    SDL_Window *parent = SDL_GetKeyboardFocus();
     switch (mode) {
-    case 1: SDL_ShowOpenFolderDialog(selected, &selection, NULL, NULL, false); break;
-    case 2: SDL_ShowOpenFileDialog(selected, &selection, NULL, text, SDL_arraysize(text), NULL, false); break;
-    case 3: SDL_ShowSaveFileDialog(selected, &selection, NULL, text, SDL_arraysize(text), NULL); break;
-    case 4: SDL_ShowOpenFileDialog(selected, &selection, NULL, sources, SDL_arraysize(sources), NULL, false); break;
-    case 5: SDL_ShowSaveFileDialog(selected, &selection, NULL, archives, SDL_arraysize(archives), NULL); break;
-    case 6: SDL_ShowOpenFileDialog(selected, &selection, NULL, NULL, 0, NULL, false); break;
+    case 1: SDL_ShowOpenFolderDialog(selected, &selection, parent, NULL, false); break;
+    case 2: SDL_ShowOpenFileDialog(selected, &selection, parent, text, SDL_arraysize(text), NULL, false); break;
+    case 3: SDL_ShowSaveFileDialog(selected, &selection, parent, text, SDL_arraysize(text), NULL); break;
+    case 4: SDL_ShowOpenFileDialog(selected, &selection, parent, sources, SDL_arraysize(sources), NULL, false); break;
+    case 5: SDL_ShowSaveFileDialog(selected, &selection, parent, archives, SDL_arraysize(archives), NULL); break;
+    case 6: SDL_ShowOpenFileDialog(selected, &selection, parent, NULL, 0, NULL, false); break;
     default:
-        SDL_ShowOpenFileDialog(selected, &selection, NULL, packages, SDL_arraysize(packages), NULL, false);
+        SDL_ShowOpenFileDialog(selected, &selection, parent, packages, SDL_arraysize(packages), NULL, false);
         break;
     }
     while (SDL_GetAtomicInt(&selection.ready) == 0) {

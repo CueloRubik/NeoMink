@@ -69,6 +69,7 @@ proc draw*() =
   draws += 1
   mink.clear(10, 20, 30, 255)
   mink.fillRect(5.0, 10.0, 25.0, 30.0, 255, 100, 80, 255)
+  mink.strokeLine(-2.0, 4.0, 40.5, 24.0, 1.25, 255, 100, 80, 200)
   mink.fillRect(-1048576.0, 0.0, 0.0, 1.0, 0, 0, 0, 255)
 
 proc shutdown*() =
@@ -180,6 +181,9 @@ import mink
 var sprite = mink.noTexture
 proc load*() =
   sprite = mink.loadTexture("sprite.bmp")
+  mink.setTextureFilter(sprite, true)
+  mink.setTextureFilter(sprite, false)
+  mink.setTextureFilter(sprite, true)
   doAssert sprite != mink.noTexture
   doAssert mink.textureWidth(sprite) == 24
   doAssert mink.textureHeight(sprite) == 24

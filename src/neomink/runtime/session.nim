@@ -196,6 +196,21 @@ proc fillRect*(session: Session; args: VmArgs) =
   if rect[2] != 0 and rect[3] != 0:
     session.display.fill(rect, rgba)
 
+proc strokeLine*(session: Session; args: VmArgs) =
+  session.requirePhase("mink.strokeLine", {drawing})
+  var coords: array[4, float]
+  for index in 0..3:
+    let value = args.getFloat(index)
+    if classify(value) in {fcNan, fcInf, fcNegInf} or abs(value) > 1_048_576.0:
+      raise newException(GameError, "Invalid line coordinate")
+    coords[index] = value
+  let width = args.getFloat(4)
+  if classify(width) in {fcNan, fcInf, fcNegInf} or width < 0 or width > 4096:
+    raise newException(GameError, "Invalid line width")
+  let rgba = color(args, 5)
+  if width > 0:
+    session.display.strokeLine(coords[0], coords[1], coords[2], coords[3], width, rgba)
+
 proc checkTextureCount(session: Session) =
   if session.textures.len >= 256 or session.nextTexture == high(int):
     raise newException(GameError, "Texture count limit reached")
@@ -239,6 +254,10 @@ proc findTexture(session: Session; handle: int): TextureEntry =
   if not session.textures.hasKey(handle):
     raise newException(GameError, "Invalid or freed texture")
   session.textures[handle]
+
+proc setTextureFilter*(session: Session; handle: int; linear: bool) =
+  session.requirePhase("mink.setTextureFilter", {loading, updating})
+  session.findTexture(handle).native.setTextureFilter(linear)
 
 proc textureWidth*(session: Session; handle: int): int =
   session.requirePhase("neomink.textureWidth", live)

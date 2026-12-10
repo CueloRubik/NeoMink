@@ -1,4 +1,4 @@
-import std/os
+import std/[math, os]
 
 const bridgeDir = currentSourcePath().parentDir
 {.compile: "sdl_bridge.c".}
@@ -30,6 +30,7 @@ proc nativeFontWidth(font: ptr NativeFont; text: cstring; pixels: cint; width: p
 
 {.push cdecl, header: "sdl_bridge.h".}
 proc openNative(title: cstring; width, height: cint; resizable: bool): ptr Display {.importc: "neomink_open".}
+proc maximize*(display: ptr Display) {.importc: "neomink_maximize".}
 proc setWindowIcon*(display: ptr Display; path: cstring) {.importc: "neomink_set_window_icon".}
 proc close*(display: ptr Display) {.importc: "neomink_close".}
 proc errorText(): cstring {.importc: "neomink_error".}
@@ -59,6 +60,7 @@ proc fillNative(display: ptr Display; x, y, w, h: cfloat): bool {.importc: "neom
 proc presentNative(display: ptr Display): bool {.importc: "neomink_present".}
 proc createTexture(display: ptr Display; w, h: cint; rgb: pointer): ptr NativeTexture {.importc: "neomink_texture".}
 proc createTextureRgba(display: ptr Display; w, h: cint; rgba: pointer): ptr NativeTexture {.importc: "neomink_texture_rgba".}
+proc textureFilter(texture: ptr NativeTexture; linear: bool): bool {.importc: "neomink_texture_filter".}
 proc destroy*(texture: ptr NativeTexture) {.importc: "neomink_texture_destroy".}
 proc drawNative(display: ptr Display; texture: ptr NativeTexture; source: ptr cfloat; x, y, w, h: cfloat): bool {.importc: "neomink_texture_draw".}
 proc beginInput*(display: ptr Display) {.importc: "neomink_begin_input".}
@@ -180,6 +182,24 @@ proc fill*(display: ptr Display; rect: array[4, cfloat]; color: Rgba) =
   require setColor(display, color[0], color[1], color[2], color[3])
   require fillNative(display, rect[0], rect[1], rect[2], rect[3])
 
+proc roundedRect*(display: ptr Display; x, y, w, h, radius: int; color: Rgba) =
+  if w <= 0 or h <= 0: return
+  let r = min(radius, min(w, h) div 2)
+  template rect(dx, dy, dw, dh: untyped; tint: Rgba) =
+    display.fill([(dx).cfloat, (dy).cfloat, (dw).cfloat, (dh).cfloat], tint)
+  if h > 2 * r: rect(x, y + r, w, h - 2 * r, color)
+  for row in 0..<r:
+    let dy = r.float - row.float - 0.5
+    let inset = r.float - sqrt((r * r).float - dy * dy)
+    let whole = int(ceil(inset))
+    var edge = color
+    edge[3] = cint(color[3].float * (whole.float - inset))
+    for yy in [y + row, y + h - 1 - row]:
+      if w > whole * 2: rect(x + whole, yy, w - whole * 2, 1, color)
+      if edge[3] > 0:
+        rect(x + whole - 1, yy, 1, 1, edge)
+        rect(x + w - whole, yy, 1, 1, edge)
+
 proc strokeNative(display: ptr Display; x, y, x2, y2, width: cfloat; r, g, b, a: cint): bool
   {.importc: "neomink_stroke", cdecl, header: "sdl_bridge.h".}
 
@@ -198,6 +218,9 @@ proc uploadTexture*(display: ptr Display; width, height: int; pixels: string; ha
     result = createTexture(display, cint(width), cint(height), data)
   require(result != nil)
 
+proc setTextureFilter*(texture: ptr NativeTexture; linear: bool) =
+  require textureFilter(texture, linear)
+
 proc drawTexture*(display: ptr Display; texture: ptr NativeTexture; rect: array[4, cfloat]; source: ptr cfloat = nil) =
   require drawNative(display, texture, source, rect[0], rect[1], rect[2], rect[3])
 
@@ -214,6 +237,8 @@ proc drawText*(display: ptr Display; text: string; x, y: float; scale: int; colo
   require setColor(display, color[0], color[1], color[2], color[3])
   require drawTextNative(display, text.cstring, cfloat(x), cfloat(y), cint(scale))
 
+
+proc setCodeFont*(variant: cint) {.importc: "neomink_code_font", cdecl, header: "text_linux.h".}
 
 proc codeCursorNative(text: cstring; pixels, index: cint; x: ptr cfloat): bool
   {.importc: "neomink_code_cursor", cdecl, header: "text_linux.h".}

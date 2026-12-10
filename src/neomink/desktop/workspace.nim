@@ -2,7 +2,7 @@ import std/[os, strutils, unicode]
 import ../platform/display
 import ../project/config
 from ../project/selection import locateProject, ProjectSource, missingSource, folderSource, packageSource
-import ./[examples, execution, help, icons, launcher, palette, recent, tree]
+import ./[execution, help, icons, launcher, library, palette, recent, tree]
 import ./editor/[document, lexer, source_files, resources, view]
 
 const
@@ -11,11 +11,12 @@ const
   sidebar = 224
   sourceTop = 113
   consoleHeight = 172
-  consoleRows = 7
+  consoleRows = 6
   consoleRowHeight = 17
   editArea: EditorArea = (sidebar + 1, sourceTop, width - sidebar - 1, height - sourceTop - 31)
 
 type
+  BottomPane = enum consolePane, terminalPane, problemsPane
   Workspace = object
     project: ProjectSource
     recentPaths: seq[string]
@@ -31,9 +32,11 @@ type
     completionStart, completionFocus: int
     editing: bool
     error: string
-    showExamples, showConsole: bool
-    category: ExampleCategory
-    filter: string
+    showConsole: bool
+    menu, menuFocus: int
+    pane: BottomPane
+    terminalTask: bool
+    consoleOutput, terminalOutput: string
     showHelp, showTree: bool
     tree: ProjectTree
     helpPage: int
@@ -45,15 +48,23 @@ type
     commandHistory: seq[string]
     historyIndex: int
   ActionKind = enum
-    newProject, openFolder, openFile, toggleExamples, openRecent, copyExample,
-    openSource, showTab, saveFile, findText, reloadFile, newSource, toggleExampleCategory, runProject, stopProject, toggleConsole,
-    openHelp, changeTheme, searchCatalog, exportProject, toggleTree, toggleResources,
+    newProject, openFolder, openFile, toggleExamples, openRecent,
+    openSource, showTab, saveFile, findText, reloadFile, newSource, runProject, stopProject, toggleConsole,
+    openHelp, openMenu, changeTheme, changeHighlight, changeFont, selectPane, shortcut, exportProject, toggleTree, toggleResources,
     showTreeItem, newFolder, renameSelection, duplicateSelection, deleteSelection,
     previousHelp, nextHelp, returnHome, closeSourceTab, focusCommand, validateProject, buildProject, showPreview, closePreview, editPreviewSource, quickOpen, playPreview, refreshPreview
   Action = tuple[kind: ActionKind, index: int, label: string, x, y, w: int]
 
+proc paneLines(state: Workspace): seq[string] =
+  let output = if state.pane == terminalPane:
+                 (if state.terminalTask: state.run.output else: state.terminalOutput)
+               else:
+                 (if state.terminalTask: state.consoleOutput else: state.run.output)
+  for line in output.splitLines():
+    if state.pane != problemsPane or ".nim(" in line: result.add(line)
+
 proc consoleLines(state: Workspace): seq[string] =
-  let lines = state.run.output.splitLines()
+  let lines = state.paneLines()
   let last = max(0, lines.len - state.consoleOffset)
   lines[max(0, last - consoleRows)..<last]
 
@@ -79,7 +90,6 @@ proc openProject(state: var Workspace; path: string) =
   if project.kind == missingSource:
     raise newException(IOError, "Choose a folder containing main.nim, main.nim itself, or a .mink package.")
   if project == state.project:
-    state.showExamples = false
     return
   if state.run.running():
     raise newException(IOError, "Stop the current project before opening another.")
@@ -103,12 +113,15 @@ proc openProject(state: var Workspace; path: string) =
   state.active = 0
   state.composition = ""
   state.editing = files.len > 0
-  state.showExamples = false
   state.showConsole = false
   state.commandFocused = false
   state.consoleOffset = 0
   state.run = ProjectRun(status: -1)
   state.command = initDocument("")
+  state.consoleOutput = ""
+  state.terminalOutput = ""
+  state.terminalTask = false
+  state.pane = consolePane
   state.commandHistory.setLen(0)
   state.historyIndex = 0
   rememberRecent(project.path)
@@ -208,6 +221,14 @@ proc tryOpenProject(state: var Workspace; path: string) =
   try: state.openProject(path)
   except CatchableError as err: state.error = err.msg
 
+proc attachTask(state: var Workspace; previous: string; terminal: bool) =
+  if state.terminalTask: state.terminalOutput = previous
+  else: state.consoleOutput = previous
+  state.terminalTask = terminal
+  state.pane = if terminal: terminalPane else: consolePane
+  state.showConsole = true
+  state.consoleOffset = 0
+
 proc saveForExport(state: var Workspace) =
   if state.run.running() or state.project.kind == missingSource: return
   if state.dirty():
@@ -219,11 +240,10 @@ proc saveForExport(state: var Workspace) =
   let destination = if path.splitFile.ext.len == 0: path & ".zip" else: path
   if destination.splitFile.ext.toLowerAscii() != ".zip":
     raise newException(IOError, "Use a new .zip path for the portable export.")
+  let previous = state.run.output
   state.run.beginExport(state.project.path, destination)
-  state.showExamples = false
   state.showHelp = false
-  state.showConsole = true
-  state.consoleOffset = 0
+  state.attachTask(previous, false)
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
@@ -243,9 +263,9 @@ proc startBuild(state: var Workspace) =
   if id.text.len > 0:
     validateProjectId(id.text, "Invalid application ID. Use lowercase letters, digits, and hyphens.")
     args.add(["--id", id.text])
+  let previous = state.run.output
   state.run.beginCommand(args, "", "mink " & quoteShellCommand(args))
-  state.showConsole = true
-  state.consoleOffset = 0
+  state.attachTask(previous, false)
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
@@ -255,16 +275,15 @@ proc startProject(state: var Workspace) =
     state.error = "Save open changes before running the project."
     return
   if not confirmRun("Run this project as trusted Nim code?"): return
+  let previous = state.run.output
   state.run.beginRun(state.project.path)
   state.showHelp = false
-  state.showExamples = false
-  state.showConsole = true
-  state.consoleOffset = 0
+  state.attachTask(previous, false)
   if state.files.len > 0:
     state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
 
 proc isWelcome(state: Workspace): bool =
-  state.project.kind == missingSource and not state.showExamples and not state.showHelp
+  state.project.kind == missingSource and not state.showHelp
 
 proc actionHeight(action: Action): int =
   if action.y == 216 and action.kind in {newProject, openFolder, openFile, toggleExamples}: 88
@@ -279,7 +298,7 @@ proc actions(state: Workspace): seq[Action] =
     for i, label in recentLabels(state.recentPaths):
       result.add((openRecent, i, label[1..^1], 614, 157 + 38 * i, 310))
     result.add((openHelp, 0, "Help", 40, 364, 88))
-    result.add((changeTheme, 0, if lightEnabled: "Dark" else: "Light", 864, 14, 64))
+    result.add((openMenu, 7, "Settings", 874, 14, 46))
     return
 
   result = @[(newProject, 0, "New project", 332, 12, 38),
@@ -290,16 +309,6 @@ proc actions(state: Workspace): seq[Action] =
   if state.showHelp:
     result.add((previousHelp, 0, "Previous", state.sidebarSize + 22, 418, 92))
     result.add((nextHelp, 0, "Next", state.sidebarSize + 126, 418, 92))
-  elif state.showExamples:
-    let lessons = state.category.examplesIn()
-    var row = 0
-    for i, example in lessons:
-      if state.filter.len > 0 and not example.label.toLowerAscii().contains(state.filter): continue
-      result.add((copyExample, i, example.label, state.sidebarSize + 24, 132 + 38 * row, 250))
-      inc row
-    for index, name in ["Foundations", "Shapes", "Animation", "Interfaces", "Administration"]:
-      result.add((toggleExampleCategory, index, name, state.sidebarSize + 294, 173 + index * 35, 110))
-    result.add((searchCatalog, 0, "Filter", state.sidebarSize + 294, 350, 110))
   elif state.project.kind == folderSource:
     if state.files.len > 0 and not state.activePreview:
       result.add((saveFile, 0, "Save", 466, 12, 38))
@@ -325,7 +334,7 @@ proc actions(state: Workspace): seq[Action] =
       if resourceKind(state.previewPath) == recording:
         result.add((playPreview, 0, if state.previewPlaying: "Stop audio" else: "Play audio", 466, 12, 81))
     result.add((quickOpen, 0, "Quick open  ·  Ctrl+P", 600, 12, 34))
-  if state.project.kind != missingSource and not state.showExamples and not state.showHelp:
+  if state.project.kind != missingSource and not state.showHelp:
     if state.run.running() and not state.run.exporting:
       result.add((stopProject, 0, "Stop  ·  Shift+Esc", 65, 12, 48))
     elif not state.run.running():
@@ -335,8 +344,12 @@ proc actions(state: Workspace): seq[Action] =
       result.add((exportProject, 0, "Export ZIP", 208, 12, 38))
     result.add((toggleConsole, 0, "Console", 640, 12, 76))
     if state.showConsole:
-      result.add((focusCommand, 0, "", state.sidebarSize + 8, editArea.y + editArea.height - 32,
-                  width - state.sidebarSize - 16))
+      let top = editArea.y + editArea.height - consoleHeight
+      for index, caption in ["Console", "Terminal", "Problems"]:
+        result.add((selectPane, index, caption, state.sidebarSize + 8 + index * 85, top + 1, 81))
+      if state.pane == terminalPane:
+        result.add((focusCommand, 0, "", state.sidebarSize + 8, editArea.y + editArea.height - 32,
+                    width - state.sidebarSize - 16))
     if state.project.kind == folderSource:
       result.add((toggleTree, 0, if state.showTree: "Recents" else: "Files", 12, 84, 72))
       if state.showTree:
@@ -357,9 +370,67 @@ proc actions(state: Workspace): seq[Action] =
       else:
         for i, label in recentLabels(state.recentPaths):
           result.add((openRecent, i, label[1..^1], 8, 150 + 32 * i, state.sidebarSize - 16))
-  result.add((changeTheme, 0, if lightEnabled: "Dark" else: "Light", 816, 12, 64))
+  result.add((openMenu, 7, "Settings", 816, 12, 48))
   result.add((openHelp, 0, "Help", 890, 12, 58))
 
+  for index, caption in ["File", "Edit", "Selection", "View", "Go", "Run"]:
+    result.add((openMenu, index + 1, caption, 292 + index * 66, 43, 63))
+  if state.files.len > 0 and not state.activePreview and not state.showHelp:
+    result.add((shortcut, 0, "Undo  ·  Ctrl+Z", 696, 43, 36))
+    result.add((shortcut, 1, "Redo  ·  Ctrl+Y", 738, 43, 36))
+
+const shortcutKeys = ["z", "y", "x", "c", "v", "a", "h", "g"]
+
+proc menuActions(state: Workspace): seq[Action] =
+  let available = state.actions()
+  let left = if state.menu == 7: width - 249 else: 292 + (state.menu - 1) * 66
+  let top = if state.isWelcome(): 47 else: 75
+  template item(kind: ActionKind; index: int; caption: string) =
+    result.add((kind, index, caption, left, top + result.len * 30, 230))
+  template existing(wanted: ActionKind; caption: string) =
+    for action in available:
+      if action.kind == wanted:
+        item(wanted, action.index, caption)
+        break
+  let editingSource = state.files.len > 0 and not state.activePreview and not state.showHelp
+  case state.menu
+  of 1:
+    item(newProject, 0, "New project…")
+    item(openFolder, 0, "Open folder…")
+    item(openFile, 0, "Open file…")
+    existing(saveFile, "Save")
+    existing(exportProject, "Export project…")
+  of 2:
+    if editingSource:
+      for index, caption in ["Undo", "Redo", "Cut", "Copy", "Paste"]:
+        item(shortcut, index, caption)
+      item(findText, 0, "Find…")
+      item(shortcut, 6, "Replace…")
+  of 3:
+    if editingSource: item(shortcut, 5, "Select all")
+  of 4:
+    existing(toggleTree, "Toggle project explorer")
+    existing(toggleConsole, "Toggle output panel")
+    item(toggleExamples, 0, "Example library")
+    item(openHelp, 0, "Help")
+    item(openMenu, 7, "Settings")
+  of 5:
+    existing(quickOpen, "Open project file…")
+    if editingSource: item(shortcut, 7, "Go to line…")
+  of 6:
+    existing(runProject, "Run project")
+    existing(stopProject, "Stop project")
+    existing(validateProject, "Check project")
+    existing(buildProject, "Build application…")
+  of 7:
+    item(changeTheme, 0, if lightEnabled: "Theme · Light" else: "Theme · Dark")
+    item(changeHighlight, 0, if highlightCode: "Syntax highlighting · On" else: "Syntax highlighting · Off")
+    for index, font in codeFonts:
+      item(changeFont, index, (if index == codeFont: "✓  " else: "     ") & font)
+  else: discard
+
+proc editorShortcut(state: var Workspace; key: string; shift: bool): bool
+proc hasEditor(state: Workspace): bool
 proc closeTab(state: var Workspace; index: int)
 
 proc submitCommand(state: var Workspace) =
@@ -378,7 +449,9 @@ proc submitCommand(state: var Workspace) =
   if args.len > 1 and args[1] in ["run", "smoke"] and
       not confirmRun("Run this project as trusted Nim code?"): return
   let cwd = if state.root.len > 0: state.root else: state.project.path.parentDir()
+  let previous = state.run.output
   state.run.beginCommand(args[1..^1], cwd, command)
+  state.attachTask(previous, true)
   if state.commandHistory.len == 32: state.commandHistory.delete(0)
   state.commandHistory.add(command)
   state.historyIndex = state.commandHistory.len
@@ -414,7 +487,6 @@ proc activate(state: var Workspace; action: Action) =
       let path = promptText("Quick open", "Enter a file path relative to the project folder")
       if path.len > 0:
         state.selectFile(absolutePath(path, state.root))
-        state.showExamples = false
         state.showHelp = false
     of showPreview:
       state.activePreview = true
@@ -426,24 +498,22 @@ proc activate(state: var Workspace; action: Action) =
     of editPreviewSource:
       state.selectFile(state.root / state.previewPath, textOnly = true)
     of focusCommand:
+      state.pane = terminalPane
       state.commandFocused = true
       state.editing = false
     of buildProject:
       state.startBuild()
     of validateProject:
+      if state.run.running(): return
       let source = if state.root.len > 0: "." else: state.project.path
+      let previous = state.run.output
       state.run.beginCommand(["check", source], state.root,
                              quoteShellCommand(["mink", "check", source]))
-      state.showConsole = true
-      state.consoleOffset = 0
+      state.attachTask(previous, false)
       if state.files.len > 0:
         state.views[state.active].ensureCaret(state.files[state.active].document, state.area())
     of toggleExamples:
-      state.showHelp = false
-      state.showExamples = not state.showExamples
-      state.editing = not state.showExamples and not state.activePreview and state.files.len > 0
-      state.focus = min(state.focus, state.actions().high)
-      return
+      launchWindow(["--example-catalog"])
     of newProject:
       let path = newProjectDialog()
       if path.len > 0: state.openProject(path)
@@ -457,22 +527,28 @@ proc activate(state: var Workspace; action: Action) =
       state.openProject(expanded)
     of openRecent:
       state.openProject(state.recentPaths[action.index])
-    of copyExample:
-      let path = promptText("Copy example", "Enter the path to a new folder for the example")
-      if path.len > 0: state.openProject(createExampleCopy(action.index, path, state.category))
-    of toggleExampleCategory:
-      state.category = ExampleCategory(action.index)
-      state.filter = ""
-    of searchCatalog:
-      let value = promptText("Filter examples", "Enter part of a lesson title or a number")
-      if value.len > 0: state.filter = value.toLowerAscii()
     of openHelp:
       state.suggestions.setLen(0)
       state.showHelp = not state.showHelp
-      state.showExamples = false
       state.editing = not state.showHelp and not state.activePreview and state.files.len > 0
+    of openMenu:
+      state.menu = if state.menu == action.index: 0 else: action.index
+      state.menuFocus = 0
+      if state.menu != 0 and state.menuActions().len == 0:
+        state.menu = 0
+        state.error = "No commands available in this view."
     of changeTheme:
       toggleTheme()
+    of changeHighlight:
+      setEditorPreferences(codeFont, not highlightCode)
+    of changeFont:
+      setEditorPreferences(action.index, highlightCode)
+    of selectPane:
+      state.pane = BottomPane(action.index)
+      state.consoleOffset = 0
+    of shortcut:
+      state.editing = state.hasEditor()
+      discard state.editorShortcut(shortcutKeys[action.index], false)
     of previousHelp:
       state.helpPage = max(0, state.helpPage - 1)
     of nextHelp:
@@ -566,8 +642,8 @@ proc box(display: ptr Display; x, y, w, h: int; color: Rgba) =
 proc label(display: ptr Display; text: string; x, y: int; color = ink) =
   display.drawText(text, x.float, y.float, 1, color)
 
-proc iconFor(kind: ActionKind): tuple[visible: bool, value: Icon] =
-  case kind
+proc iconFor(action: Action): tuple[visible: bool, value: Icon] =
+  case action.kind
   of returnHome: (true, homeIcon)
   of runProject: (true, playIcon)
   of stopProject: (true, stopIcon)
@@ -583,6 +659,8 @@ proc iconFor(kind: ActionKind): tuple[visible: bool, value: Icon] =
   of newFolder: (true, newFolderIcon)
   of toggleExamples: (true, libraryIcon)
   of buildProject: (true, buildIcon)
+  of openMenu: (action.index == 7, settingsIcon)
+  of shortcut: (action.index in 0..1, if action.index == 0: undoIcon else: redoIcon)
   else: (false, homeIcon)
 
 proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action]) =
@@ -596,17 +674,21 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
       pointer.y < (action.y + h).float
     let activeTab = if state.activePreview: action.kind in {showPreview, closePreview}
                     else: action.kind in {showTab, closeSourceTab} and state.active == action.index
-    let icon = iconFor(action.kind)
+    let icon = iconFor(action)
     let focused = not state.editing and not state.commandFocused and i == state.focus
     let selected = action.kind == showTreeItem and state.tree.items[action.index].path == state.tree.selected
     let primary = action.kind in {runProject, stopProject}
-    let tint = if action.kind == stopProject: errorInk elif primary or h > 30: accent else: ink
+    let activePane = action.kind == selectPane and action.index == ord(state.pane)
+    let tint = if primary: [255.cint, 255, 255, 255] else: ink
     if activeTab:
       display.box(action.x, action.y, action.w, h, editor)
       display.box(action.x, action.y, action.w, 2, accent)
-    if hovered or selected or focused or primary:
-      display.box(action.x + 1, action.y + 2, action.w - 2, h - 4, palette.selection)
-    if focused: display.box(action.x, action.y + h - 2, action.w, 2, accent)
+    if hovered or selected or focused or primary or activePane:
+      let fill = if primary:
+                   (if hovered: [151.cint, 50, 11, 255] else: [174.cint, 59, 10, 255])
+                 else: palette.selection
+      display.roundedRect(action.x + 1, action.y + 2, action.w - 2, h - 4, 7, fill)
+    if focused or activePane: display.box(action.x, action.y + h - 2, action.w, 2, accent)
     if h > 30:
       display.drawIcon(icon.value, action.x + action.w div 2, action.y + 28, 39, tint)
       let labelWidth = int(textCursorX(action.label, 1, action.label.len))
@@ -623,6 +705,22 @@ proc renderActions(display: ptr Display; state: Workspace; actions: seq[Action])
     display.box(0, height - 30, 282, 30, panel)
     display.label(tooltip, 12, height - 24, secondary)
 
+proc renderMenu(display: ptr Display; state: Workspace) =
+  if state.menu == 0: return
+  let items = state.menuActions()
+  if items.len == 0: return
+  let first = items[0]
+  display.roundedRect(first.x - 5, first.y - 3, first.w + 10, items.len * 30 + 6, 8, border)
+  display.roundedRect(first.x - 4, first.y - 2, first.w + 8, items.len * 30 + 4, 7, panel)
+  let pointer = display.pointer()
+  for index, action in items:
+    let hovered = pointer.inside and pointer.x >= action.x.float and
+      pointer.x < (action.x + action.w).float and pointer.y >= action.y.float and
+      pointer.y < (action.y + 30).float
+    if hovered or index == state.menuFocus:
+      display.roundedRect(action.x, action.y + 1, action.w, 28, 5, palette.selection)
+    display.label(action.label, action.x + 10, action.y + 7)
+
 proc render(display: ptr Display; state: Workspace; actions: seq[Action]; version: string; preview: ResourcePreview; previewError: string) =
   display.clear(background)
   let split = state.sidebarSize
@@ -630,7 +728,7 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     display.box(0, 0, width, 58, panel)
     display.box(0, 57, width, 1, border)
     display.box(40, 56, 78, 2, accent)
-    display.label("NeoMink", 40, 20)
+    display.drawText("NeoMink", 40, 12, 2, ink)
     display.drawText("Projects", 40, 115, 2, ink)
     display.box(587, 95, 1, height - 151, border)
     display.label("Recent projects", 621, 117, accent)
@@ -643,17 +741,19 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
       display.label(windowTitle(state.error), 212, height - 25, errorInk)
       display.resetClip()
     display.renderActions(state, actions)
+    display.renderMenu(state)
     display.present()
     return
 
-  display.box(0, 0, width, 61, panel)
-  display.box(0, 60, width, 1, border)
+  display.box(0, 0, width, 74, panel)
+  display.box(split, 73, width - split, 1, border)
   for divider in [57, 270, 630]: display.box(divider, 17, 1, 23, border)
   display.box(0, 61, split, height - 91, panel)
   display.box(split, 61, 1, height - 91, border)
   display.box(split + 1, 106, width - split - 1, height - 136, palette.editor)
   display.box(0, height - 30, width, 1, border)
   display.label("Minkify", 12, height - 24, secondary)
+  display.label("NeoMink", 12, 44, ink)
   if state.showTree:
     display.label(if state.tree.resources: "Assets" else: "Project", 12, 64, secondary)
     display.setClip(65, 61, split - 73, 20)
@@ -668,15 +768,6 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     display.label(section.title, split + 22, 143)
     for index, line in section.lines:
       display.label(line, split + 22, 181 + 30 * index)
-  elif state.showExamples:
-    let title = case state.category
-      of foundationCategory: "Foundation examples"
-      of shapeCategory: "Shape examples"
-      of animationCategory: "Animation examples"
-      of interfaceCategory: "Interface examples"
-      of administrationCategory: "Administration examples"
-    display.label(title, split + 16, 100)
-    display.label("Copy an example into a new folder.", split + 294, 139, secondary)
   elif state.activePreview:
     if previewError.len > 0:
       display.setClip(split + 20, sourceTop, width - split - 30, 65)
@@ -706,7 +797,7 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
         display.box(menuX + 4, y, 212, 17, palette.selection)
       display.drawCode(name, menuX + 9, y, ink)
 
-  if state.showConsole and not state.showExamples and not state.showHelp:
+  if state.showConsole and not state.showHelp:
     let y = editArea.y + editArea.height - consoleHeight
     display.box(split + 1, y, width - split - 1, consoleHeight, panel)
     display.box(split + 1, y, width - split - 1, 1, border)
@@ -715,29 +806,35 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
                  elif state.run.status == 0: "Completed"
                  elif state.run.status > 0: "Failed (exit " & $state.run.status & ")"
                  else: "Ready"
-    display.label("Console  |  " & status, split + 12, y + 8, secondary)
-    display.setClip(split + 8, y + 24, width - split - 16, consoleRows * consoleRowHeight)
-    for index, line in state.consoleLines():
+    display.label(if state.pane == terminalPane: "Mink CLI"
+                  elif state.terminalTask: "" else: status,
+                  split + 277, y + 8, secondary)
+    display.setClip(split + 8, y + 32, width - split - 16, consoleRows * consoleRowHeight)
+    let lines = state.consoleLines()
+    if state.pane == problemsPane and lines.len == 0:
+      display.label("No source diagnostics.", split + 12, y + 35, secondary)
+    for index, line in lines:
       if line.len == 0: continue
       let output = if validateUtf8(line) == -1: line.runeSubStr(0, 170) else: "[non-UTF-8 output]"
-      display.drawCode(windowTitle(output, " "), split + 12, y + 24 + consoleRowHeight * index, if ".nim(" in line: accent else: ink)
+      display.drawCode(windowTitle(output, " "), split + 12, y + 32 + consoleRowHeight * index, if ".nim(" in line: accent else: ink)
     display.resetClip()
-    let inputY = editArea.y + editArea.height - 32
-    let inputX = split + 34
-    display.box(split + 8, inputY, width - split - 16, 29, editor)
-    if state.commandFocused: display.box(split + 8, inputY, 2, 29, accent)
-    display.drawCode("$", split + 16, inputY + 5, accent)
-    let command = state.command.text()
-    let visible = command.runeSubStr(max(0, command.runeLen - 60))
-    let caret = state.command.selection().caret - (command.len - visible.len)
-    display.setClip(inputX, inputY, width - inputX - 16, 29)
-    display.drawCode(if command.len == 0 and not state.commandFocused: "mink --help" else: visible,
-                     inputX, inputY + 5, if command.len == 0: secondary else: ink)
-    if state.commandFocused and caret >= 0:
-      let x = inputX + int(codeCursorX(visible, caret))
-      display.box(x, inputY + 5, 1, 17, accent)
-      display.setTextInputArea(clamp(x, inputX, width - 25).cint, (inputY + 5).cint, 20, 18, 0)
-    display.resetClip()
+    if state.pane == terminalPane:
+      let inputY = editArea.y + editArea.height - 32
+      let inputX = split + 34
+      display.box(split + 8, inputY, width - split - 16, 29, editor)
+      if state.commandFocused: display.box(split + 8, inputY, 2, 29, accent)
+      display.drawCode("$", split + 16, inputY + 5, accent)
+      let command = state.command.text()
+      let visible = command.runeSubStr(max(0, command.runeLen - 60))
+      let caret = state.command.selection().caret - (command.len - visible.len)
+      display.setClip(inputX, inputY, width - inputX - 16, 29)
+      display.drawCode(if command.len == 0 and not state.commandFocused: "mink --help" else: visible,
+                       inputX, inputY + 5, if command.len == 0: secondary else: ink)
+      if state.commandFocused and caret >= 0:
+        let x = inputX + int(codeCursorX(visible, caret))
+        display.box(x, inputY + 5, 1, 17, accent)
+        display.setTextInputArea(clamp(x, inputX, width - 25).cint, (inputY + 5).cint, 20, 18, 0)
+      display.resetClip()
 
   display.setClip(176, height - 29, width - 188, 28)
   if state.error.len > 0:
@@ -761,6 +858,7 @@ proc render(display: ptr Display; state: Workspace; actions: seq[Action]; versio
     display.label(message, 176, height - 24, secondary)
   display.resetClip()
   display.renderActions(state, actions)
+  display.renderMenu(state)
   display.present()
 
 proc closeTab(state: var Workspace; index: int) =
@@ -775,7 +873,7 @@ proc closeTab(state: var Workspace; index: int) =
   state.composition = ""
 
 proc hasEditor(state: Workspace): bool =
-  state.files.len > 0 and not state.activePreview and not state.showExamples and not state.showHelp
+  state.files.len > 0 and not state.activePreview and not state.showHelp
 
 proc requestCompletion(state: var Workspace) =
   let document = state.files[state.active].document
@@ -883,10 +981,12 @@ proc editorKey(state: var Workspace; key: string; shift: bool) =
 
 proc workspaceHome*(version, icon: string; initial = ""): int =
   restoreTheme()
+  restoreEditorPreferences()
   var state = Workspace(recentPaths: readRecent(), run: ProjectRun(status: -1), sidebarSize: sidebar, command: initDocument(""))
   if initial.len > 0: state.tryOpenProject(initial)
   let display = openDisplay("NeoMink", width, height, true)
   defer: display.close()
+  display.maximize()
   var preview: ResourcePreview
   var previewKey, previewError: string
   var previewRevision = -1
@@ -894,13 +994,15 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
   defer: state.run.finish()
   display.enableProjectDrop()
   if icon.len > 0: display.setWindowIcon(icon.cstring)
-  display.setTextInput(state.editing or state.commandFocused)
+  display.setTextInput(state.menu == 0 and (state.editing or state.commandFocused))
   display.render(state, state.actions(), version, preview, previewError)
   var selecting = false
   var clickAnchor = 0
   var resizing = false
   while true:
+    reapWindows()
     let actions = state.actions()
+    let menuItems = state.menuActions()
     display.beginInput()
     var chosen = -1
     var dropped = ""
@@ -921,6 +1023,19 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       if kind == blurred:
         selecting = false
         state.composition = ""
+      if state.menu != 0:
+        if kind == pressed:
+          case key
+          of "escape": state.menu = 0
+          of "up", "down", "tab":
+            if menuItems.len > 0:
+              let step = if key == "up": menuItems.len - 1 else: 1
+              state.menuFocus = (state.menuFocus + step) mod menuItems.len
+          of "enter", "space":
+            state.menu = 0
+            if menuItems.len > 0: state.activate(menuItems[state.menuFocus])
+          else: discard
+        continue
       if state.commandFocused and kind == enteredText:
         if key.len <= 4096 - state.command.text().len and '\n' notin key and '\r' notin key:
           discard state.command.insert(key)
@@ -998,8 +1113,10 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
         of "n": chosen = 0
         of "o": chosen = 1
         of "grave":
-          if state.project.kind != missingSource and not state.showHelp and not state.showExamples:
+          if state.project.kind != missingSource and not state.showHelp:
             state.showConsole = true
+            state.pane = terminalPane
+            state.consoleOffset = 0
             state.commandFocused = true
             state.editing = false
         else: discard
@@ -1011,9 +1128,6 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
           state.run.stop()
         elif state.showHelp:
           state.showHelp = false
-        elif state.showExamples:
-          state.showExamples = false
-          state.focus = 3
         elif state.editing:
           state.editing = false
         elif state.permitClose(): return 0
@@ -1045,6 +1159,26 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
       selecting = false
     else:
       let pointer = display.pointer()
+      if state.menu != 0:
+        if pointer.inside and display.mouseButton(mouseEnded, 0):
+          let menu = state.menu
+          state.menu = 0
+          for action in menuItems:
+            if pointer.x >= action.x.float and pointer.x < (action.x + action.w).float and
+                pointer.y >= action.y.float and pointer.y < (action.y + action.actionHeight()).float:
+              state.activate(action)
+              break
+          if state.menu == 0:
+            for action in actions:
+              if action.kind == openMenu and action.index != menu and
+                  pointer.x >= action.x.float and pointer.x < (action.x + action.w).float and
+                  pointer.y >= action.y.float and pointer.y < (action.y + action.actionHeight()).float:
+                state.activate(action)
+                break
+        display.setTextInput(state.menu == 0 and (state.editing or state.commandFocused))
+        if redraw: display.render(state, state.actions(), version, preview, previewError)
+        sleep(16)
+        continue
       if not state.isWelcome() and pointer.inside and pointer.y >= 85 and
           display.mouseButton(mouseBegan, 0) and abs(pointer.x - state.sidebarSize.float) < 7:
         resizing = true
@@ -1077,13 +1211,13 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
           document[].select(clickAnchor, position)
         view[].top = clamp(view[].top - int(display.wheelY() * 3), 0,
                           max(0, document[].lineCount() - state.area().height div rowHeight))
-      let firstConsoleLine = editArea.y + editArea.height - consoleHeight + 24
+      let firstConsoleLine = editArea.y + editArea.height - consoleHeight + 32
       if state.showConsole and display.wheelY() != 0 and pointer.inside and pointer.x > state.sidebarSize.float and
           pointer.y >= firstConsoleLine.float and pointer.y < (height - 30).float:
         state.consoleOffset = clamp(state.consoleOffset + int(display.wheelY() * 3), 0,
-                                    max(0, state.run.output.splitLines().len - consoleRows))
+                                    max(0, state.paneLines().len - consoleRows))
       if display.mouseButton(mouseEnded, 0):
-        if state.showConsole and not state.showExamples and not state.showHelp and state.project.kind == folderSource and
+        if state.showConsole and not state.showHelp and state.project.kind == folderSource and
             pointer.inside and pointer.x > state.sidebarSize.float and pointer.y >= firstConsoleLine.float and pointer.y < (firstConsoleLine + consoleRows * consoleRowHeight).float and not selecting:
           let consoleRow = (int(pointer.y) - firstConsoleLine) div consoleRowHeight
           let lines = state.consoleLines()
@@ -1120,6 +1254,6 @@ proc workspaceHome*(version, icon: string; initial = ""): int =
                       else: loadPreview(display, state.root, state.previewPath)
           except CatchableError as err:
             previewError = err.msg
-      display.setTextInput(state.editing or state.commandFocused)
+      display.setTextInput(state.menu == 0 and (state.editing or state.commandFocused))
       display.render(state, state.actions(), version, preview, previewError)
     sleep(16)

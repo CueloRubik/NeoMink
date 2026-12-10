@@ -14,7 +14,7 @@ const
               "shr", "static", "template", "try", "tuple", "type", "using", "var", "when",
               "while", "xor", "yield"]
   sdkNames = ["mink.clear", "mink.clipboardText", "mink.drawFont", "mink.drawText",
-              "mink.drawTexture", "mink.fillRect", "mink.height", "mink.keyDown",
+              "mink.drawTexture", "mink.setTextureFilter", "mink.strokeLine", "mink.fillRect", "mink.height", "mink.keyDown",
               "mink.loadFont", "mink.loadSound", "mink.loadTexture", "mink.log",
               "mink.measureFont", "mink.mouseDown", "mink.mouseX", "mink.mouseY",
               "mink.playSound", "mink.quit", "mink.readText", "mink.setTitle", "mink.width"]

@@ -102,6 +102,15 @@ void neomink_text_close(NeoMinkTextCache *cache)
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) release_entry(&cache->entries[i]);
 }
 
+static const char *code_families[] = {"Monospace", "DejaVu Sans Mono, Monospace",
+                                      "Liberation Mono, Monospace"};
+static int code_variant;
+
+void neomink_code_font(int variant)
+{
+    if (variant >= 0 && variant < SDL_arraysize(code_families)) code_variant = variant;
+}
+
 static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels,
                               bool monospace, NeoMinkFont *face)
 {
@@ -122,6 +131,7 @@ static PangoLayout *new_layout(cairo_t *context, const char *text, int pixels,
         return NULL;
     }
     if (face) pango_font_description_set_family(font, "MinkProjectFont, Sans");
+    else if (monospace) pango_font_description_set_family(font, code_families[code_variant]);
     pango_font_description_set_absolute_size(font, (double)pixels * PANGO_DEVICE_SCALE);
     pango_layout_set_font_description(layout, font);
     pango_font_description_free(font);
@@ -223,6 +233,7 @@ static bool make_entry(SDL_Renderer *renderer, NeoMinkTextEntry *entry,
     entry->text = SDL_strdup(text);
     entry->pixels = pixels;
     entry->monospace = monospace;
+    entry->variant = monospace ? code_variant : 0;
     entry->face = face;
     success = entry->texture && entry->text && SDL_SetTextureBlendMode(entry->texture, SDL_BLENDMODE_BLEND);
 done:
@@ -247,7 +258,8 @@ static bool draw_label(SDL_Renderer *renderer, NeoMinkTextCache *cache, const ch
     for (int i = 0; i < NEOMINK_TEXT_SLOTS; ++i) {
         NeoMinkTextEntry *candidate = &cache->entries[i];
         if (candidate->text && candidate->pixels == pixels &&
-            candidate->monospace == monospace && candidate->face == face && SDL_strcmp(candidate->text, text) == 0) {
+            candidate->monospace == monospace && candidate->face == face &&
+            candidate->variant == (monospace ? code_variant : 0) && SDL_strcmp(candidate->text, text) == 0) {
             entry = candidate;
             break;
         }

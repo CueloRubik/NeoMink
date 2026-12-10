@@ -3,7 +3,7 @@ import ../project/publication
 
 type
   ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory, interfaceCategory, administrationCategory
-  Example = tuple[label, source, guide, manifest: string, assets: seq[tuple[name, content: string]]]
+  Example* = tuple[label, source, guide, manifest: string, assets: seq[tuple[name, content: string]]]
 
 template example(category, folder, title: string; files: untyped = @[]; config = ""): Example =
   (title, staticRead("../../../examples/" & category & "/" & folder & "/main.nim"),

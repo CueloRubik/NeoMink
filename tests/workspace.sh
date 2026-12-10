@@ -89,6 +89,8 @@ grep -Fx '# edited in Minkify' "$project/main.nim"
 # The command prompt uses the project as its working directory and preserves quoted arguments.
 xdotool mousemove --window "$window" 672 27 click 1
 sleep 0.15
+xdotool mousemove --window "$window" 350 434 click 1
+sleep 0.15
 xdotool mousemove --window "$window" 375 571 click 1
 sleep 0.15
 xdotool type --delay 25 'mink pack . -o "../console test.mink"'
@@ -111,11 +113,27 @@ assert json.loads(Path(sys.argv[1]).read_text()) == sys.argv[2:]
 PY
 
 open_workspace
-# Open Examples from the welcome screen and choose the first lesson.
+# Opening the catalog and preview must leave the welcome window and recent history intact.
+cp "$XDG_CONFIG_HOME/neomink/recent-projects.json" "$fixture/recents-before"
 xdotool mousemove --window "$window" 490 254 click 1
+catalog="$(timeout 10s xdotool search --sync --onlyvisible --name '^NeoMink Examples$' | head -n 1)"
+xdotool windowfocus --sync "$catalog"
 sleep 0.2
-xdotool mousemove --window "$window" 310 145 click 1
-prompt="$(timeout 10s xdotool search --sync --onlyvisible --all --pid "$workspace_pid" --name '^Copy example$' | head -n 1)"
+xdotool mousemove --window "$catalog" 90 99 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+sleep 0.15
+xdotool mousemove --window "$catalog" 90 65 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+sleep 0.15
+xdotool mousemove --window "$catalog" 90 99 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+sleep 0.15
+xdotool mousemove --window "$catalog" 90 99 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+example="$(timeout 10s xdotool search --sync --onlyvisible --name '^01 First canvas.*NeoMink Example$' | head -n 1)"
+xdotool windowfocus --sync "$example"
+sleep 0.2
+cmp "$fixture/recents-before" "$XDG_CONFIG_HOME/neomink/recent-projects.json"
+xdotool mousemove --window "$example" 185 70 click 1
+xdotool key Page_Down
+xdotool mousemove --window "$example" 740 70 sleep 0.1 mousedown 1 sleep 0.1 mouseup 1
+prompt="$(timeout 10s xdotool search --sync --onlyvisible --name '^Save example copy$' | head -n 1)"
 xdotool windowfocus --sync "$prompt"
 xdotool type "$fixture/example-copy"
 xdotool key Return
@@ -125,6 +143,18 @@ for attempt in {1..100}; do
 done
 cmp examples/foundations/01-first-canvas/main.nim "$fixture/example-copy/main.nim"
 cmp examples/foundations/01-first-canvas/README.md "$fixture/example-copy/README.md"
+copy=
+for attempt in {1..70}; do
+    copy="$(xdotool search --onlyvisible --name '^NeoMink$' | awk -v workspace="$window" '$0 != workspace { print; exit }')"
+    if [[ -n "$copy" ]]; then break; fi
+    sleep 0.05
+done
+xdotool windowfocus --sync "$copy"
+xdotool key Escape Escape
+xdotool windowfocus --sync "$example"
+xdotool key Escape
+xdotool windowfocus --sync "$catalog"
+xdotool key Escape Escape
 xdotool windowfocus --sync "$window"
 close_workspace
 

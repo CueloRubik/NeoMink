@@ -4,19 +4,23 @@ NeoMink uses the embedded **Nim 2.2.4** interpreter for trusted local code. Use 
 
 ## Opening a workspace
 
-Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace opens `main.nim` in Minkify and lists recently opened projects. Use **Open source** to open another Nim file, or **New source** to create a file inside the project. **Examples** copies a foundation or shape lesson into a new folder.
+Open **NeoMink** from the application menu, or pass a project folder, `main.nim` or a package to `mink --workspace`. The workspace opens `main.nim` in Minkify and lists recently opened projects. Use **Open source** to open another Nim file, or **New source** to create a file inside the project. **Examples** opens a separate library organized by category. Select a lesson to read its source and guide. To edit an example or use its assets in a project, choose **Save a copy…**.
 
 Use Ctrl+S to save, Ctrl+F to find text, Ctrl+H to replace a match and Ctrl+W to close a tab. F6 switches between editing and toolbar navigation. When the toolbar has focus, Tab moves between controls and Enter activates the focused control. If an external program changes a file, use **Reload** after deciding what to do with your unsaved edits.
 
 Use `mink check <project>` to validate the project layout or run `mink run --trusted <project>` when you are ready to execute your own or reviewed code.
 
-Save any changes and select **Run**, or press Ctrl+Enter, to start a trusted project in a separate window. **Stop** and Shift+Esc stop the project. **Console** shows recent output and the exit status. Click a source diagnostic to open its reported location when the file belongs to the open project. Ctrl+Space offers local completions.
+Save any changes and select **Run**, or press Ctrl+Enter, to start a trusted project in a separate window. **Stop** and Shift+Esc stop the project. **Console** shows application output and the exit status. Use **Terminal** for Mink commands and **Problems** to open reported source locations inside the project. Ctrl+Space offers local completions.
 
-Press F1 for offline help. **Files** lists project files and **Assets** narrows the list to resources. Drag the divider to change the sidebar width. Use **Light** or **Dark** to switch the desktop theme. To export a saved project, choose **Export** and enter a path for a new ZIP. You can verify the result with `mink verify-export`.
+Press F1 for offline help. **Files** lists project files and **Assets** narrows the list to resources. Drag the divider to change the sidebar width. Open **Settings** to change the desktop theme, toggle syntax highlighting or select the editor font. To export a saved project, choose **Export** and enter a path for a new ZIP. You can verify the result with `mink verify-export`.
 
 ## Resizable windows
 
 Set `"resizable": true` in the project manifest to let users resize the window. The manifest's `width` and `height` stay the logical canvas size returned by the guest API. NeoMink scales the canvas proportionally, adds margins when needed, and maps pointer input back to canvas coordinates. The default is a fixed-size window.
+
+## Smooth drawing
+
+Use `mink.strokeLine(x, y, x2, y2, width, r, g, b, a)` in `draw` for antialiased lines. Coordinates and width use logical canvas units. Call `mink.setTextureFilter(texture, true)` in `load` or `update` to interpolate between texture pixels when scaling. The default nearest-neighbor filtering preserves sharp pixel art. Leave padding between sprites in an atlas when using linear filtering.
 
 ## Naming and migration
 

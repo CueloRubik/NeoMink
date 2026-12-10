@@ -138,10 +138,11 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
     if first < last and first <= shown.sourceOffsets[^1] and last > shown.sourceOffsets[0]:
       let beginX = shown.xAt(first)
       let endX = shown.xAt(last)
-      display.fill([(textX.float + min(beginX, endX)).cfloat, y.cfloat,
-                    max(4.0, abs(endX - beginX)).cfloat, rowHeight.cfloat], palette.selection)
+      display.roundedRect(textX + int(min(beginX, endX)), y + 1,
+                          int(max(4.0, abs(endX - beginX))), rowHeight - 2, 8,
+                          palette.selection)
     display.drawCode(shown.text, textX, y, ink)
-    if nimSyntax:
+    if nimSyntax and highlightCode:
       for token in shown.text.lexemes():
         if token.kind == plain: continue
         let color = case token.kind

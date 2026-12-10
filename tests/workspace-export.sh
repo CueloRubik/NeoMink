@@ -30,13 +30,24 @@ window="$(timeout 12s xdotool search --sync --onlyvisible --all --pid "$workspac
 xdotool windowfocus --sync "$window"
 sleep 0.3
 
-# Change to the light theme, then open and close the help pane without internet.
+# Verify persistent preferences, then open and close the help pane offline.
 xdotool mousemove --window "$window" 845 26 click 1
+sleep 0.15
+xdotool mousemove --window "$window" 760 90 click 1
 for attempt in {1..80}; do
     if [[ -f "$XDG_CONFIG_HOME/neomink/theme" ]]; then break; fi
     sleep 0.05
 done
 grep -Fx light "$XDG_CONFIG_HOME/neomink/theme"
+xdotool mousemove --window "$window" 845 26 click 1
+sleep 0.15
+xdotool mousemove --window "$window" 760 120 click 1
+sleep 0.15
+xdotool mousemove --window "$window" 845 26 click 1
+sleep 0.15
+xdotool mousemove --window "$window" 760 180 click 1
+sleep 0.15
+grep -Fx '1 0' "$XDG_CONFIG_HOME/neomink/editor"
 xdotool key F1 sleep 0.15 key Escape
 
 xdotool mousemove --window "$window" 227 27 click 1

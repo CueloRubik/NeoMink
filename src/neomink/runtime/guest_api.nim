@@ -74,6 +74,8 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     session.clear(args)
   expose("fillRect"):
     session.fillRect(args)
+  expose("strokeLine"):
+    session.strokeLine(args)
   expose("loadSound"):
     args.setResult(BiggestInt(session.loadSound(args.getString(0))))
   expose("freeSound"):
@@ -96,6 +98,8 @@ proc registerGuestApi*(interpreter: Interpreter; session: Session) =
     args.setResult(BiggestInt(session.loadSvgTexture(args.getString(0), int(args.getInt(1)), int(args.getInt(2)))))
   expose("loadTexture"):
     args.setResult(BiggestInt(session.loadTexture(args.getString(0))))
+  expose("setTextureFilter"):
+    session.setTextureFilter(int(args.getInt(0)), args.getInt(1) != 0)
   expose("freeTexture"):
     session.freeTexture(int(args.getInt(0)))
   expose("textureWidth"):

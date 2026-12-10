@@ -4,7 +4,7 @@ import ../platform/display
 type
   Icon* = enum homeIcon, playIcon, stopIcon, newIcon, folderIcon, fileIcon,
     saveIcon, searchIcon, reloadIcon, exportIcon, checkIcon, closeIcon,
-    newFolderIcon, libraryIcon, buildIcon
+    newFolderIcon, libraryIcon, buildIcon, settingsIcon, undoIcon, redoIcon
 
 # Coordinates are logical vector units in a 24 × 24 view box.
 type Point = tuple[x, y: float]
@@ -79,3 +79,17 @@ proc drawIcon*(display: ptr Display; icon: Icon; cx, cy, size: int; tint: Rgba) 
     path([(3.0, 7.0), (12.0, 3.0), (21.0, 7.0), (21.0, 17.0),
           (12.0, 21.0), (3.0, 17.0), (3.0, 7.0), (12.0, 11.0), (21.0, 7.0)])
     path([(12.0, 11.0), (12.0, 21.0)])
+  of settingsIcon:
+    var points: array[33, Point]
+    for i in 0..32:
+      let angle = 2 * PI * i.float / 32
+      let radius = if i mod 4 in {0, 3}: 8.0 else: 10.0
+      points[i] = (12 + cos(angle) * radius, 12 + sin(angle) * radius)
+    path(points)
+    display.circle(cx, cy, scale, tint, 12, 12, 3.4)
+  of undoIcon, redoIcon:
+    let flip = if icon == undoIcon: 1.0 else: -1.0
+    template x(value: float): float = 12.0 + (value - 12.0) * flip
+    path([(x(9), 5.0), (x(4), 10.0), (x(9), 15.0)])
+    path([(x(4), 10.0), (x(15), 10.0), (x(18.5), 11.5), (x(20), 14.5),
+          (x(18.5), 18.0), (x(15), 19.0), (x(12), 19.0)])

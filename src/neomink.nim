@@ -1,5 +1,5 @@
 import std/[json, os, strutils]
-import neomink/desktop/[launcher, recent, workspace]
+import neomink/desktop/[launcher, library, recent, workspace]
 import neomink/install/doctor
 import neomink/platform/display
 import neomink/project/[application_spec, config, packages, package_writer, portable_export, portable_format, portable_import, probe, templates]
@@ -58,7 +58,7 @@ proc launcherIcon(): string =
     if fileExists(path): return path
 
 proc main(args: seq[string]): int =
-  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-path", "--choose-template", "--native-home", "--native-open", "--workspace", "--new-dialog", "--run-worker"]:
+  if args.len > 0 and args[0] in ["--welcome", "--notice-error", "--confirm-run", "--prompt-path", "--prompt-text", "--choose-path", "--choose-template", "--native-home", "--native-open", "--workspace", "--example-catalog", "--example-preview", "--new-dialog", "--run-worker"]:
     let font = getAppDir() / "fonts" / "DejaVuSans.ttf"
     if fileExists(font) and not registerFont(font.cstring):
       return fail(6, "Could not register the bundled font")
@@ -194,6 +194,14 @@ proc main(args: seq[string]): int =
     try:
       return launchSelection(args[1])
     except DisplayError as err:
+      return fail(6, err.msg)
+  elif args == @["--example-catalog"] or (args.len == 3 and args[0] == "--example-preview"):
+    try:
+      if args.len == 1: return libraryWindow(launcherIcon())
+      return libraryWindow(launcherIcon(), parseInt(args[1]), parseInt(args[2]))
+    except ValueError as err:
+      return fail(2, err.msg)
+    except CatchableError as err:
       return fail(6, err.msg)
   elif args == @["--native-home"] or (args.len in 1..2 and args[0] == "--workspace"):
     try:
