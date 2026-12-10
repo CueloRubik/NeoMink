@@ -1,6 +1,10 @@
 # NeoMink
 
-NeoMink is a Linux desktop runtime for applications and 2D games written in Nim. The **1.0.0** source targets Ubuntu 24.04 amd64. Its Ubuntu 24.04 amd64 bundle ships SDL3, the embedded Nim environment and private PNG, JPEG, WebP, Ogg Vorbis, MP3 and FLAC libraries, with a fallback font for text. Running supported projects from that bundle requires neither a separate Nim installation nor a C compiler.
+NeoMink is a Nim development environment for Linux desktop applications and 2D games. **NeoMink 1.1.0** includes the Minkify editor, a console for supervised runs, portable ZIP export, and 45 offline examples. The Ubuntu 24.04 amd64 bundle includes the Mink runtime, Nim, SDL3, private codecs and a fallback font.
+
+[Download NeoMink](https://cuelorubik.github.io/NeoMink/download/) · [Documentation](https://cuelorubik.github.io/NeoMink/docs/) · [Version history](https://cuelorubik.github.io/NeoMink/history/)
+
+Open **NeoMink** from the application menu and choose **New** or open a folder containing `main.nim`. Save with Ctrl+S, start a trusted run with Ctrl+Enter, and stop it with Shift+Esc. Press F1 for offline help.
 
 
 ## Priority engineering specification: standalone NeoMink and manifest-free projects

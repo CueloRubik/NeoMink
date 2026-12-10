@@ -70,7 +70,7 @@ Follow the [engineering specification](../README.md#priority-engineering-specifi
 
 ## Project fonts in 1.1.0
 
-Add TrueType and OpenType font assets with a project-scoped font handle, drawing and text measurement. Check packaged fonts, missing glyph fallback, invalid files and resource limits. Preserve existing text rendering defaults.
+Project-scoped TrueType and OpenType handles support drawing and measuring Unicode text with fallback. See the [Mink API reference](api-reference.md#project-fonts) for phases and resource limits.
 
 ## Desktop priorities after 1.0
 
@@ -80,7 +80,7 @@ Add TrueType and OpenType font assets with a project-scoped font handle, drawing
 | Text and data | `mink.readText` reads UTF-8 under `assets/` regardless of extension, including `.nim`, `.nims`, `.nimble`, `.cfg`, `.nim.cfg`, `.json`, `.toml`, `.yaml`, `.yml`, `.env`, `.ini`, `.csv`, `.xml`, `.html`, `.css`, `.js`, `.txt`, `.md` and `.sql` when the filename starts with a letter, digit or underscore. Use names such as `settings.env` and `app.nim.cfg`. A literal `.env` filename is rejected. Mink also reads bytes and provides structured JSON and CSV support. | Add structured readers when applications need them. Reading source or data does not execute scripts or SQL, render web pages, or load Nimble dependencies. Keep project secrets outside packaged assets. Project TTF and OTF rendering has its own 1.1.0 milestone. |
 | AppImage | Linux exports provide standalone directories, portable ZIPs and Debian packages. | Add AppImage as a separate Linux format once a pinned toolchain produces a relocatable image. Exercise execution and extraction fallback on supported Ubuntu with no installed NeoMink. |
 | In-app documentation and updates | Guides live in the repository. The local dispatcher can list, switch and roll back installed versions. | Design an offline Help entry first. Add an opt-in update check against stable GitHub Releases. Verify integrity, keep rollback available and require approval before activating an update. |
-| Minkify | VS Code covers project editing, highlighting and completion. | Prototype a project terminal with shortcuts, discoverable commands and previews for project resources. Evaluate a dedicated editor once those workflows work in real projects. |
+| Minkify | The integrated editor provides tabs, search, syntax coloring, basic completion and supervised runs. | Extend navigation and profiling based on feedback from real projects. |
 | Networking | Hosted network services are outside the guest SDK. | Design an explicit host capability with loopback by default and permission for external access. Test shutdown, port conflicts, multiple clients and clear failure handling. |
 | Windows, macOS and Android | Ubuntu 24.04 amd64 is the first supported platform. | Qualify Windows and macOS separately for desktop launch, input, rendering, documents, audio and application packaging. Qualify Android APKs against touch input, lifecycle, storage and signing on the Android milestone. |
 

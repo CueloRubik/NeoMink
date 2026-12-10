@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0
+
+La versión estable reúne Minkify, ejecución supervisada, exportación, ayuda y 45 ejemplos. Véanse las [notas de 1.1.0](releases/1.1.0.md) y el [historial oficial](https://cuelorubik.github.io/NeoMink/history/).
+
 ## 1.1.0 RC.1
 
 La candidata congela las funciones de 1.1.0. Las [notas de RC.1](releases/1.1.0-rc.1.md) detallan la comprobación del archivo, la instalación sin red y la reversión a la versión oficial 1.0.0.
