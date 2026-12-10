@@ -23,7 +23,7 @@ type
 
 proc registerFont*(path: cstring): bool {.importc: "neomink_register_font", cdecl, header: "text_linux.h".}
 
-proc loadNativeFont*(path: cstring): ptr NativeFont
+proc loadNativeFont*(path, fallback: cstring): ptr NativeFont
   {.importc: "neomink_load_font", cdecl, header: "text_linux.h".}
 proc nativeFontWidth(font: ptr NativeFont; text: cstring; pixels: cint; width: ptr cfloat): bool
   {.importc: "neomink_font_width", cdecl, header: "text_linux.h".}

@@ -48,7 +48,7 @@ struct NeoMinkFont {
     PangoFontMap *map;
 };
 
-NeoMinkFont *neomink_load_font(const char *path)
+NeoMinkFont *neomink_load_font(const char *path, const char *fallback)
 {
     FcConfig *config = FcInitLoadConfigAndFonts();
     if (!config) return NULL;
@@ -60,6 +60,9 @@ NeoMinkFont *neomink_load_font(const char *path)
     /* Keep this file distinguishable from a host font of the same family. */
     FcPatternDel(pattern, FC_FAMILY);
     if (!FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)"MinkProjectFont")) goto done;
+    /* Clean Ubuntu installations can rely entirely on the bundled fallback. */
+    if (fallback && *fallback && !FcConfigAppFontAddFile(config, (const FcChar8 *)fallback))
+        goto done;
 
     face = SDL_calloc(1, sizeof(*face));
     if (!face) goto done;

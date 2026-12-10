@@ -25,7 +25,7 @@ bool neomink_text_cursor(const char *text, int pixels, int index, float *x);
 bool neomink_code_cursor(const char *text, int pixels, int index, float *x);
 bool neomink_text_index(const char *text, int pixels, float x, int *index);
 bool neomink_register_font(const char *path);
-NeoMinkFont *neomink_load_font(const char *path);
+NeoMinkFont *neomink_load_font(const char *path, const char *fallback);
 void neomink_free_font(NeoMinkFont *face);
 bool neomink_font_width(NeoMinkFont *face, const char *text, int pixels, float *width);
 bool neomink_label_font(SDL_Renderer *renderer, NeoMinkTextCache *cache, NeoMinkFont *face,

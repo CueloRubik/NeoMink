@@ -70,6 +70,7 @@ launcher="$HOME/.local/bin/mink"
 mkdir -p project/assets
 cp /fixture/neomink.png /fixture/ridge.jpg /fixture/mint.webp /fixture/tone.ogg \
     /fixture/tone.flac /fixture/silence.mp3 project/assets/
+cp NeoMink/motor/fonts/DejaVuSans.ttf project/assets/project.ttf
 cat > project/assets/fallback.svg <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="28">
   <text x="4" y="20" font-family="sans-serif" font-size="16">Árbol</text>
@@ -78,11 +79,15 @@ SVG
 cat > project/main.nim <<'NIM'
 import mink
 
+var projectFont = mink.noFont
+
 proc configure*() =
   mink.setWindowSize(360, 240)
 
 proc load*() =
   doAssert mink.width() == 360
+  projectFont = mink.loadFont("project.ttf")
+  doAssert mink.measureFont(projectFont, "Árbol", 20) > 0
   let narrow = mink.textCursorX("iii", 3, 2)
   let wide = mink.textCursorX("WWW", 3, 2)
   doAssert narrow > 0 and wide > narrow * 2.0
@@ -101,8 +106,12 @@ proc load*() =
     mink.stopVoice(voice)
 proc draw*() =
   mink.drawText("NeoMink · Árbol", 8.0, 12.0, 2, 240, 240, 255, 255)
+  mink.drawFont(projectFont, "Project font", 8, 42, 18, 240, 240, 255, 255)
   mink.log("Bundled font, SVG, image and audio checks passed")
   mink.quit()
+
+proc shutdown*() =
+  mink.freeFont(projectFont)
 NIM
 
 "$launcher" doctor --project "$HOME/project/main.nim"

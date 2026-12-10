@@ -518,7 +518,9 @@ proc loadFont*(session: Session; path: string): int =
       file.write(data)
     finally:
       file.close()
-    let face = loadNativeFont(snapshot.cstring)
+    let bundled = getAppDir() / "fonts" / "DejaVuSans.ttf"
+    let fallback = if fileExists(bundled): bundled else: ""
+    let face = loadNativeFont(snapshot.cstring, fallback.cstring)
     if face == nil:
       raise newException(GameError, "Could not load single-face project font.")
     inc session.nextFont
