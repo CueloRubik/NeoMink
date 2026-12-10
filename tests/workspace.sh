@@ -58,7 +58,7 @@ close_workspace() {
 
 control_key() {
     # Give SDL a frame to observe each modifier transition under X11.
-    xdotool keydown Control_L sleep 0.08 key "$1" sleep 0.08 keyup Control_L
+    xdotool keydown Control_L sleep 0.15 key "$1" sleep 0.15 keyup Control_L
 }
 
 open_workspace "$project/main.nim"
@@ -75,13 +75,17 @@ grep -F 'Código UTF-8' "$project/main.nim"
 close_workspace
 open_workspace "$project/main.nim"
 control_key End
+# A new comment line makes the round-trip assertion independent of cursor placement.
+xdotool key Return
 xdotool type --delay 25 --clearmodifiers '# second save'
-control_key s
+xdotool key Return
+xdotool mousemove --window "$window" 623 25 click 1
 for attempt in {1..100}; do
     if grep -q 'second save' "$project/main.nim"; then break; fi
     sleep 0.05
 done
 grep -Fx '# second save' "$project/main.nim"
+grep -Fx '# edited in Minkify' "$project/main.nim"
 close_workspace
 open_workspace "$fixture/project.mink"
 close_workspace

@@ -9,6 +9,11 @@ cleanup() {
     if [[ -n "$workspace_pid" ]]; then
         cat "$fixture/workspace.log" >&2
         kill "$workspace_pid" 2>/dev/null || true
+        for _ in {1..20}; do
+            if ! kill -0 "$workspace_pid" 2>/dev/null; then break; fi
+            sleep 0.05
+        done
+        kill -KILL "$workspace_pid" 2>/dev/null || true
         wait "$workspace_pid" 2>/dev/null || true
     fi
     rm -rf -- "$fixture"
