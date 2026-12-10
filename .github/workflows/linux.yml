@@ -83,10 +83,13 @@ jobs:
       - name: Verify X11 launcher and runtime
         if: success() || failure()
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/desktop.sh x11
-          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/workspace.sh
-          xvfb-run -a -s '-screen 0 1280x800x24' bash tests/workspace-run.sh
-          SDL_VIDEODRIVER=x11 xvfb-run -a -s '-screen 0 1280x800x24' bash tests/foundations.sh
+          timeout --kill-after=10s 150s xvfb-run -a -s '-screen 0 1280x800x24' bash -euc '
+            export SDL_VIDEODRIVER=x11
+            timeout --kill-after=5s 25s bash tests/desktop.sh x11
+            timeout --kill-after=5s 30s bash tests/workspace.sh
+            timeout --kill-after=5s 45s bash tests/workspace-run.sh
+            timeout --kill-after=5s 75s bash tests/foundations.sh
+          '
       - name: Verify Wayland launcher and runtime
         if: success() || failure()
         shell: bash
