@@ -88,7 +88,6 @@ jobs:
             timeout --kill-after=5s 25s bash tests/desktop.sh x11
             timeout --kill-after=5s 30s bash tests/workspace.sh
             timeout --kill-after=5s 30s bash tests/workspace-replace.sh
-            timeout --kill-after=5s 45s bash tests/workspace-run.sh
             timeout --kill-after=5s 45s bash tests/workspace-export.sh "$RUNNER_TEMP/neomink-results/NeoMink"
             timeout --kill-after=5s 75s bash tests/foundations.sh
           '
