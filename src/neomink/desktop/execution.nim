@@ -9,6 +9,7 @@ type ProjectRun* = object
   output*: string
   status*: int
   stopping*: bool
+  exporting*: bool
 
 proc running*(run: ProjectRun): bool =
   run.process != nil
@@ -32,11 +33,10 @@ proc drain(run: var ProjectRun): int =
     run.append(buffer[0..<count])
     result += count
 
-proc beginRun*(run: var ProjectRun; source: string) =
+proc begin(run: var ProjectRun; args: openArray[string]; exporting = false) =
   if run.running(): return
-  run = ProjectRun(status: -1)
-  # The CLI path owns package extraction, the runtime process group, and cleanup.
-  let child = startProcess(getAppFilename(), args = ["run", "--trusted", "--", source],
+  run = ProjectRun(status: -1, exporting: exporting)
+  let child = startProcess(getAppFilename(), args = args,
                            options = {poStdErrToStdOut})
   let fd = cint(child.outputHandle())
   let flags = fcntl(fd, F_GETFL)
@@ -47,6 +47,13 @@ proc beginRun*(run: var ProjectRun; source: string) =
     child.close()
     raiseOSError(failure)
   run.process = child
+
+proc beginRun*(run: var ProjectRun; source: string) =
+  # The CLI supervisor owns package extraction, the process group and cleanup.
+  run.begin(["run", "--trusted", "--", source])
+
+proc beginExport*(run: var ProjectRun; source, destination: string) =
+  run.begin(["export", source, "-o", destination], exporting = true)
 
 proc poll*(run: var ProjectRun): bool =
   if not run.running(): return false
@@ -62,7 +69,7 @@ proc poll*(run: var ProjectRun): bool =
   true
 
 proc stop*(run: var ProjectRun) =
-  if run.running() and not run.stopping:
+  if run.running() and not run.stopping and not run.exporting:
     run.process.terminate()
     run.stopping = true
 

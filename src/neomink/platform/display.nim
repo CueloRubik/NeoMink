@@ -9,7 +9,7 @@ const bridgeDir = currentSourcePath().parentDir
 {.passC: "-I" & bridgeDir.quoteShell.}
 
 type
-  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile
+  PickerKind* = enum projectFile, projectDirectory, openTextFile, saveTextFile, nimSourceFile, exportArchive
   DisplayError* = object of CatchableError
   Display* {.importc: "NeoMinkDisplay", header: "sdl_bridge.h", incompleteStruct.} = object
   NativeFont* {.importc: "NeoMinkFont", header: "text_linux.h", incompleteStruct.} = object
@@ -87,6 +87,11 @@ proc showNotice*(message: string; error = false) =
 
 proc confirmRun*(message: string): bool =
   let choice = confirmNative(message.cstring, "Run")
+  require(choice >= 0)
+  choice == 1
+
+proc confirmDelete*(message: string): bool =
+  let choice = confirmNative(message.cstring, "Delete")
   require(choice >= 0)
   choice == 1
 
@@ -235,6 +240,7 @@ proc choosePath*(kind: PickerKind): string =
     of openTextFile: promptText("Open text file", "Enter the absolute path of a text file")
     of saveTextFile: promptText("Export text file", "Enter the absolute path of a new text file")
     of nimSourceFile: promptText("Open Nim source", "Enter the path of a .nim file in this project")
+    of exportArchive: promptText("Export project", "Enter the path of a new .zip file")
 
 proc fontWidth*(font: ptr NativeFont; text: string; pixels: int): float =
   var width: cfloat

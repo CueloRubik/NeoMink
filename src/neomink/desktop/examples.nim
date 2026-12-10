@@ -2,12 +2,12 @@ import std/[os, tempfiles]
 import ../project/publication
 
 type
-  ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory
-  Example = tuple[label, source, guide: string, assets: seq[tuple[name, content: string]]]
+  ExampleCategory* = enum foundationCategory, shapeCategory, animationCategory, interfaceCategory
+  Example = tuple[label, source, guide, manifest: string, assets: seq[tuple[name, content: string]]]
 
-template example(category, folder, title: string; files: untyped = @[]): Example =
+template example(category, folder, title: string; files: untyped = @[]; config = ""): Example =
   (title, staticRead("../../../examples/" & category & "/" & folder & "/main.nim"),
-          staticRead("../../../examples/" & category & "/" & folder & "/README.md"), files)
+          staticRead("../../../examples/" & category & "/" & folder & "/README.md"), config, files)
 
 const foundations* = [
   example("foundations", "01-first-canvas", "01 First canvas"),
@@ -46,11 +46,26 @@ const animation = [
           @[(name: "blip.wav", content: staticRead("../../../examples/animation/27-audio-target/assets/blip.wav"))]),
 ]
 
+const interfaces = [
+  example("interfaces", "28-buttons", "28 Buttons"),
+  example("interfaces", "29-text-fields", "29 Text fields"),
+  example("interfaces", "30-selectors", "30 Selectors and toggles"),
+  example("interfaces", "31-form", "31 Forms"),
+  example("interfaces", "32-scrollable-list", "32 Scrollable lists"),
+  example("interfaces", "33-resizable-panels", "33 Resizable panels"),
+  example("interfaces", "34-file-dialog", "34 File dialog",
+          config = staticRead("../../../examples/interfaces/34-file-dialog/neomink.json")),
+  example("interfaces", "35-image-viewer", "35 Image viewer",
+          @[(name: "tiles.bmp", content: staticRead("../../../examples/interfaces/35-image-viewer/assets/tiles.bmp"))]),
+  example("interfaces", "36-note-editor", "36 Mini note editor"),
+]
+
 proc examplesIn*(category: ExampleCategory): array[9, Example] =
   case category
   of foundationCategory: foundations
   of shapeCategory: shapes
   of animationCategory: animation
+  of interfaceCategory: interfaces
 
 proc createExampleCopy*(index: int; destination: string; category = foundationCategory): string =
   let target = absolutePath(expandTilde(destination)).normalizedPath()
@@ -62,6 +77,7 @@ proc createExampleCopy*(index: int; destination: string; category = foundationCa
       removeDir(staged)
   writeFile(staged / "main.nim", selected.source)
   writeFile(staged / "README.md", selected.guide)
+  if selected.manifest.len > 0: writeFile(staged / "neomink.json", selected.manifest)
   if selected.assets.len > 0:
     createDir(staged / "assets")
     for asset in selected.assets:

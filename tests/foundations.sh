@@ -8,9 +8,11 @@ export SDL_RENDER_DRIVER="${SDL_RENDER_DRIVER:-software}"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 
-for example in examples/{foundations,shapes,animation}/[0-9][0-9]-*; do
+for example in examples/{foundations,shapes,animation,interfaces}/[0-9][0-9]-*; do
     test -s "$example/README.md"
     build/neomink check "$example"
+    rm -rf -- "$fixture/assets" "$fixture/neomink.json"
+    if [[ -f "$example/neomink.json" ]]; then cp -- "$example/neomink.json" "$fixture/"; fi
     cp -- "$example/main.nim" "$fixture/main.nim"
     if [[ -d "$example/assets" ]]; then cp -r -- "$example/assets" "$fixture/"; fi
     # Probe draw once through the real runtime and close through the SDK.

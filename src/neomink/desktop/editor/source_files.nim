@@ -1,4 +1,4 @@
-import std/[os, posix, strutils, sysrand]
+import std/[os, posix, strutils, sysrand, tempfiles]
 import ./document
 
 {.compile: "source_files_linux.c".}
@@ -17,14 +17,14 @@ proc removeStaged(directory: cint; name: cstring): cint {.importc: "editor_remov
 proc replaceSource(directory: cint; staged, name: cstring; source: ptr Stat): cint
   {.importc: "editor_replace_source", cdecl.}
 
-proc openParent(root, relative: string): tuple[fd: cint, name: string] =
+proc openParent(root, relative: string; sourceOnly = true): tuple[fd: cint, name: string] =
   let parts = relative.split('/')
   if relative.isAbsolute or relative.contains('\0') or
-      relative.splitFile.ext.toLowerAscii() != ".nim":
-    raise newException(IOError, "Choose a .nim source file inside the project.")
+      (sourceOnly and relative.splitFile.ext.toLowerAscii() != ".nim"):
+    raise newException(IOError, "Choose a path inside the project.")
   for part in parts:
-    if part in ["", ".", ".."]:
-      raise newException(IOError, "Choose a .nim source file inside the project.")
+    if part.len == 0 or part in [".", ".."] or (not sourceOnly and part[0] == '.'):
+      raise newException(IOError, "Choose a visible path inside the project.")
   result.fd = openDirectory(root.cstring)
   if result.fd < 0: raiseOSError(osLastError(), root)
   for i in 0..<parts.high:
@@ -105,3 +105,47 @@ proc writeSource*(file: var EditorFile; root: string) =
   of 0: file.document.markSaved()
   of 1: raise newException(ExternalChange, "The file changed on disk. Save was canceled.")
   else: raiseOSError(osLastError(), file.relativePath)
+
+proc createFolderAt(parent: cint; name: cstring): cint {.importc: "editor_create_folder", cdecl.}
+proc moveEntryAt(parent: cint; name: cstring; destination: cint; target: cstring): cint
+  {.importc: "editor_move_entry", cdecl.}
+proc copyEntryAt(parent: cint; name: cstring; destination: cint; target: cstring): cint
+  {.importc: "editor_copy_entry", cdecl.}
+proc removeEntryAt(parent: cint; name: cstring): cint {.importc: "editor_remove_entry", cdecl.}
+
+proc newFolder*(root, relative: string) =
+  let (parent, name) = openParent(root, relative, sourceOnly = false)
+  defer: discard posix.close(parent)
+  if createFolderAt(parent, name.cstring) != 0: raiseOSError(osLastError(), relative)
+
+proc renameEntry*(root, relative, destination: string) =
+  let (parent, name) = openParent(root, relative, sourceOnly = false)
+  defer: discard posix.close(parent)
+  let (target, newName) = openParent(root, destination, sourceOnly = false)
+  defer: discard posix.close(target)
+  if moveEntryAt(parent, name.cstring, target, newName.cstring) != 0:
+    raiseOSError(osLastError(), destination)
+
+proc duplicateEntry*(root, relative, destination: string) =
+  let (parent, name) = openParent(root, relative, sourceOnly = false)
+  defer: discard posix.close(parent)
+  let (target, newName) = openParent(root, destination, sourceOnly = false)
+  defer: discard posix.close(target)
+  if destination == relative or destination.startsWith(relative & "/"):
+    raise newException(IOError, "Choose a destination outside the selected item.")
+  let staging = createTempDir(".neomink-copy-", "", "/proc/self/fd" / $target)
+  defer: removeDir(staging)
+  let fd = openDirectory(staging.cstring)
+  if fd < 0: raiseOSError(osLastError(), destination)
+  defer: discard posix.close(fd)
+  if copyEntryAt(parent, name.cstring, fd, "copy") != 0 or
+      moveEntryAt(fd, "copy", target, newName.cstring) != 0:
+    raiseOSError(osLastError(), destination)
+
+proc deleteEntry*(root, relative: string) =
+  let (parent, name) = openParent(root, relative, sourceOnly = false)
+  defer: discard posix.close(parent)
+  if removeEntryAt(parent, name.cstring) != 0:
+    if osLastError() == OSErrorCode(ENOTEMPTY):
+      raise newException(IOError, "Empty the folder before deleting it.")
+    raiseOSError(osLastError(), relative)

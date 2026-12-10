@@ -124,15 +124,15 @@ proc render*(display: ptr Display; view: EditorView; doc: Document; area: Editor
       let beginX = shown.xAt(first)
       let endX = shown.xAt(last)
       display.fill([(textX.float + min(beginX, endX)).cfloat, y.cfloat,
-                    max(4.0, abs(endX - beginX)).cfloat, rowHeight.cfloat], selection)
+                    max(4.0, abs(endX - beginX)).cfloat, rowHeight.cfloat], palette.selection)
     display.drawCode(shown.text, textX, y, ink)
     for token in shown.text.lexemes():
       if token.kind == plain: continue
       let color = case token.kind
-        of keyword: [165.cint, 190, 249, 255]
-        of literal: [167.cint, 216, 164, 255]
+        of keyword: (if lightEnabled: [48.cint, 76, 140, 255] else: [165.cint, 190, 249, 255])
+        of literal: (if lightEnabled: [43.cint, 99, 60, 255] else: [167.cint, 216, 164, 255])
         of comment: secondary
-        of number: [243.cint, 200, 132, 255]
+        of number: (if lightEnabled: [119.cint, 78, 0, 255] else: [243.cint, 200, 132, 255])
         of plain: ink
       let x = textX + int(codeCursorX(shown.text, token.first))
       let endX = textX + int(codeCursorX(shown.text, token.last))

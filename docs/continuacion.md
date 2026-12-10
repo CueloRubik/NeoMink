@@ -1,5 +1,9 @@
 # Continuar NeoMink
 
+## 1.1.0 Beta.1
+
+El escritorio añade ayuda sin conexión, exportación ZIP, panel de archivos y recursos, temas y nueve ejemplos de interfaces. Las [notas de Beta.1](releases/1.1.0-beta.1.md) describen la verificación y la interacción con los archivos.
+
 ## 1.1.0 Alpha.3
 
 El escritorio ejecuta proyectos con confirmación de confianza, captura la salida y permite detener el proceso. Minkify añade resaltado léxico y sugerencias. El SDK incorpora fuentes de proyecto y el catálogo suma nueve ejemplos de animación. Véanse las [notas de Alpha.3](releases/1.1.0-alpha.3.md).

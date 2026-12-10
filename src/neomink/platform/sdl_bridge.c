@@ -512,8 +512,9 @@ int neomink_next_event(NeoMinkDisplay *display, const char **value)
     case SDL_EVENT_KEY_UP:
         if (!display->focused) return NEOMINK_IGNORED;
         display->modifiers = event.key.mod;
-        *value = event.key.scancode == SDL_SCANCODE_F6 && display->project_drop
-            ? "f6" : key_name(event.key.scancode);
+        if (display->project_drop && event.key.scancode == SDL_SCANCODE_F1) *value = "f1";
+        else if (display->project_drop && event.key.scancode == SDL_SCANCODE_F6) *value = "f6";
+        else *value = key_name(event.key.scancode);
         if (!*value) return NEOMINK_IGNORED;
         if (event.type == SDL_EVENT_KEY_UP) return NEOMINK_RELEASE;
         return event.key.repeat ? NEOMINK_REPEAT : NEOMINK_PRESS;
